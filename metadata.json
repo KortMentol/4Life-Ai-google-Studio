@@ -1,0 +1,6 @@
+{
+  "name": "4Life: Здоровье, Энергия, Возможности | Официальный Представитель",
+  "description": "Инвестируйте в свое здоровье и будущее с 4Life. Узнайте о продуктах для иммунной системы, энергии и возможностях партнерства. Ваш наставник в мире 4Life.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,109 @@
+/**
+ * @module src/components/ui/CustomCursor.tsx
+ * @description Event-driven fixed video cursor ("Смотреть").
+ * Driven strictly by CustomEvents (`video-cursor-hover`, `modal-state-change`) and passive pointer
+ * coordinates — zero `rafLoop`, zero synchronous `document.elementFromPoint()` 3D hit-testing.
+ */
+
+import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { motion, useMotionValue, useSpring } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+
+export const CustomCursor: React.FC = () => {
+  const [active, setActive] = useState(false);
+  const [isClicked, setIsClicked] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const tier = usePerformanceTier();
+
+  const mouseX = useMotionValue(-100);
+  const mouseY = useMotionValue(-100);
+
+  const springX = useSpring(mouseX, { stiffness: 800, damping: 35, mass: 0.5 });
+  const springY = useSpring(mouseY, { stiffness: 800, damping: 35, mass: 0.5 });
+
+  const activeRef = useRef(false);
+
+  // Modal state listener
+  useEffect(() => {
+    const handleModalState = (e: Event) => {
+      const customEvent = e as CustomEvent<{ isOpen?: boolean }>;
+      setIsModalOpen(Boolean(customEvent.detail?.isOpen));
+    };
+
+    window.addEventListener("modal-state-change", handleModalState);
+    return () => window.removeEventListener("modal-state-change", handleModalState);
+  }, []);
+
+  // Event-driven video hover & pointer tracking (zero elementFromPoint / zero rafLoop)
+  useEffect(() => {
+    if ("ontouchstart" in window || navigator.maxTouchPoints > 0) return;
+
+    const handleVideoHover = (e: Event) => {
+      const customEvent = e as CustomEvent<{ active?: boolean }>;
+      const nextActive = Boolean(customEvent.detail?.active);
+      if (activeRef.current !== nextActive) {
+        activeRef.current = nextActive;
+        setActive(nextActive);
+      }
+    };
+
+    const onMove = (e: MouseEvent) => {
+      mouseX.set(e.clientX);
+      mouseY.set(e.clientY);
+    };
+
+    const onDown = () => setIsClicked(true);
+    const onUp = () => setIsClicked(false);
+
+    window.addEventListener("video-cursor-hover", handleVideoHover);
+    window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("mouseup", onUp);
+
+    return () => {
+      window.removeEventListener("video-cursor-hover", handleVideoHover);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [mouseX, mouseY]);
+
+  // Force-hide cursor whenever modal is open
+  const cursorScale = active && !isModalOpen ? (isClicked ? 0.85 : 1) : 0;
+  const cursorOpacity = active && !isModalOpen ? 1 : 0;
+
+  return (
+    <motion.div
+      aria-hidden
+      className="fixed top-0 left-0 z-[150] pointer-events-none flex items-center justify-center"
+      style={{
+        x: springX,
+        y: springY,
+        translateX: "-50%",
+        translateY: "-50%",
+        willChange: active && !isModalOpen ? "transform" : "auto",
+      }}
+    >
+      <motion.div
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: cursorScale, opacity: cursorOpacity }}
+        transition={{ type: "spring", stiffness: 400, damping: 30, mass: 0.8 }}
+        className={[
+          "w-24 h-24 rounded-full flex items-center justify-center border transition-colors duration-300",
+          tier === "low"
+            ? "bg-[#0b0f19]/95 border-cyan-500/80 shadow-[0_8px_32px_rgba(0,0,0,0.6),_inset_0_1px_1px_rgba(255,255,255,0.1)]"
+            : "bg-[#03050a]/30 backdrop-blur-md border-cyan-400/30 shadow-[0_8px_32px_rgba(0,0,0,0.4),_0_0_24px_rgba(6,182,212,0.2),_inset_0_1px_1px_rgba(255,255,255,0.2)]",
+        ].join(" ")}
+      >
+        <span
+          className="text-white text-[10px] font-bold uppercase tracking-[0.2em] select-none"
+          style={{ textShadow: "0 2px 6px rgba(0,0,0,0.8)" }}
+        >
+          Смотреть
+        </span>
+      </motion.div>
+    </motion.div>
+  );
+};
+
+export default CustomCursor;

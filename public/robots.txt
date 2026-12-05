@@ -1,0 +1,9 @@
+# robots.txt
+User-agent: *
+Allow: /
+
+# Optional: disallow admin or tmp areas if exist
+# Disallow: /admin/
+# Disallow: /tmp/
+
+Sitemap: https://4life-toshchev.ru/sitemap.xml

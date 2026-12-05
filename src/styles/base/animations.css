@@ -1,0 +1,102 @@
+:root {
+  --primary: #00ffff;
+  --secondary: #ff00ff;
+}
+
+@keyframes aurora-high {
+  0% {
+    background-position: 0% 50%;
+    transform: rotate(-2deg);
+  }
+  25% {
+    background-position: 50% 100%;
+    transform: rotate(2deg);
+  }
+  50% {
+    background-position: 100% 50%;
+    transform: rotate(-1deg);
+  }
+  75% {
+    background-position: 50% 0%;
+    transform: rotate(1deg);
+  }
+  100% {
+    background-position: 0% 50%;
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes aurora-medium {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-aurora-high,
+.animate-aurora-medium,
+.animate-aurora-low {
+  background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 50%, var(--primary) 100%);
+  background-size: 200% 200%;
+}
+
+.animate-aurora-high {
+  animation: aurora-high 8s ease-in-out infinite alternate;
+  transform: translateZ(0);
+  will-change: transform, background-position;
+}
+
+.animate-aurora-medium {
+  animation: aurora-medium 6s ease-in-out infinite;
+  transform: translateZ(0);
+  will-change: background-position;
+}
+
+.animate-aurora-low {
+  /* Static gradient on low tier */
+}
+
+@keyframes hero-scroll-conveyor {
+  0%,
+  74% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  83% {
+    transform: translate3d(0, 18px, 0);
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  84% {
+    transform: translate3d(0, -18px, 0);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.hero-scroll-conveyor {
+  animation: hero-scroll-conveyor 4.2s infinite;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.hero-scroll-conveyor[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-scroll-conveyor {
+    animation: none;
+  }
+}

@@ -1,0 +1,197 @@
+/**
+ * @module src/styles/base/modern-design.css
+ * @description Clinical Obsidian 2026/2027 Design Tokens & Button Primitives.
+ * Removes legacy broken `.glass-backdrop-blur::before` selector so MorphingVideoSection
+ * frosted refraction works deterministically across Firefox, Chrome, and Safari.
+ */
+
+:root {
+  --space-xs: clamp(0.5rem, 0.428rem + 0.357vw, 0.75rem);
+  --space-sm: clamp(0.75rem, 0.607rem + 0.714vw, 1.25rem);
+  --space-md: clamp(1.25rem, 1.035rem + 1.071vw, 2rem);
+  --space-lg: clamp(2rem, 1.428rem + 2.857vw, 4rem);
+  --space-xl: clamp(4rem, 3rem + 4.5vw, 7.5rem);
+
+  --canvas-obsidian: #03050a;
+  --surface-elevated: #060a14;
+  --surface-subtle: #09101f;
+  --surface-card: rgba(6, 10, 20, 0.88);
+  --surface-card-hover: rgba(10, 17, 32, 0.94);
+  --surface-border: rgba(255, 255, 255, 0.08);
+  --surface-border-strong: rgba(255, 255, 255, 0.14);
+  --surface-shadow: 0 14px 40px -16px rgba(0, 0, 0, 0.65);
+  --surface-shadow-hover: 0 22px 55px -16px rgba(0, 0, 0, 0.78);
+
+  --heading-primary: #ffffff;
+  --heading-secondary: #e2e8f0;
+  --text-muted: #94a3b8;
+  --accent-cyan: #22d3ee;
+  --accent-gold: #c9a659;
+  --accent-cream: #f0ede8;
+
+  -webkit-text-size-adjust: 100%;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn-base {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 9999px;
+  outline: 1px solid transparent;
+  text-decoration: none;
+  flex-shrink: 0;
+  border: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.btn-base:active {
+  transform: scale(0.96) translate3d(0, 0, 0) !important;
+  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-primary-obsidian {
+  background-color: #050914;
+  color: #ffffff;
+  box-shadow:
+    inset 0 0 0 1px rgba(34, 211, 238, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.55),
+    0 12px 28px -6px rgba(0, 0, 0, 0.65);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary-obsidian::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at 50% 120%, rgba(34, 211, 238, 0.24) 0%, transparent 62%);
+    opacity: 0;
+    transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .btn-primary-obsidian:hover::before {
+    opacity: 1;
+  }
+  .btn-primary-obsidian:hover {
+    box-shadow:
+      inset 0 0 0 1px rgba(34, 211, 238, 0.58),
+      inset 0 1px 1px rgba(255, 255, 255, 0.34),
+      0 0 22px rgba(6, 182, 212, 0.18);
+  }
+}
+
+.btn-primary-obsidian > span,
+.btn-primary-obsidian > svg {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.btn-gold-obsidian {
+  background-color: #070a12;
+  color: #f0ede8;
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 166, 89, 0.48),
+    inset 0 1px 1px rgba(240, 237, 232, 0.24),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.55),
+    0 12px 28px -6px rgba(0, 0, 0, 0.65);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-gold-obsidian::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at 50% 120%, rgba(201, 166, 89, 0.24) 0%, transparent 62%);
+    opacity: 0;
+    transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .btn-gold-obsidian:hover::before {
+    opacity: 1;
+  }
+  .btn-gold-obsidian:hover {
+    box-shadow:
+      inset 0 0 0 1px rgba(201, 166, 89, 0.72),
+      inset 0 1px 1px rgba(240, 237, 232, 0.32),
+      0 0 22px rgba(185, 151, 74, 0.2);
+  }
+}
+
+.btn-gold-obsidian > span,
+.btn-gold-obsidian > svg {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.btn-secondary-ghost {
+  color: #f1f5f9;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.15),
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.3),
+    0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.tier-high.btn-secondary-ghost,
+.tier-medium.btn-secondary-ghost {
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+.tier-low.btn-secondary-ghost {
+  background-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-secondary-ghost:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+      inset 0 1px 1px rgba(255, 255, 255, 0.32),
+      0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+}
+
+.btn-icon-action {
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gradient-heading {
+  background-image: linear-gradient(135deg, #ffffff, #38bdf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+}
+
+.pb-safe-area {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
