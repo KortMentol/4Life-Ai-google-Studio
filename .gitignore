@@ -4,6 +4,7 @@ backend-study-guide
 best-practise-js-learn
 
 #Исключения для проекта
+public/assets/aistudio/
 mcp_memory/
 _mcp_scripts/
 ask_mcp.py
