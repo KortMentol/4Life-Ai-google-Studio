@@ -6,6 +6,7 @@
  * @version 4.3.0
  */
 
+import { isSameRouteTarget } from "@/components/transitions/waveTransitionConfig";
 import { useTransition } from "@/context";
 import { usePerformanceTier } from "@/hooks";
 import { scrollToTop } from "@/utils/navigationUtils";
@@ -57,7 +58,7 @@ const Button: React.FC<ButtonProps> = ({
     e.preventDefault();
     if (disabled) return;
 
-    if (to && location.pathname === to) {
+    if (to && isSameRouteTarget(location.pathname, location.search, to)) {
       scrollToTop({ immediate: false });
     } else if (to) {
       transitionTo(to);

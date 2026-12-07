@@ -2,9 +2,10 @@ import DynamicLogo from "@/components/ui/DynamicLogo";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePerformanceTier } from "@/hooks/usePerformanceTier";
 import { mainNav } from "@/site-config/site";
+import { preloadRouteChunk } from "@/utils/routeChunkPreloader";
 import { scrollToTop } from "@/utils/navigationUtils";
 import { gsap } from "gsap";
-import React, { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./style.css";
 
@@ -128,10 +129,15 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const tier = usePerformanceTier();
+  const containerRef = useRef<HTMLDivElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
   const overlayPathRef = useRef<SVGPathElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const pendingHrefRef = useRef<string | null>(null);
+  const commitResolverRef = useRef<(() => void) | null>(null);
+  const expectedPathRef = useRef<string | null>(null);
+  const deviceInfoRef = useRef({ tier, isMobile });
+  deviceInfoRef.current = { tier, isMobile };
 
   const [activeHref, setActiveHref] = useState(location.pathname);
 
@@ -139,8 +145,27 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
     if (isOpen) setActiveHref(location.pathname);
   }, [isOpen, location.pathname]);
 
+  // Resolve pending route-commit promise once React commits the navigated mobile route
+  useEffect(() => {
+    if (expectedPathRef.current && location.pathname === expectedPathRef.current) {
+      expectedPathRef.current = null;
+      const resolver = commitResolverRef.current;
+      commitResolverRef.current = null;
+      resolver?.();
+    }
+  }, [location.pathname]);
+
+  // Keep `.low-performance` reactive if hardware tier changes after initial mount
+  useEffect(() => {
+    const menuWrap = menuWrapRef.current;
+    if (!menuWrap) return;
+    menuWrap.classList.toggle("low-performance", tier === "low");
+  }, [tier]);
+
   const handleMobileLinkClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
+    if (pendingHrefRef.current) return;
+
     const isSame = location.pathname === href;
 
     if (isSame) {
@@ -156,26 +181,30 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
   };
 
   useEffect(() => {
-    if (!menuWrapRef.current || !overlayPathRef.current) return;
+    if (!menuWrapRef.current || !overlayPathRef.current || !containerRef.current) return;
 
+    const container = containerRef.current;
     const menuWrap = menuWrapRef.current;
     const overlayPath = overlayPathRef.current;
     const menuItems = gsap.utils.toArray<HTMLElement>(".menu__item", menuWrap);
 
-    const isLowTier = tier === "low";
-    if (isLowTier) menuWrap.classList.add("low-performance");
-
     gsap.set(menuWrap, { autoAlpha: 0, pointerEvents: "none" });
+    container.style.visibility = "hidden";
+    container.style.willChange = "auto";
 
     timelineRef.current = gsap.timeline({
       paused: true,
       onStart: () => {
+        container.style.visibility = "visible";
+        container.style.willChange = "transform";
         document.body.classList.add("menu-open");
         document.documentElement.classList.add("menu-open");
         window.dispatchEvent(new CustomEvent("custom-scrollbar-update", { detail: { action: "hide" } }));
       },
       onReverseComplete: () => {
         gsap.set(menuWrap, { autoAlpha: 0, pointerEvents: "none" });
+        container.style.visibility = "hidden";
+        container.style.willChange = "auto";
         document.body.classList.remove("menu-open");
         document.documentElement.classList.remove("menu-open");
 
@@ -229,58 +258,115 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
 
     return () => {
       tl.kill();
-      if (menuWrap) menuWrap.classList.remove("low-performance");
+      container.style.visibility = "hidden";
+      container.style.willChange = "auto";
     };
   }, []);
 
   useEffect(() => {
     const tl = timelineRef.current;
-    if (!tl) return;
+    const container = containerRef.current;
+    if (!tl || !container) return;
 
     if (isOpen) {
       pendingHrefRef.current = null;
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      tl.timeScale(prefersReducedMotion ? 2.5 : 1);
+      container.style.visibility = "visible";
+      container.style.willChange = "transform";
       tl.play();
       return;
     }
 
     if (!pendingHrefRef.current) {
-      tl.reverse();
+      if (tl.progress() > 0) {
+        tl.reverse();
+      } else {
+        container.style.visibility = "hidden";
+        container.style.willChange = "auto";
+      }
       return;
     }
 
     gsap.killTweensOf(tl);
     const labelTime = tl.labels["fullBlack"] ?? WAVE_OPEN_DOWN_1 + WAVE_OPEN_DOWN_2;
     let lastTime = tl.time();
+    let handledBlack = false;
+    let cancelled = false;
     const prevUpdate = tl.eventCallback("onUpdate") as gsap.Callback | null;
     const targetHref = pendingHrefRef.current;
 
     const atBlack = () => {
+      if (handledBlack) return;
+      handledBlack = true;
       tl.pause(labelTime);
       window.__menuTransitionInProgress = true;
       window.dispatchEvent(new CustomEvent("menu-transition-start"));
       window.dispatchEvent(new CustomEvent("menu-transition-covered"));
 
-      startTransition(() => {
-        navigate(targetHref!, { replace: true });
-      });
+      const runUnderBlack = async () => {
+        try {
+          // 1. Ensure target route lazy chunk is ready while screen is 100% opaque #03050a
+          await preloadRouteChunk(targetHref, 1400, {
+            tier: deviceInfoRef.current.tier,
+            isTouch: deviceInfoRef.current.isMobile,
+          });
+          if (cancelled) return;
 
-      const delay = window.innerWidth < 768 ? 400 : 150;
+          // 2. Navigate & wait for actual React route commit (bounded by 550ms safety ceiling)
+          const routeCommitPromise = new Promise<void>((resolve) => {
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              window.clearTimeout(fallbackTimer);
+              if (commitResolverRef.current === finish) {
+                commitResolverRef.current = null;
+              }
+              expectedPathRef.current = null;
+              resolve();
+            };
+            const fallbackTimer = window.setTimeout(finish, 550);
+            expectedPathRef.current = targetHref.split("?")[0] || "/";
+            commitResolverRef.current = finish;
+          });
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            tl.eventCallback("onUpdate", prevUpdate || null);
+          navigate(targetHref, { replace: true });
+          await routeCommitPromise;
+          if (cancelled) return;
+
+          // 3. Reset scroll, sync sticky curtain & refresh ScrollTrigger under full black cover
+          window.scrollTo(0, 0);
+          window.dispatchEvent(new CustomEvent("sync-curtain-sticky"));
+          if (window.ScrollTrigger) {
+            window.ScrollTrigger.refresh(true);
+          }
+          window.dispatchEvent(new CustomEvent("sync-curtain-sticky"));
+          window.dispatchEvent(new CustomEvent("scroll-restoration-complete"));
+
+          // 4. Wait 2 clean frames so DOM settles behind the wave before opening
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => resolve());
+            });
+          });
+          if (cancelled) return;
+        } finally {
+          tl.eventCallback("onUpdate", prevUpdate || null);
+          pendingHrefRef.current = null;
+          window.__menuTransitionInProgress = false;
+          if (!cancelled) {
             tl.resume();
+            window.dispatchEvent(
+              new CustomEvent("menu-transition-complete", { detail: { fromMobileMenu: true } }),
+            );
+          }
+        }
+      };
 
-            // ─── ХИРУРГИЧЕСКИЙ ФИКС ТАЙМИНГА ───
-            // Передаем fromMobileMenu: true, чтобы PageEntrance дал задержку
-            window.__menuTransitionInProgress = false;
-            window.dispatchEvent(new CustomEvent("menu-transition-complete", { detail: { fromMobileMenu: true } }));
-
-            pendingHrefRef.current = null;
-          }, delay);
-        });
-      });
+      void runUnderBlack();
     };
 
     const onUpdate = () => {
@@ -290,17 +376,22 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
     };
 
     tl.eventCallback("onUpdate", onUpdate);
-    tl.reverse();
+    if (lastTime <= labelTime) {
+      atBlack();
+    } else {
+      tl.reverse();
+    }
 
     return () => {
+      cancelled = true;
       if (tl.eventCallback("onUpdate") === onUpdate) {
         tl.eventCallback("onUpdate", prevUpdate || null);
       }
     };
-  }, [isOpen, navigate, location.pathname]);
+  }, [isOpen, navigate]);
 
   return (
-    <div className="theodore-menu-container" data-open={isOpen ? "true" : "false"}>
+    <div ref={containerRef} className="theodore-menu-container" data-open={isOpen ? "true" : "false"}>
       <div ref={menuWrapRef} className="menu-wrap">
         <div className="menu-header">
           <NeonArrowButton onClick={onClose} />

@@ -14,6 +14,8 @@
  */
 
 import { rafLoop } from "@/lib/rafLoop";
+import { clampMaskBottomToSection, getStickyProofDocTop } from "@/utils/documentGeometry";
+import { markHomeWarmupReady } from "@/utils/homeWarmupBarrier";
 import { Camera, Mesh, Plane, Program, Renderer, Texture, Transform } from "ogl";
 import React, { useEffect, useRef, useState } from "react";
 import { getGrid3DImageUrl, GRID_3D_IMAGE_URLS } from "../grid3dAssets";
@@ -23,6 +25,7 @@ import {
   computeScrollProgress,
   damp,
   evaluateBlockChoreography,
+  getPrioritizedTextureOrder,
   perspectiveToFovDeg,
   type ContainerBounds,
   type Grid3DType,
@@ -48,8 +51,15 @@ const QUAD_AA_PAD_PX = 2.5;
 /** Exponential damping lambda ≈ 7.2 matches GSAP scrub: 0.4 catch-up feel across all refresh rates */
 const SCRUB_LAMBDA = 7.2;
 const VELOCITY_TILT_LAMBDA = 10.0;
+const TEX_REVEAL_LAMBDA = 12.0;
 const SETTLE_EPSILON = 0.00015;
 const MAX_VELOCITY_TILT_RAD = (2.4 * Math.PI) / 180;
+
+/**
+ * Module-level decoded HTMLImageElement cache persisted across SPA route changes.
+ * Eliminates dark #060b16 placeholder rectangles & multi-frame decode flashes when returning to `/`.
+ */
+const decodedGridImageCache = new Map<string, HTMLImageElement>();
 
 const VERTEX_WEBGL2 = `#version 300 es
 precision highp float;
@@ -221,6 +231,7 @@ interface BlockRuntimeState {
   blockTop: number;
   blockHeight: number;
   bounds: ContainerBounds;
+  maskBottomDocY: number;
   metrics: GridMetrics;
   currentProgress: number;
   initialized: boolean;
@@ -233,6 +244,7 @@ interface TextureSlot {
   texture: Texture;
   aspect: number;
   ready: number;
+  readyAlpha: number;
 }
 
 export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, tier, paused = false }) => {
@@ -338,7 +350,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
         anisotropy: targetAnisotropy,
         flipY: true,
       });
-      return { texture, aspect: 1, ready: 0 };
+      return { texture, aspect: 1, ready: 0, readyAlpha: 0 };
     });
 
     const uniforms = {
@@ -392,6 +404,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
         blockTop: 0,
         blockHeight: window.innerHeight * 3.2,
         bounds: initialBounds,
+        maskBottomDocY: initialBounds.bottom,
         metrics,
         currentProgress: 0,
         initialized: false,
@@ -414,13 +427,79 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
     let currentVelocityTilt = 0;
 
     let textureQueueRafId: number | null = null;
+    let resumeTextureBatch: (() => void) | null = null;
     const TEXTURES_PER_RAF = 2;
 
-    const loadTexturesLazy = () => {
+    const resolvePriorityBlockType = (scrollY: number): Grid3DType => {
+      const viewMid = scrollY + viewportH * 0.5;
+      let bestType: Grid3DType = 1;
+      let minDist = Number.POSITIVE_INFINITY;
+      for (let b = 0; b < runtimeBlocks.length; b++) {
+        const st = runtimeBlocks[b]!;
+        const dist = Math.abs(st.bounds.centerY - viewMid);
+        if (dist < minDist) {
+          minDist = dist;
+          bestType = st.type;
+        }
+      }
+      return bestType;
+    };
+
+    const loadTexturesLazy = (scrollYHint?: number) => {
       if (texturesStarted || disposed) return;
       texturesStarted = true;
 
-      let nextIdx = 0;
+      const priorityType = resolvePriorityBlockType(scrollYHint ?? window.scrollY);
+      const priorityOrder = getPrioritizedTextureOrder(TOTAL_TEXTURES, priorityType, cardCount);
+
+      const uploadDecodedImage = (idx: number, img: HTMLImageElement, instantReveal: boolean) => {
+        if (disposed || isContextLost) return;
+        const slot = texturePool[idx];
+        if (!slot || img.naturalWidth === 0 || img.naturalHeight === 0) return;
+        slot.texture.image = img;
+        slot.texture.width = img.naturalWidth;
+        slot.texture.height = img.naturalHeight;
+        slot.texture.needsUpdate = true;
+        slot.aspect = img.naturalWidth / img.naturalHeight;
+        slot.ready = 1;
+        if (
+          instantReveal ||
+          Boolean(document.getElementById("preloader")) ||
+          Boolean(window.__popTransitionInProgress) ||
+          Boolean(window.__menuTransitionInProgress)
+        ) {
+          slot.readyAlpha = 1;
+        }
+        dirty = true;
+      };
+
+      const uncachedIndices: number[] = [];
+      let uploadedWarmCount = 0;
+
+      // Fast path on SPA return: synchronously upload already-decoded images from RAM cache
+      // (zero dark #060b16 placeholder rectangles on Block 01/02/03 when returning from /products or /about).
+      for (let i = 0; i < priorityOrder.length; i++) {
+        const idx = priorityOrder[i]!;
+        const src = getGrid3DImageUrl(idx);
+        if (!src) continue;
+        const cached = decodedGridImageCache.get(src);
+        if (cached && cached.complete && cached.naturalWidth > 0) {
+          uploadDecodedImage(idx, cached, true);
+          uploadedWarmCount++;
+        } else {
+          uncachedIndices.push(idx);
+        }
+      }
+
+      if (uploadedWarmCount > 0) {
+        dirty = true;
+      }
+
+      if (uncachedIndices.length === 0) {
+        return;
+      }
+
+      let cursor = 0;
 
       const enqueueSingleTexture = (idx: number) => {
         const src = getGrid3DImageUrl(idx);
@@ -429,16 +508,10 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
         img.decoding = "async";
         img.src = src;
         const commitTexture = () => {
-          if (disposed || isContextLost) return;
-          const slot = texturePool[idx];
-          if (!slot || img.naturalWidth === 0 || img.naturalHeight === 0) return;
-          slot.texture.image = img;
-          slot.texture.width = img.naturalWidth;
-          slot.texture.height = img.naturalHeight;
-          slot.texture.needsUpdate = true;
-          slot.aspect = img.naturalWidth / img.naturalHeight;
-          slot.ready = 1;
-          dirty = true;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            decodedGridImageCache.set(src, img);
+          }
+          uploadDecodedImage(idx, img, false);
         };
 
         if (typeof img.decode === "function") {
@@ -457,13 +530,27 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
         textureQueueRafId = null;
         if (disposed || isContextLost) return;
 
-        const batchEnd = Math.min(TOTAL_TEXTURES, nextIdx + TEXTURES_PER_RAF);
-        for (; nextIdx < batchEnd; nextIdx++) {
-          enqueueSingleTexture(nextIdx);
+        // Keep Wave `out` over Hero 100% free of WebGL texImage2D uploads;
+        // resume immediately once wave clears or if the user scrolls early past y=150.
+        if (window.__waveWebglHold && !window.__menuTransitionInProgress && window.scrollY <= 150) {
+          resumeTextureBatch = () => {
+            resumeTextureBatch = null;
+            if (!disposed && !isContextLost && cursor < uncachedIndices.length && textureQueueRafId === null) {
+              textureQueueRafId = requestAnimationFrame(stepTextureBatch);
+            }
+          };
+          return;
         }
 
-        if (nextIdx < TOTAL_TEXTURES) {
+        const batchEnd = Math.min(uncachedIndices.length, cursor + TEXTURES_PER_RAF);
+        for (; cursor < batchEnd; cursor++) {
+          enqueueSingleTexture(uncachedIndices[cursor]!);
+        }
+
+        if (cursor < uncachedIndices.length) {
           textureQueueRafId = requestAnimationFrame(stepTextureBatch);
+        } else {
+          resumeTextureBatch = null;
         }
       };
 
@@ -485,6 +572,10 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
       uniforms.uViewportHeight.value = viewportH;
       uniforms.uDpr.value = gl.canvas.height / Math.max(1, viewportH);
 
+      // Sticky-proof Section 2 bottom so Block 03's optical fog always finishes above Section 3 (#products)
+      const sectionTopDocY = getStickyProofDocTop(section);
+      const sectionBottomDocY = sectionTopDocY + section.offsetHeight;
+
       for (let b = 0; b < blocks.length; b++) {
         const target = blocks[b]!;
         const state = runtimeBlocks[b]!;
@@ -492,12 +583,17 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
         const zoneEl = target.zoneRef.current;
         if (!blockEl || !zoneEl) continue;
 
-        const blockRect = blockEl.getBoundingClientRect();
-        const zoneRect = zoneEl.getBoundingClientRect();
+        const blockHeight = Math.max(1, blockEl.offsetHeight || blockEl.getBoundingClientRect().height);
+        const zoneHeight = Math.max(1, zoneEl.offsetHeight || zoneEl.getBoundingClientRect().height);
 
-        state.blockTop = blockRect.top + scrollY;
-        state.blockHeight = Math.max(1, blockRect.height);
-        state.bounds = computeContainerBounds(zoneRect.top + scrollY, zoneRect.height, viewportH);
+        // Sticky-proof document Y: 0.000px drift even when <main> is stuck at --curtain-sticky-top
+        state.blockTop = getStickyProofDocTop(blockEl);
+        state.blockHeight = blockHeight;
+        state.bounds = computeContainerBounds(getStickyProofDocTop(zoneEl), zoneHeight, viewportH);
+        state.maskBottomDocY =
+          state.type === 3
+            ? clampMaskBottomToSection(state.bounds.bottom, sectionBottomDocY, 64)
+            : state.bounds.bottom;
         state.metrics = computeGridMetrics(state.type, viewportW, state.bounds.height, cardCount);
 
         const paddedW = state.metrics.cardW + QUAD_AA_PAD_PX * 2;
@@ -536,11 +632,21 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
         return;
       }
 
-      // Keep the last rendered WebGL frame intact while WaveTransition rises over the viewport,
-      // while fading out into VideoModal, or while the tab is hidden -> zero abrupt pop-out.
-      if (pausedRef.current || document.hidden || window.__menuTransitionInProgress) {
+      // Keep the last rendered WebGL frame intact while WaveTransition sweeps over Hero (scrollY <= 150),
+      // while fading out into VideoModal, or while the tab is hidden -> zero GPU contention during Wave out,
+      // yet instant <0.4ms wake if the user aggressively flicks wheel down into Section 2 early.
+      if (
+        pausedRef.current ||
+        document.hidden ||
+        window.__menuTransitionInProgress ||
+        (window.__waveWebglHold && scrollY <= 150)
+      ) {
         lastScrollY = scrollY;
         return;
+      }
+
+      if (resumeTextureBatch) {
+        resumeTextureBatch();
       }
 
       const scrollDelta = scrollY - lastScrollY;
@@ -553,13 +659,32 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
           : 0;
       currentVelocityTilt = damp(currentVelocityTilt, targetTilt, VELOCITY_TILT_LAMBDA, dt);
 
+      const isSnapWindow = Boolean(window.__popTransitionInProgress || window.__isScrollRestorationActive);
+
       let anyVisible = false;
       let anyAnimating = Math.abs(scrollDelta) > 0.01 || Math.abs(currentVelocityTilt) > 0.0002;
+
+      for (let i = 0; i < texturePool.length; i++) {
+        const slot = texturePool[i]!;
+        if (slot.ready === 1 && slot.readyAlpha < 0.999) {
+          if (isSnapWindow) {
+            slot.readyAlpha = 1;
+          } else {
+            slot.readyAlpha = damp(slot.readyAlpha, 1, TEX_REVEAL_LAMBDA, dt);
+            if (slot.readyAlpha > 0.995) {
+              slot.readyAlpha = 1;
+            } else {
+              anyAnimating = true;
+            }
+          }
+          dirty = true;
+        }
+      }
 
       for (let b = 0; b < runtimeBlocks.length; b++) {
         const state = runtimeBlocks[b]!;
         const maskTop = state.bounds.top - scrollY;
-        const maskBottom = state.bounds.bottom - scrollY;
+        const maskBottom = state.maskBottomDocY - scrollY;
         const isVisible = maskBottom > -60 && maskTop < viewportH + 60;
 
         if (!isVisible) {
@@ -571,12 +696,20 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
 
         anyVisible = true;
         const targetP = computeScrollProgress(scrollY, state.blockTop, state.blockHeight, viewportH);
-        const nextP = damp(state.currentProgress, targetP, SCRUB_LAMBDA, dt);
-        if (Math.abs(targetP - nextP) > SETTLE_EPSILON || Math.abs(nextP - state.currentProgress) > SETTLE_EPSILON) {
-          anyAnimating = true;
-          state.currentProgress = nextP;
+        if (isSnapWindow) {
+          // Snap directly behind the opaque POP veil so cards never visibly drift after reveal
+          if (Math.abs(state.currentProgress - targetP) > SETTLE_EPSILON) {
+            state.currentProgress = targetP;
+            dirty = true;
+          }
         } else {
-          state.currentProgress = targetP;
+          const nextP = damp(state.currentProgress, targetP, SCRUB_LAMBDA, dt);
+          if (Math.abs(targetP - nextP) > SETTLE_EPSILON || Math.abs(nextP - state.currentProgress) > SETTLE_EPSILON) {
+            anyAnimating = true;
+            state.currentProgress = nextP;
+          } else {
+            state.currentProgress = targetP;
+          }
         }
       }
 
@@ -602,7 +735,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
       for (let b = 0; b < runtimeBlocks.length; b++) {
         const state = runtimeBlocks[b]!;
         const maskTop = state.bounds.top - scrollY;
-        const maskBottom = state.bounds.bottom - scrollY;
+        const maskBottom = state.maskBottomDocY - scrollY;
         if (maskBottom <= -60 || maskTop >= viewportH + 60) continue;
 
         const choreo = evaluateBlockChoreography(state.type, state.currentProgress, state.metrics, currentVelocityTilt);
@@ -654,7 +787,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
           const texSlot = texturePool[node.imageIndex % TOTAL_TEXTURES]!;
           uniforms.tMap.value = texSlot.texture;
           uniforms.uImgAspect.value = texSlot.aspect;
-          uniforms.uTexReady.value = texSlot.ready;
+          uniforms.uTexReady.value = texSlot.readyAlpha;
           uniforms.uDepthTone.value = node.depthFactor;
           node.mesh.draw({ camera });
         }
@@ -669,9 +802,10 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
       isNearSection = true;
     }
 
-    // Time-sliced warm-up under the preloader: decode 20 textures at 2 per RAF (<4ms/frame)
-    // so VRAM is 100% ready before reveal with zero preloader cursor stutter.
+    // Time-sliced warm-up under the preloader / opaque black curtain:
+    // already-cached textures bind synchronously; uncached textures stream 2 per RAF.
     loadTexturesLazy();
+    markHomeWarmupReady("grid3d");
 
     // Observer 2: Strict active-zone sleep (0% GPU outside Section 2)
     const activeObserver = new IntersectionObserver(
@@ -705,9 +839,11 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
     });
 
     let resumeRafId: number | null = null;
-    const scheduleForcedRedraw = () => {
+    const scheduleForcedRedraw = (snap = false) => {
       if (disposed || isContextLost) return;
-      syncGeometryCache(false);
+      syncGeometryCache(snap);
+      const secRect = section.getBoundingClientRect();
+      isNearSection = secRect.bottom >= -350 && secRect.top <= window.innerHeight + 350;
       dirty = true;
       if (!pausedRef.current && !document.hidden && isNearSection) {
         onTick(window.scrollY);
@@ -724,19 +860,29 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
       });
     };
 
-    forceRedrawRef.current = scheduleForcedRedraw;
+    forceRedrawRef.current = () => scheduleForcedRedraw(false);
 
     const onWindowResize = () => syncGeometryCache(false);
     const onPreloaderOutroStart = () => syncGeometryCache(false);
-    const onTransitionComplete = () => scheduleForcedRedraw();
+    const onWaveFinished = () => {
+      if (resumeTextureBatch) {
+        resumeTextureBatch();
+      }
+      // If user is still cleanly at Hero top (y <= 150) and Section 2 is off-screen, geometry is
+      // already fresh from black-screen sync -> skip unnecessary forced layout reflow.
+      if (window.scrollY <= 150 && !isNearSection) return;
+      scheduleForcedRedraw(true);
+    };
+    const onPopComplete = () => scheduleForcedRedraw(true);
+    const onScrollRestorationComplete = () => scheduleForcedRedraw(true);
     const onVisibilityChange = () => {
       if (!document.hidden) {
-        scheduleForcedRedraw();
+        scheduleForcedRedraw(false);
       }
     };
     const onWindowFocusOrPageShow = () => {
       if (!document.hidden) {
-        scheduleForcedRedraw();
+        scheduleForcedRedraw(false);
       }
     };
     const onContextLost = (e: Event) => {
@@ -745,12 +891,14 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
     };
     const onContextRestored = () => {
       isContextLost = false;
-      scheduleForcedRedraw();
+      scheduleForcedRedraw(true);
     };
 
     window.addEventListener("resize", onWindowResize, { passive: true });
     window.addEventListener("preloader-outro-start", onPreloaderOutroStart, { once: true });
-    window.addEventListener("menu-transition-complete", onTransitionComplete);
+    window.addEventListener("wave-transition-finished", onWaveFinished);
+    window.addEventListener("pop-transition-complete", onPopComplete);
+    window.addEventListener("scroll-restoration-complete", onScrollRestorationComplete);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("focus", onWindowFocusOrPageShow);
     window.addEventListener("pageshow", onWindowFocusOrPageShow);
@@ -761,6 +909,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
 
     return () => {
       disposed = true;
+      resumeTextureBatch = null;
       forceRedrawRef.current = null;
       if (textureQueueRafId !== null) cancelAnimationFrame(textureQueueRafId);
       if (resumeRafId !== null) cancelAnimationFrame(resumeRafId);
@@ -769,7 +918,9 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
       resizeObserver.disconnect();
       window.removeEventListener("resize", onWindowResize);
       window.removeEventListener("preloader-outro-start", onPreloaderOutroStart);
-      window.removeEventListener("menu-transition-complete", onTransitionComplete);
+      window.removeEventListener("wave-transition-finished", onWaveFinished);
+      window.removeEventListener("pop-transition-complete", onPopComplete);
+      window.removeEventListener("scroll-restoration-complete", onScrollRestorationComplete);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("focus", onWindowFocusOrPageShow);
       window.removeEventListener("pageshow", onWindowFocusOrPageShow);

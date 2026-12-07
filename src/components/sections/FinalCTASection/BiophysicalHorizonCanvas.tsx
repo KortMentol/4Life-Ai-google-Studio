@@ -18,7 +18,7 @@ import { useIsMobile, usePerformanceTier } from "@/hooks";
 import { damp, type HomeGoalId } from "@/utils/homeExperienceData";
 import { getGoalShaderSignature } from "@/utils/spatialPortalMath";
 import { Mesh, Program, Renderer, Triangle } from "ogl";
-import React, { memo, useEffect, useRef } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 
 interface BiophysicalHorizonCanvasProps {
   activeGoalId: HomeGoalId;
@@ -111,9 +111,29 @@ const BiophysicalHorizonCanvas: React.FC<BiophysicalHorizonCanvasProps> = ({ act
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shouldMount = !IS_TOUCH_ENV && !isMobile && tier !== "low" && !prefersReduced;
   const isHigh = tier === "high";
+  const [isNearViewport, setIsNearViewport] = useState(false);
+
+  // Defer WebGL2 context + FBM shader compilation until user approaches Section 5 (~1400px ahead),
+  // saving an entire off-screen GPU context during HomePage Hero mount & Wave transitions.
+  useEffect(() => {
+    if (!shouldMount || isNearViewport) return;
+    const host = containerRef.current;
+    if (!host) return;
+    const nearObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsNearViewport(true);
+          nearObserver.disconnect();
+        }
+      },
+      { rootMargin: "1400px 0px" },
+    );
+    nearObserver.observe(host);
+    return () => nearObserver.disconnect();
+  }, [shouldMount, isNearViewport]);
 
   useEffect(() => {
-    if (!shouldMount) return;
+    if (!shouldMount || !isNearViewport) return;
     const host = containerRef.current;
     if (!host) return;
 
@@ -222,7 +242,7 @@ const BiophysicalHorizonCanvas: React.FC<BiophysicalHorizonCanvasProps> = ({ act
         host.removeChild(canvas);
       }
     };
-  }, [shouldMount, isHigh]);
+  }, [shouldMount, isNearViewport, isHigh]);
 
   if (!shouldMount) return null;
 

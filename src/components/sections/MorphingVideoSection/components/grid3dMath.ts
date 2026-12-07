@@ -146,6 +146,37 @@ export function getCardImageIndex(type: Grid3DType, cardIndex: number): number {
   return (cardIndex + (type - 1) * 5) % 20;
 }
 
+/**
+ * Returns unique texture indices [0..totalTextures-1] ordered so the currently visible
+ * chapter block's cards upload to GPU VRAM first (eliminating dark placeholder flashes on POP return).
+ */
+export function getPrioritizedTextureOrder(
+  totalTextures: number,
+  priorityType: Grid3DType,
+  cardCount: number,
+): number[] {
+  const safeTotal = Math.max(0, Math.floor(totalTextures));
+  const seen = new Set<number>();
+  const ordered: number[] = [];
+
+  for (let i = 0; i < cardCount; i++) {
+    const idx = getCardImageIndex(priorityType, i) % Math.max(1, safeTotal);
+    if (idx < safeTotal && !seen.has(idx)) {
+      seen.add(idx);
+      ordered.push(idx);
+    }
+  }
+
+  for (let i = 0; i < safeTotal; i++) {
+    if (!seen.has(i)) {
+      seen.add(i);
+      ordered.push(i);
+    }
+  }
+
+  return ordered;
+}
+
 /** Computes exact 4-column layout metrics in local WebGL CSS-pixel coordinates (+Y up) */
 export function computeGridMetrics(
   type: Grid3DType,

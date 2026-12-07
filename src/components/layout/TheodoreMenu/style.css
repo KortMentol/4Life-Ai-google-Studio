@@ -1,5 +1,5 @@
 :root {
-  --color-bg-menu: #000;
+  --color-bg-menu: #03050a;
   --color-menu-item: #fff;
   --color-menu-item-hover: #7ec59d;
   --color-neon-arrow: #00f0ff;
@@ -13,8 +13,7 @@
   height: 100%;
   pointer-events: none;
   z-index: 999;
-  transform: translateZ(0);
-  will-change: transform;
+  visibility: hidden;
 }
 
 .menu-wrap {
@@ -259,4 +258,10 @@
 .low-performance .tiles {
   /* Чуть меньше opacity = меньше blend операций */
   opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiles__line {
+    animation: none !important;
+  }
 }

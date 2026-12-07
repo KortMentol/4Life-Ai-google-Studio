@@ -1,0 +1,266 @@
+# ЭТАЛОННЫЙ ВЕБ-АРСЕНАЛ AWWWARDS 2026+ (АДАПТИРОВАН ПОД СТЕК 4LIFE BIOPHYSICS)
+
+> **Статус документа:** Полная, очищенная от противоречий Markdown-редакция 47-страничной инженерной памятки Awwwards 2026+ (перенесена из PDF со всеми полезными паттернами, цифрами охвата, 8-строчной матрицей паритета и эталонным кодом — и жёстко синхронизирована с реальным `package.json`, `src/utils/devicePerformance/`, `src/lib/rafLoop.ts` и `docs/MEDIA_SPEC_2026.md`).
+> **Жёсткий лок стека проекта:** `Vite 6.3`, `React 18.3`, `TypeScript 5.8`, `Tailwind CSS 3.4`, `GSAP 3.13`, `Framer Motion 11.18`, `Lenis 1.3.8`, `OGL 1.0`, `Swiper 12.1`, `Headless UI 1.7`, единый цикл `src/lib/rafLoop.ts`, изображения `WebP Lossy + Sharp YUV`. **ЗАПРЕЩЕНО** переводить проект на `Next.js 16`, `React 19`, `Tailwind v4 (@theme)`, `Tempus`, `motion/react-m (v12–13)`, `GSAP 3.15 easeReverse`, `Embla` (при установленном `Swiper 12` / CSS `scroll-snap`) или `AVIF/JXL` по умолчанию.
+
+---
+
+## 1. ПРИНЦИП 80/20 И ИНЖЕНЕРНАЯ ЦЕЛЬ (CORE WEB VITALS)
+
+Индустрия Awwwards-разработки 2026+ для коммерческих флагманов строится на балансе **80/20**:
+- **80% движения** — нативный **GPU Compositor Thread** с `0 КБ` дополнительного JS (`transform`, `opacity`, композиторный `clip-path`, CSS `linear()` springs, `animation-timeline: view()/scroll()` внутри `@supports`, CSS Grid `0fr → 1fr`, `scroll-snap-type`, WAAPI).
+- **20% хореографии** — полностью бесплатный **GSAP 3.13** (`ScrollTrigger`, `ScrollTrigger.batch()`, `SplitText`, `Flip`, `MorphSVG`, `DrawSVG`, `Observer`, `Draggable + InertiaPlugin`, `quickTo`, `quickSetter`, `gsap.matchMedia()`), **Lenis 1.3** (только десктоп с мышью), **Framer Motion 11** (декларативные UI-переходы / `layoutId` / модалки) и точечный **OGL** (максимум 1 активный WebGL-контекст в кадре).
+- **Пороги производительности (75-й перцентиль CrUX):** `LCP ≤ 2.5 с`, `INP ≤ 200 мс`, `CLS ≤ 0.1`, запас `≥ 30%` CPU/GPU (`≤ 4.5 мс` @144Hz, `≤ 2.8 мс` @240Hz, `≤ 9 мс` @60Hz Low).
+
+---
+
+## 2. СИСТЕМА ТИРИНГА ЖЕЛЕЗА V2 (ЖИВОЙ КОД В `src/utils/devicePerformance/devicePerformance.ts`)
+
+Движок V2 отдаёт **6 рабочих корзин (`DeviceBucket`)** и выставляет `document.documentElement.dataset.perfTier` / `dataset.perfBucket` (что позволяет переключать визуальные режимы через чистый CSS `[data-perf-tier="low"]` без React-ререндеров):
+`desktop-high` · `desktop-medium` · `desktop-low` · `touch-high` · `touch-medium` · `touch-low`.
+
+### 9 критических уязвимостей V1, устранённых в V2:
+1. **Не обрезать `rawGpu` до скоринга:** усечение до 50 символов допускается только для `displayGpu` (UI/логи), иначе ANGLE-строки (`ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Ultra, ...)`) теряют маркеры `Ultra/Max/Xe` на 47-м символе.
+2. **Очистка `(R)` и `(TM)` до парсинга (исправленная регулярка):**
+   ```ts
+   function normalizeGpuString(raw: string): string {
+     return raw
+       .toLowerCase()
+       .replace(/\(r\)|\(tm\)|®|™/gi, "")
+       .replace(/\s+/g, " ")
+       .trim();
+   }
+   ```
+   *(В исходном PDF была опечатка `/r|tm|®|™/g` без экранированных скобок — в проекте используется строго исправленный вариант. Без очистки `Intel(R) UHD 770` обходит фильтр в `medium`, а `Adreno(TM) X1-85` теряет 36 баллов.)*
+3. **Точный фильтр `isWeakIntegrated` для AMD:** не роняет `AMD Radeon 8060S/8050S (Strix Halo)`, `Radeon PRO W7900` и современные `Ryzen 8000/9000` APU.
+4. **Актуальный словарь чипов 2025–2026:** корректно распознаёт `Arm Mali-G1-Ultra MC12`, `Immortalis-G925`, `Samsung Exynos Xclipse 940/950/960`, `Snapdragon X Elite (Adreno X1)`, `Intel Arc 130V/140V`, `Apple M4/M5/M6`.
+5. **Блокировка программных CPU-рендереров:** `SwiftShader`, `llvmpipe`, `softpipe`, `lavapipe`, `Microsoft Basic Render Driver`, `Apple Software Renderer`, `Mesa Offscreen`, `GDI Generic` → принудительно `score = 10`, `tier = "low"`.
+6. **Маскировка Safari и Firefox RFP:** Safari маскирует `Apple GPU` + 2/8 ядер и не отдаёт `deviceMemory` (компенсируется через `hasWebGPU` и `physMaxPx`); Firefox с `privacy.resistFingerprinting` (`"mozilla"` или Firefox + 2 ядра + `"unknown"`) переводится в консервативный `medium`, не роняя RTX в `low`.
+7. **Точное разделение Touch vs Desktop (`iPadOS` и сенсорные ноутбуки):**
+   `(pointer: coarse) && (hover: none)`, `(any-pointer: fine)` и `maxTouchPoints > 1 && /macintosh/i.test(ua)` для iPadOS. **Запрещено** определять тач через `"ontouchstart" in window`!
+8. **Освобождение тестового WebGL-контекста:** обязательно вызывать `gl.getExtension("WEBGL_lose_context")?.loseContext()` сразу после чтения `UNMASKED_RENDERER_WEBGL`, чтобы не тратить один из 8–16 слотов браузера.
+9. **Асинхронное уточнение WebGPU + Runtime Frame-Time Governor:** проверка `adapter.info?.isFallbackAdapter` (вместо устаревшего `adapter.isFallbackAdapter` с Chrome 138) + фоновый контроль времени кадра (`> 28 мс` в течение 12 кадров подряд → плавный даунгрейд тира при тепловом троттлинге TBDR GPU через ~45 с или 30 FPS в iOS Low Power Mode).
+
+### Лимиты `maxCanvasDpr` из профиля V2:
+- `desktop-high`: `Math.min(dpr, 2)` (для полноэкранных фоновых шейдеров рекомендуется `≤ 1.5`)
+- `desktop-medium`: `Math.min(dpr, 1.5)` (для тяжёлых фоновых шейдеров — `1.0`)
+- `touch-high`: `Math.min(dpr, 1.5)`
+- `touch-medium`: `1.0`
+- `desktop-low` и `touch-low`: `0` (**нулевой WebGL/Canvas**).
+
+---
+
+## 3. КАРТА ВЕБ-ПЛАТФОРМЫ (ДЕКАБРЬ 2026): ОХВАТ, ВЕРСИИ И ОБЯЗАТЕЛЬНЫЕ ФОЛБЭКИ
+
+| Технология / API | Статус | Охват / Версии | Правило для агента и обязательный фолбэк |
+| :--- | :--- | :--- | :--- |
+| `transform`, `opacity`, `clip-path`, CSS Transitions, `@keyframes`, `scroll-snap-type`, WAAPI | **Baseline Widely Available** | ~100% | Фундамент всех 6 тиров; исполняется в GPU Compositor Thread без JS. Для `clip-path` на Safari добавлять `transform: translateZ(0)`. |
+| CSS Grid (`97.56%`), Subgrid, `@layer`, Container Queries (`96.03%`), CSS Masks, `svh / dvh / lvh` (`94.26%`) | **Baseline Widely Available** | 94.3–97.6% | Использовать по умолчанию. Для `dvh/svh` всегда ставить фолбэк `height: 100vh;` строкой выше. |
+| `backdrop-filter` | **Baseline 2024** | 97.25% (95.62% без префикса; Chrome 76+, FF 103+, Safari 9+) | Писать с `-webkit-backdrop-filter`. **Отключать** на `low`, при `prefers-reduced-transparency: reduce` и **поверх активного WebGL/видео на мобильных**. |
+| CSS `linear()` easing (нативные физические пружины) | **Baseline Widely Available** | Все актуальные движки с дек 2023 | Каскадный фолбэк: первой строкой `cubic-bezier(...)`, следом строка с `linear(...)`. |
+| `OffscreenCanvas`, `WebGL 2.0` (`97.29%`), `WebP` (`97.33%`), `WOFF2 Variable Fonts` | **Baseline Widely Available** | 97.3%+ | Стандарт изображений проекта: **WebP Lossy + Sharp YUV** (см. `docs/MEDIA_SPEC_2026.md`). |
+| `@property`, `@starting-style`, Popover API | **Baseline 2024–2025** | Chrome 85–117+, Safari 16.4–18+, FF 125–128+ | Безопасное прогрессивное улучшение. Не крутить paint-лупы через `@property` на Medium/Low. |
+| `Same-Document View Transitions` (`document.startViewTransition`) | **Baseline Окт 2025** | Chrome 111+, Safari 18+, FF 144+ | **НЕ смешивать** с роут-переходом `WaveTransition` (`PopTransitionOverlay`). Допустимо только для внутристраничных морфов (например, внутри `/products`) с обязательным `if (!document.startViewTransition) return update();` и **Just-In-Time Naming** (назначать `view-transition-name` динамически только кликнутому `<img>`, никогда всем карточкам сразу). |
+| `CSS Anchor Positioning` (`anchor-name`, `position-area`, `@position-try`) | **Baseline Янв 2026** | ~84% (Chrome 125+, Safari 26+, FF 147+) | Только внутри `@supports (anchor-name: --a)` поверх рабочей базы; не полагаться на `position-visibility` (нет в Firefox). |
+| `CSS Scroll-Driven Animations` (`animation-timeline: scroll()/view()`, `view-timeline-name`, `animation-range`) | **Baseline Окт 2026** | Chrome 115+, Safari 26+, FF 159+ | **Строго внутри `@supports (animation-timeline: view())` и `(prefers-reduced-motion: no-preference)`.** Базовое состояние элемента всегда видимое (`opacity: 1`). **Критично 1:** объявлять `animation-timeline` и `animation-range` строго **ПОСЛЕ** шортката `animation` (иначе шорткат молча сбросит таймлайн в `auto`)! **Критично 2:** задавать `animation-duration: 1ms` для Firefox 159+. **Критично 3:** НЕ вешать `view()` на элемент *внутри* `position: sticky` (его `exit-crossing` заморожен, пока блок прилип) — вешать `view-timeline-name` на **внешний не-sticky трек** или использовать `IntersectionObserver` / GSAP. Полифил `flackr/scroll-timeline` не использовать (конфликтует с CSS Nesting и `animation-range`). |
+| `sizes="auto"` (с `loading="lazy"`), `contrast-color()`, `field-sizing: content` | **Baseline Осень 2026** | Safari 27 / FF 158–159 | Прогрессивное улучшение. **Запрещено** ставить `loading="lazy"` и `sizes="auto"` на LCP-картинку. |
+| `WebGPU` (`navigator.gpu`) | **Limited** | ~88.6% (нет в FF на Linux/Android/Intel Mac) | Использовать только как хинт в `refineProfileWithWebGPU()` с автооткатом на WebGL 2.0 / CSS. |
+| `transition-behavior: allow-discrete` (`89.61%`, нет в FF), `interpolate-size`, `calc-size()`, `::scroll-button()`, `Speculation Rules`, `LoAF` (`69.3%`), `@media (prefers-reduced-data)` (`0%`) | **НЕ Baseline / 0% поддержки** | Ограничено / Chromium-only | **Запрещено как единственный путь.** Аккордеоны — CSS Grid `0fr → 1fr` или GSAP Flip; карусели — CSS `scroll-snap` / Swiper 12; экономия трафика — `navigator.connection?.saveData`. |
+
+---
+
+## 4. ИНЖЕНЕРНАЯ РЕАЛЬНОСТЬ: WASM, БИБЛИОТЕКИ, ВИДЕО И ТИПОГРАФИКА
+
+1. **Миф о «WASM быстрее для UI»:** WASM не имеет прямого доступа к DOM; каждый переход через мост `JS ↔ WASM` стоит ~100 нс, а бинарник ~480 КБ добавляет 60–80 мс к старту. Рантаймы Rive (`~373 КБ brotli`) и ThorVG dotLottie (`~433 КБ brotli + 23 КБ JS`) тяжелы для первого экрана. Обычный DOM/UI всегда быстрее на **GPU Compositor (CSS/WAAPI)** или чистом JS/GSAP. Если Rive/dotLottie когда-либо понадобятся — строго `import()` при входе в экран и строго один рендер-бэкенд (не импортировать Canvas2D + WebGL2 + WebGPU разом).
+2. **Инструменты нашего проекта (уже в `package.json`, без лишнего веса):**
+   - **Скролл и хореография:** `gsap@3.13` (`ScrollTrigger`, `ScrollTrigger.batch()`, `SplitText`, `Flip`, `MorphSVG`, `DrawSVG`, `Observer`, `Draggable + InertiaPlugin`, `quickTo` без аллокаций GC, `quickSetter` на 50–250% быстрее `gsap.set()`, `gsap.matchMedia()`) + `lenis@1.3` (только десктоп с мышью, `syncTouch: false`, `data-lenis-prevent` на скроллируемых модалках).
+   - **Единый Master-Loop:** `src/lib/rafLoop.ts` + синхронизация `lenis` и `gsap.ticker` (`gsap.ticker.lagSmoothing(0)`) в `src/App.tsx`. **Не создавать** лишние конкурирующие `requestAnimationFrame`-циклы в компонентах!
+   - **Декларативный UI React:** `framer-motion@11` (общие `layoutId`, модалки, аккуратные переходы).
+   - **2D-шейдеры и GPU-плоскости:** `ogl@1.0` (~15 КБ core / ~29 КБ total — в 10× легче Three.js / PixiJS v8 ~249 КБ).
+   - **Карусели:** сначала чистый CSS `scroll-snap-type: x mandatory` (`0 КБ JS`), а для сложных свайп-галерей с виртуальными слайдами — уже установленный `swiper@12`.
+3. **Аппаратные видео-лупы (4–6 с):** декодируются выделенным медиаблоком чипа (VPU), не грузят шейдерные ядра GPU — идеальны для атмосферы на Medium и Touch-High.
+   - Обычные лупы проекта: `VP9 WebM + H.264 MP4` (см. `docs/MEDIA_SPEC_2026.md`, `muted loop playsInline`, постер `WebP`, пауза offscreen через `IntersectionObserver`, выкл. при `saveData`).
+   - Видео с прозрачным фоном (альфа-канал): `VP9 WebM` (Chrome/Firefox) + `HEVC с альфа-каналом` (Safari).
+4. **Кинетическая и вариативная типографика:**
+   - Кегль масштабировать через `clamp(minRem, calc(rem + vw), maxRem)` (WCAG 1.4.4).
+   - **Ось `GRAD` против оси `wght`:** анимация `wght` меняет ширину глифов и провоцирует layout reflow всей строки на каждом кадре; ось `GRAD` (Grade) меняет оптическую толщину без сдвига геометрии. Любые цикличные анимации `font-variation-settings` ставить на паузу вне экрана через `IntersectionObserver`.
+
+---
+
+## 5. ВОСЕМЬ ЖЁСТКИХ ЗАКОНОВ 60/120/240 FPS И ПАМЯТИ (VRAM / SAFARI / GECKO)
+
+1. **Единый цикл (`rafLoop.ts` / `gsap.ticker`) и разделение Read-then-Write:** никогда не чередуй чтение геометрии (`getBoundingClientRect()`, `offsetHeight`) и запись стилей в одном кадре (Layout Thrashing убивает INP) — кэшируй `rect + window.scrollY` на `pointerenter` и `ResizeObserver`. Ноль `setState` внутри `scroll` / `pointermove` / `rAF`.
+2. **Только композиторные свойства GPU + трюк с тенью:** анимируй исключительно `transform` (`translate3d`, `scale3d`), `opacity` и композиторный `clip-path` (с `transform: translateZ(0)` для Safari). Не анимировать `top/left/width/height/margin/padding/font-size/box-shadow/background-position` и ось `wght` в потоковом тексте. **Трюк для дорогой hover-тени:** рендери тень один раз на псевдоэлементе `::after` и плавно анимируй только его `opacity`.
+3. **Точечный `will-change` против крашей iOS Jetsam:** каждый композитный слой ест физическую VRAM (~300–500 МБ практический предел WebGL-вкладки на iOS, жёсткий потолок процесса WebContent ~2 ГБ). **Запрещено** вешать постоянный `will-change: transform` на десятки карточек и на `low` / `touch-*` — добавлять только перед движением и сбрасывать в `auto`.
+4. **Закон одного WebGL-контекста и лимит DPR:** Chrome ограничивает до 16 WebGL-контекстов на домен, мобильные браузеры могут терять контекст уже после 8, а ресайз экранного WebGL-канваса в iOS Safari исторически даёт утечку памяти. Держи максимум **1 активный WebGL-контекст в текущем вьюпорте**, ставь паузу через `IntersectionObserver + document.hidden`, вызывай `destroy()/dispose()` + `WEBGL_lose_context` при `unmount` и избегай 30+ октавных FBM-шейдеров.
+5. **Запрет `backdrop-filter` поверх активного WebGL/видео и на `low`:** замена стекла поверх WebGL на плотный обсидиан (`rgba(15, 23, 42, 0.92)`) на старых iPhone/iPad немедленно возвращает 8–12 FPS. На `low` и при `prefers-reduced-transparency: reduce` — плотная поверхность + статичный `1px` анодированный край.
+6. **Правило статичного шума для SVG-фильтров:** запрещено анимировать `baseFrequency`/`seed` в `feTurbulence` или вешать полноэкранный `feDisplacementMap` на скролл (убивает средний Android, вызывает «плиточный разрыв» в Safari; `backdrop-filter: url(#svg)` не работает в Safari/Firefox). Для зерна используй статичный тайл (`obsidian-grain-256.png` или SVG `200×200` с `color-interpolation-filters="sRGB"`, `opacity: 0.04–0.06`) на `1.0×` (вне параллакса). Если на `desktop-high` нужна «живая киноплёнка», смещай чуть увеличенный статический слой через `steps(4)` + `translate3d()`, без пересчёта самого фильтра.
+7. **Двойной запрет на `content-visibility: auto`:**
+   - Никогда на секциях с `ScrollTrigger` (`pin: true`) и их родителях (ломает координаты пина).
+   - Никогда на компактных/средних скроллящихся витринах карточек с картинками (≤ 40 шт.) — в Windows Firefox/WebRender вызывает `ZwGdiDdDDICreateAllocation` фризы 35–50 мс.
+8. **Нативные 120 Гц ProMotion на iOS Safari:** WebKit на iPhone/iPad (включая Chrome/Firefox на iOS) ограничивает `requestAnimationFrame` до 60 Гц (и 30 Гц в Low Power Mode), тогда как нативный скролл и композиторный CSS (`scroll-snap`, `animation-timeline: view()`) работают до **120 Гц**. На всех `touch-*` — строго `lenis === null`, `syncTouch: false`, `touch-action: pan-y`. (Хрупкий эксплойт обхода 60 FPS через `MessageChannel + OffscreenCanvas` в продакшне запрещён.)
+
+---
+
+## 6. МАТРИЦА ВИЗУАЛЬНОГО ПАРИТЕТА ПО 6 КОРЗИНАМ (ПОЛНЫЕ 8 СТРОК ПОД НАШ СТЕК)
+
+> **Принцип:** мы никогда не «отключаем дизайн» на слабых устройствах — мы заменяем тяжёлую вычислительную механику визуально эквивалентной композиторной иллюзией.
+
+| Паттерн | `desktop-high` | `desktop-medium` | `desktop-low` | `touch-high` | `touch-medium` | `touch-low` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Скролл и цикл** | Lenis + `rafLoop` + GSAP | Lenis (облегчённый lerp) + `rafLoop` | Нативный скролл (или лёгкий Lenis для `CustomScrollbar`, `syncTouch: false`), 0 тяжёлых лупов | Нативный 120 Гц скролл (`lenis === null`) | Нативный скролл (`lenis === null`) | Нативный скролл (`0 КБ JS`) |
+| **2. Скролл-сцены и параллакс** | GSAP 3.13 `ScrollTrigger` (`scrub`, sticky-порталы) + CSS `view()` | GSAP `ScrollTrigger` на 1–2 ключевых сценах + CSS `view()` | Чистый CSS `animation-timeline` (на не-sticky треке, `@supports`) + фолбэк `IntersectionObserver` | CSS `view()` (нативные 120 Гц) + точечный лёгкий `ScrollTrigger` без тяжёлых пинов | Чистый CSS `view()` (`@supports`) + мягкий `translate3d` | `IntersectionObserver` (`once: true`) + короткий CSS-переход `translate3d(0,14px,0) + opacity` |
+| **3. Живая атмосфера / свет** | 1 активный OGL 2D-шейдер (`dpr ≤ 1.5`, пауза offscreen) или видео-луп | Аппаратный видео-луп (`VP9/H.264`) или лёгкий OGL (`dpr = 1.0`, throttle 30–60 FPS) | Пре-рендеренный `WebP` + 1–2 статичных `radial-gradient` + тонкий `1px` анодированный край | Аппаратный видео-луп (720p, пауза offscreen, выкл. при `saveData`) или `WebP` + CSS-дрейф | Пре-рендеренный `WebP` + `radial-gradient` | Статичный `WebP` + многослойный `radial-gradient` (0 WebGL/Canvas) |
+| **4. Кинетическая типографика** | GSAP `SplitText` (`lines, words`, `mask: "lines"`, `autoSplit`, после `document.fonts.ready`) | GSAP `SplitText` (`lines`, `self.revert()` после входа) | Шторка `clip-path: inset(0 0 100% 0) → inset(0)` + `force3D: true` на весь заголовок (0 новых DOM-узлов) | GSAP `SplitText` строго `lines` (`self.revert()`) | Шторка `clip-path: inset()` на заголовок | Editorial-выезд `translate3d(0,14px,0) + opacity` за 360 мс |
+| **5. Стекло, зерно и тактильность** | `backdrop-filter: blur(14px)` (не поверх WebGL/video), `quickTo` магнит, `translate3d` specular-орб, `linear()` spring, статичный тайл зерна | `backdrop-filter: blur(8px)`, упрощённый магнит, `linear()` spring, статичный тайл зерна | Плотный `#060a14` + `1px` световой кант + `linear()` spring (0 `backdrop-filter`, 0 pointer-лупов) | Нет `:hover`! Тактильный `:active scale(0.96)` на `linear()` spring; `blur ≤ 8px` не поверх видео | Плотный обсидиан + `:active scale(0.97)` на `linear()` spring | Плотный обсидиан + мгновенный `:active scale(0.97)` (140 мс, `INP < 50 мс`) |
+| **6. Карусели и аккордеоны** | CSS `scroll-snap` / Swiper 12 (где нужны сложные слайды), CSS Grid `0fr → 1fr` | CSS `scroll-snap` / Swiper 12, CSS Grid `0fr → 1fr` | CSS `scroll-snap` (`0 КБ JS`), CSS Grid `0fr → 1fr` | CSS `scroll-snap` (120 Гц свайп ОС), CSS Grid `0fr → 1fr` | CSS `scroll-snap`, CSS Grid `0fr → 1fr` | CSS `scroll-snap`, CSS Grid `0fr → 1fr` |
+| **7. Переходы и FLIP-корзина** | `WaveTransition` (роуты) + Framer `layoutId` / GSAP `Flip` / JIT `view-transition-name` внутри каталога | `WaveTransition` + Framer `layoutId` / CSS `@starting-style` | GPU-композиторная волна `WaveTransition` (`0.15 мс/кадр`) + CSS `@starting-style` дровер | `WaveTransition` + Framer `layoutId` для шторки корзины | `WaveTransition` + CSS `@starting-style` дровер | GPU-композиторная волна `WaveTransition` + быстрый CSS-дровер `translate3d` |
+| **8. Вектор и графика** | GSAP `DrawSVG` / `MorphSVG` (или lazy `import()` Rive/dotLottie только если реально нужен сложный стейт-риг) | GSAP `DrawSVG` + оптимизированный SVG | Статичный / CSS-анимированный SVG (`stroke-dashoffset`) + `WebP` | GSAP `DrawSVG` / чистый SVG + CSS | Облегчённый SVG + CSS или короткий видео-клип | Оптимизированный SVG + статичный `WebP` (0 КБ WASM) |
+
+---
+
+## 7. ЭТАЛОННЫЕ ПРОДАКШН-ШАБЛОНЫ КОДА (ПОД НАШ СТЕК)
+
+### Шаблон A. Нативная CSS-пружина `linear()`, безопасный `@supports (animation-timeline: view())` и Smart Glassmorphism (`0 КБ JS`)
+```css
+/* Базовое состояние ВСЕГДА видимое (защита старых браузеров и reduced-motion) */
+.aw-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Каскадный апгрейд на нативную физическую пружину (Baseline Widely Available) */
+  transition: transform 0.55s linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%,
+    1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%,
+    1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%,
+    0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+}
+
+/* Ховер строго для мыши; тач получает тактильный :active */
+@media (hover: hover) and (pointer: fine) {
+  .aw-card:hover { transform: translate3d(0, -6px, 0) scale(1.015); }
+}
+.aw-card:active { transform: translate3d(0, 0, 0) scale(0.97); }
+
+/* Нативный скролл-таймлайн в GPU Compositor (Baseline окт 2026) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    @keyframes aw-reveal-up {
+      from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.98); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .aw-reveal {
+      /* ВАЖНО: 1ms для Firefox 159+, а animation-timeline строго ПОСЛЕ шортката animation! */
+      animation: aw-reveal-up 1ms linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+}
+
+/* Умный Glassmorphism: стекло на high/medium, плотный обсидиан на low и reduced-transparency */
+.aw-glass {
+  background: color-mix(in oklch, var(--surface-dark, #060b15) 74%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid color-mix(in oklch, white 12%, transparent);
+}
+[data-perf-tier="low"] .aw-glass {
+  background: color-mix(in oklch, var(--surface-dark, #060b15) 94%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .aw-glass {
+    background: color-mix(in oklch, var(--surface-dark, #060b15) 94%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+```
+
+### Шаблон B. 6-бакетный GSAP 3.13 `SplitText` (с защитой `document.fonts.ready` и очисткой DOM)
+```ts
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import type { DeviceProfile } from "@/utils/devicePerformance/devicePerformance";
+
+gsap.registerPlugin(SplitText, ScrollTrigger);
+
+export function animateEditorialHeadline(el: HTMLElement, profile: DeviceProfile): () => void {
+  if (profile.prefersReducedMotion) return () => {};
+
+  // На low-тирах и touch-medium не дробим DOM — шторка на весь блок (force3D для Safari)
+  if (profile.tier === "low" || profile.bucket === "touch-medium") {
+    const tween = gsap.fromTo(
+      el,
+      { clipPath: "inset(0 0 100% 0)", y: 20, opacity: 0, force3D: true },
+      {
+        clipPath: "inset(0 0 0% 0)",
+        y: 0,
+        opacity: 1,
+        duration: 0.75,
+        ease: "power3.out",
+        clearProps: "clipPath,transform",
+        scrollTrigger: { trigger: el, start: "top 86%", once: true },
+      },
+    );
+    return () => tween.kill();
+  }
+
+  let cancelled = false;
+  let splitInstance: SplitText | null = null;
+
+  const init = () => {
+    if (cancelled) return;
+    splitInstance = SplitText.create(el, {
+      type: profile.inputClass === "touch" ? "lines" : "lines, words",
+      mask: "lines",
+      autoSplit: true,
+      deepSlice: true,
+      aria: "auto",
+      onSplit(self) {
+        const targets = profile.inputClass === "touch" ? self.lines : self.words;
+        return gsap.from(targets, {
+          yPercent: 110,
+          duration: 0.85,
+          stagger: profile.inputClass === "touch" ? 0.08 : 0.035,
+          ease: "expo.out",
+          scrollTrigger: { trigger: el, start: "top 85%", once: true },
+          onComplete: () => {
+            if (profile.tier !== "high") self.revert();
+          },
+        });
+      },
+    });
+  };
+
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    void document.fonts.ready.then(init);
+  } else {
+    init();
+  }
+
+  return () => {
+    cancelled = true;
+    splitInstance?.revert();
+  };
+}
+```
+
+---
+
+## 8. ЖЁСТКИЕ ДИРЕКТИВЫ (DO / NEVER) ДЛЯ ВСЕХ ИИ-АГЕНТОВ ПРОЕКТА
+
+### DO (Обязательно):
+1. **Проектируй каждую секцию сразу под все 6 корзин `useDeviceProfile()`** (`desktop/touch × low/medium/high`) и `prefers-reduced-motion: reduce`.
+2. **Соблюдай 80/20:** если задача решается GPU-композитором (CSS `transform`/`opacity`/`clip-path`/`linear()`/CSS Grid `0fr → 1fr`/`scroll-snap`), не подключай тяжёлый JS.
+3. **Пиши строго под наш стек:** `React 18`, `Tailwind 3.4`, `GSAP 3.13` (`gsap.context()` + `ctx.revert()`, `gsap.quickTo`, `gsap.quickSetter`), `Framer Motion 11`, `Lenis 1.3`, `OGL`, `src/lib/rafLoop.ts`, `WebP Lossy + Sharp YUV` (`docs/MEDIA_SPEC_2026.md`).
+4. **Храни Zero-Paint дисциплину:** `getBoundingClientRect()` кэшировать на `pointerenter` / `ResizeObserver`; блик по курсору делать движением пре-рендеренного узла через `translate3d`, а НЕ мутацией `radial-gradient(... at var(--x) var(--y))` или `mask-image` на каждый `pointermove`; hover-тени анимировать через `opacity` на `::after`.
+5. **Разделяй мышь и тач:** `:hover`, магниты и блики строго внутри `@media (hover: hover) and (pointer: fine)` и `profile.canHover`; на тачах — тактильный `:active` на пружине `linear()` + нативный скролл (`touch-action: pan-y`).
+
+### NEVER (Строго запрещено):
+1. **Не тащи чужие или устаревшие пакеты/API:** `Next.js 16`, `React 19`, `Tailwind v4 (@theme)`, `Tempus`, `motion/react-m`, `GSAP 3.15 easeReverse`, `TweenMax/TweenLite/TimelineMax`, `@gsap/shockingly` / `.npmrc`, `ScrollMagic`, `skrollr`, `AOS`, `WOW.js`, `@barba/core`, `keen-slider`, `slick-carousel`, `owl.carousel`, `SplitType`, `Splitting.js`, `Lettering.js`, `lottie-web`, `@use-gesture/react`, `@studio-freight/lenis`, `smoothTouch`, `"ontouchstart" in window`.
+2. **Не ломай FPS/VRAM:** ноль постоянных `will-change` на Low/Touch и десятках карточек; ноль `animation-timeline` перед шорткатом `animation`; ноль `animation-timeline: view()` на элементах *внутри* `position: sticky`; ноль `content-visibility: auto` на GSAP-пинах и товарных сетках ≤ 40 шт.; ноль `backdrop-filter` поверх активного WebGL/видео; ноль `y`-параллакса на читаемом тексте (защита от subpixel-дрожания в Firefox WebRender); ноль анимированного `feTurbulence` / скролл-`feDisplacementMap`; ноль 30+ октавных FBM-шейдеров; ноль смешивания Циана и Золота в одной секции.

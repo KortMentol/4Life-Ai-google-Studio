@@ -8,6 +8,7 @@ import {
   evaluateBlockChoreography,
   getCardImageIndex,
   getLowTierSlots,
+  getPrioritizedTextureOrder,
   perspectiveToFovDeg,
   power1InOut,
   seededRange,
@@ -122,4 +123,16 @@ test("image mapping and Low Tier Block 02 horizontal mirroring are exact", () =>
   assert.deepEqual(s1, s3);
   assert.ok(s1[0]!.includes("left-[4%]"));
   assert.ok(s2[0]!.includes("right-[4%]"));
+});
+
+test("getPrioritizedTextureOrder puts active chapter textures first with zero duplicates", () => {
+  const orderBlock2 = getPrioritizedTextureOrder(20, 2, 12);
+  assert.equal(orderBlock2.length, 20);
+  assert.equal(new Set(orderBlock2).size, 20);
+  assert.deepEqual(orderBlock2.slice(0, 5), [5, 6, 7, 8, 9]);
+
+  const orderBlock3 = getPrioritizedTextureOrder(20, 3, 16);
+  assert.equal(orderBlock3.length, 20);
+  assert.equal(new Set(orderBlock3).size, 20);
+  assert.deepEqual(orderBlock3.slice(0, 4), [10, 11, 12, 13]);
 });

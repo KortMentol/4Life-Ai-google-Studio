@@ -146,16 +146,7 @@ const BioFieldCanvas: React.FC = () => {
     let rafId = 0;
     let lastTime = performance.now();
 
-    const draw = (now: number) => {
-      if (!isVisible) {
-        rafId = 0;
-        return;
-      }
-      rafId = requestAnimationFrame(draw);
-
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
-
+    const drawFrame = (dt: number) => {
       if (enablePointerWake) {
         pointer.x = damp(pointer.x, pointer.targetX, 6, dt);
         pointer.y = damp(pointer.y, pointer.targetY, 6, dt);
@@ -215,26 +206,48 @@ const BioFieldCanvas: React.FC = () => {
       }
     };
 
+    const draw = (now: number) => {
+      if (!isVisible || window.__menuTransitionInProgress || window.__waveWebglHold) {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(draw);
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      drawFrame(dt);
+    };
+
+    const startLoopIfAllowed = () => {
+      if (!isVisible || rafId !== 0 || window.__menuTransitionInProgress || window.__waveWebglHold) {
+        return;
+      }
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(draw);
+    };
+
     const io = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
         isVisible = entry.isIntersecting;
-        if (isVisible && rafId === 0) {
-          lastTime = performance.now();
-          rafId = requestAnimationFrame(draw);
-        }
+        startLoopIfAllowed();
       },
       { threshold: 0, rootMargin: "220px 0px 220px 0px" },
     );
     io.observe(canvas);
 
-    rafId = requestAnimationFrame(draw);
+    window.addEventListener("wave-transition-finished", startLoopIfAllowed);
+
+    // Paint 1 crisp initial frame immediately so dust motes are present as the wave lifts
+    drawFrame(0);
+    startLoopIfAllowed();
 
     return () => {
       if (rafId !== 0) cancelAnimationFrame(rafId);
       io.disconnect();
       ro.disconnect();
+      window.removeEventListener("wave-transition-finished", startLoopIfAllowed);
       if (enablePointerWake) {
         window.removeEventListener("pointermove", handlePointerMove);
         document.removeEventListener("pointerleave", handlePointerLeave);

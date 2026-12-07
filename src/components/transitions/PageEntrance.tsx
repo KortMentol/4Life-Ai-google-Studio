@@ -4,7 +4,7 @@
  *
  * Calibrated transition sync delays (mathematically matched to ease inflection points):
  * - Preloader (`index.html` outroTl: fade starts at 200ms, 1300ms power3.inOut -> 50% open at 850ms): 700ms
- * - Desktop SVG Wave (`WaveTransition` out: 400ms power2.in + 600ms power4.out -> lower-third open ~280-350ms): 320ms
+ * - Elastic GPU Wave (`WaveTransition` out: WAAPI C∞ cubic-bezier -> center arch opens ~67vh at ~35% of outTotalSec): dynamic `entranceDelayMs` (fallback 270ms)
  * - Browser POP Veil (`PopTransitionOverlay` exit: 850ms [0.32,0.72,0,1] -> ~50% translucent around 160ms): 160ms
  * - Mobile Menu Wave (`TheodoreMenu` reverse from fullBlack: 300ms power2.in hinge -> 800ms power4.out drop): 300ms
  *
@@ -20,7 +20,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigationType } from "react-router-dom";
 
 const PRELOADER_DELAY = 700;
-const PC_ROUTE_DELAY = 320;
+const PC_ROUTE_DELAY = 270;
 const POP_DELAY = 160;
 const MOBILE_MENU_SYNC_DELAY = 300;
 
@@ -92,9 +92,11 @@ export const PageEntrance: React.FC<PageEntranceProps> = ({ children, className 
     const handlePreloaderStart = () => triggerStart("preload");
     const handlePopTransition = () => triggerStart("pop");
     const handleRouteTransition = (e: Event) => {
-      const customEvent = e as CustomEvent<{ fromMobileMenu?: boolean }>;
+      const customEvent = e as CustomEvent<{ fromMobileMenu?: boolean; entranceDelayMs?: number }>;
       if (customEvent.detail?.fromMobileMenu) {
         triggerStart("mobile-menu");
+      } else if (typeof customEvent.detail?.entranceDelayMs === "number") {
+        triggerStart("route", customEvent.detail.entranceDelayMs);
       } else {
         triggerStart("route");
       }

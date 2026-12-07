@@ -27,6 +27,7 @@ import { Button } from "@/components/ui";
 import { useEffectsDebug, useIsMobile, usePerformanceTier } from "@/hooks";
 import { scrollTo as lenisScrollTo } from "@/lib/lenis";
 import { damp } from "@/utils/homeExperienceData";
+import { markHomeWarmupReady } from "@/utils/homeWarmupBarrier";
 import { Icons } from "@/utils/icons";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -128,11 +129,13 @@ const HomeHeroSection: React.FC = () => {
   useEffect(() => {
     if (!shouldPlayVideo) {
       setIsVideoReady(false);
+      markHomeWarmupReady("heroVideo");
       return;
     }
     const video = videoRef.current;
     if (video && video.readyState >= 2) {
       setIsVideoReady(true);
+      markHomeWarmupReady("heroVideo");
       const win = window as Window & { __heroVideoReady?: boolean };
       if (!win.__heroVideoReady) {
         win.__heroVideoReady = true;
@@ -292,6 +295,7 @@ const HomeHeroSection: React.FC = () => {
 
   const handleVideoReady = useCallback(() => {
     setIsVideoReady(true);
+    markHomeWarmupReady("heroVideo");
     if (typeof window !== "undefined") {
       const win = window as Window & { __heroVideoReady?: boolean };
       if (!win.__heroVideoReady) {

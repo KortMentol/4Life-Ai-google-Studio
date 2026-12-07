@@ -141,11 +141,11 @@ function App() {
     <NavigationProvider>
       <ProductListProvider>
         <RouteChangeHandler isMenuActionRef={isMenuActionRef} wasMenuOpenRef={wasMenuOpenRef} />
+        {/* ИСПРАВЛЕНИЕ: Хедер рендерится физически только если включен тумблер renderHeader */}
+        {efxFlags.renderHeader && <Header isMenuOpen={isMenuOpen} setIsMenuOpen={toggleMenu} />}
+        <TheodoreMenu isOpen={isMenuOpen} onClose={closeMenu} />
+        <ProductListModal />
         <Suspense fallback={null}>
-          {/* ИСПРАВЛЕНИЕ: Хедер рендерится физически только если включен тумблер renderHeader */}
-          {efxFlags.renderHeader && <Header isMenuOpen={isMenuOpen} setIsMenuOpen={toggleMenu} />}
-          <TheodoreMenu isOpen={isMenuOpen} onClose={closeMenu} />
-          <ProductListModal />
           <Routes>
             <Route path="/" element={<Layout />}>
               <Route index element={<HomePage />} />

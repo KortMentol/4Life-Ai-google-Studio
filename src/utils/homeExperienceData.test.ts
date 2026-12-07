@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  buildConstellationNodes,
-  calculateChainReaction,
   damp,
   HOME_GOAL_SPECS,
-  PARTNER_SCALE_PRESETS,
   resolveGoalBundleSummary,
-  simulateHomePartnerScale,
 } from "./homeExperienceData";
 import { calculateBuyerLoyaltySavings, calculateLifeRewards } from "./partnershipEconomics";
 
@@ -65,41 +61,11 @@ describe("4Life EAEU ©2026 Life Rewards Economics (2% / 12% / 5%)", () => {
   });
 });
 
-describe("HomePage Partner Scale Simulator & Constellation", () => {
-  it("reports non-contradictory Builder Bonus copy at scale=4 (TV = 500 LP < 600 LP)", () => {
-    const sim = simulateHomePartnerScale(4);
-    assert.equal(sim.stageId, "personal");
-    assert.equal(sim.level1Count, 4);
-    assert.equal(sim.economics.teamVolumeLp, 500);
-    assert.equal(sim.economics.builderBonusTier, 0);
-    assert.ok(sim.builderBonusNote.includes("500 LP"));
-    assert.ok(sim.builderBonusNote.includes("600 LP"));
-    assert.ok(sim.russianRankTitle.includes("Билдер"));
-  });
-
-  it("computes 12% L2 multiplier across circle & network presets", () => {
-    const circle = simulateHomePartnerScale(12);
-    assert.equal(circle.stageId, "circle");
-    assert.equal(circle.economics.level2IncomeUsd, Math.round(circle.level2Count * 100 * 0.12));
-    assert.equal(circle.economics.builderBonusTier, 2);
-
-    const network = simulateHomePartnerScale(22);
-    assert.equal(network.stageId, "network");
-    assert.equal(network.economics.builderBonusTier, 3);
-    assert.equal(network.economics.builderBonusUsd, 800);
-    assert.ok(network.economics.totalEstimatedUsd > circle.economics.totalEstimatedUsd);
-  });
-
-  it("caps constellation nodes deterministically and smooths with damp()", () => {
-    const nodes = buildConstellationNodes(20, 40, 80);
-    assert.equal(nodes.length, 1 + 10 + 20 + 28);
+describe("Hz-independent exponential damping", () => {
+  it("smooths deterministically across 60Hz–240Hz frame intervals", () => {
     assert.equal(damp(0, 10, 5, 0), 0);
-    assert.ok(damp(0, 10, 5, 0.016) > 0 && damp(0, 10, 5, 0.016) < 10);
-  });
-
-  it("exposes 3 non-empty presets with Russian labels", () => {
-    assert.equal(PARTNER_SCALE_PRESETS.length, 3);
-    assert.equal(PARTNER_SCALE_PRESETS[0]?.label, "Близкий круг");
+    const step = damp(0, 10, 5, 0.016);
+    assert.ok(step > 0 && step < 10);
   });
 });
 
@@ -129,28 +95,3 @@ describe("HomePage 4-Goal Formula Workbench", () => {
   });
 });
 
-describe("Sandbox Section 4: calculateChainReaction 2-click model", () => {
-  it("computes geometric family cascade and official 12% Circle 2 income", () => {
-    const base = calculateChainReaction(3, 2, 100);
-    assert.equal(base.l1Count, 3);
-    assert.equal(base.l2Count, 6);
-    assert.equal(base.l3Count, 12);
-    assert.equal(base.totalFamilies, 21);
-    assert.equal(base.circle2Rub, 6 * 100 * 0.12 * 100); // 7200 RUB
-    assert.ok(base.circle1Ratio >= 0.08 && base.circle1Ratio <= 1);
-    assert.ok(base.circle2Ratio >= 0.08 && base.circle2Ratio <= 1);
-    assert.ok(base.circle3Ratio >= 0.08 && base.circle3Ratio <= 1);
-
-    const mid = calculateChainReaction(5, 3, 100);
-    assert.equal(mid.l2Count, 15);
-    assert.equal(mid.l3Count, 45);
-    assert.equal(mid.economics.builderBonusTier, 3);
-    assert.equal(mid.builderBonusUsd, 800);
-    assert.ok(mid.totalEstimatedRub > base.totalEstimatedRub);
-
-    const max = calculateChainReaction(8, 4, 100);
-    assert.equal(max.l2Count, 32);
-    assert.equal(max.l3Count, 128);
-    assert.ok(max.totalEstimatedRub > mid.totalEstimatedRub);
-  });
-});

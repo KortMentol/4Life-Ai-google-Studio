@@ -439,6 +439,7 @@ const MorphingVideoSection: React.FC = () => {
     }, section);
 
     const rafId = requestAnimationFrame(() => {
+      if (window.__menuTransitionInProgress || window.__waveWebglHold) return;
       ScrollTrigger.refresh();
     });
 
@@ -538,10 +539,10 @@ const MorphingVideoSection: React.FC = () => {
         </Suspense>
       )}
 
-      {/* Layer 5: Seamless 440px 8-stop cubic Top Fade-to-Void dissolving BOTH volumetric light & static grain into #03050a */}
+      {/* Layer 15: Seamless 440px 8-stop cubic Top Fade-to-Void dissolving volumetric light, grain & Grid3DCanvas into #03050a */}
       <div
         aria-hidden="true"
-        className="absolute top-0 left-0 right-0 h-[440px] pointer-events-none z-[5]"
+        className="absolute top-0 left-0 right-0 h-[440px] pointer-events-none z-[15]"
         style={{
           background: `linear-gradient(to bottom,
             rgba(3, 5, 10, 1) 0%,
@@ -891,10 +892,10 @@ const MorphingVideoSection: React.FC = () => {
         </>
       )}
 
-      {/* Layer 5: Seamless 440px 8-stop cubic Bottom Fade-to-Void dissolving BOTH volumetric light & static grain into #03050a */}
+      {/* Layer 15: Seamless 440px 8-stop cubic Bottom Fade-to-Void dissolving volumetric light, grain & Grid3DCanvas into #03050a */}
       <div
         aria-hidden="true"
-        className="absolute bottom-0 left-0 right-0 h-[440px] pointer-events-none z-[5]"
+        className="absolute bottom-0 left-0 right-0 h-[440px] pointer-events-none z-[15]"
         style={{
           background: `linear-gradient(to top,
             rgba(3, 5, 10, 1) 0%,

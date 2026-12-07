@@ -19,6 +19,8 @@ import { useFluid } from "@/hooks/useFluid";
 import { usePerformanceTier } from "@/hooks/usePerformanceTier";
 import { rafLoop } from "@/lib/rafLoop";
 import WebGLFluidEnhanced from "@/lib/webgl-fluid/index";
+import { getStickyProofDocTop } from "@/utils/documentGeometry";
+import { markHomeWarmupReady } from "@/utils/homeWarmupBarrier";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const TRANSITION_COVERED = "menu-transition-covered";
@@ -41,10 +43,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
   const isSunrays = useFeatureFlag("webglFluidSunrays", tier === "high");
   const isShading = useFeatureFlag("webglFluidShading", tier !== "low");
 
-  const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const containerRef = useCallback((node: HTMLDivElement | null) => {
-    setContainer(node);
-  }, []);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const simulationRef = useRef<WebGLFluidEnhanced | null>(null);
   const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,7 +76,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
     if (!section) return;
     const rect = section.getBoundingClientRect();
     cachedGeometryRef.current = {
-      top: rect.top + window.scrollY,
+      top: getStickyProofDocTop(section),
       height: rect.height,
       width: rect.width,
       left: rect.left,
@@ -117,10 +116,12 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
     }, 4500);
   }, [setVisibleSync]);
 
-  // TIME-SLICED ИНИЦИАЛИЗАЦИЯ И ОДНОКРАТНЫЙ ПРОГРЕВ WEBGL ШЕЙДЕРОВ ПОД ПРЕЛОАДЕРОМ
+  // TIME-SLICED ИНИЦИАЛИЗАЦИЯ И ОДНОКРАТНЫЙ ПРОГРЕВ WEBGL ШЕЙДЕРОВ ПОД ПРЕЛОАДЕРОМ ИЛИ ЧЁРНОЙ ШТОРКОЙ
   useEffect(() => {
+    const container = containerRef.current;
     if (isTouchDevice || !isFluidEnabled || !container) {
       setFluidInstance(null);
+      markHomeWarmupReady("fluid");
       return;
     }
 
@@ -128,8 +129,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
     let initRafId: number | null = null;
     let warmupStopRafId: number | null = null;
 
-    initRafId = requestAnimationFrame(() => {
-      initRafId = null;
+    const initFluid = () => {
       if (cancelled) return;
 
       try {
@@ -166,7 +166,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
 
         instance.setConfig({ ...fluidConfig, ...commonConfig });
 
-        // Однокадровый прогрев FBO/шейдеров на следующем кадре под прелоадером
+        // Однокадровый прогрев FBO/шейдеров под прелоадером или чёрным экраном перехода
         instance.start();
         warmupStopRafId = requestAnimationFrame(() => {
           warmupStopRafId = null;
@@ -174,14 +174,27 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
             instance.stop();
             isRunningRef.current = false;
           }
+          markHomeWarmupReady("fluid");
         });
 
         setFluidInstance(instance as unknown as FluidInstance);
         setFluidReadyTick((tick) => tick + 1);
       } catch (error) {
         console.error("[SectionFluidEffect] WebGL Init Error:", error);
+        markHomeWarmupReady("fluid");
       }
-    });
+    };
+
+    // Under an opaque black wave curtain, initialize immediately so shader compilation
+    // finishes inside the black pause instead of spilling into Wave `out`.
+    if (window.__menuTransitionInProgress) {
+      initFluid();
+    } else {
+      initRafId = requestAnimationFrame(() => {
+        initRafId = null;
+        initFluid();
+      });
+    }
 
     return () => {
       cancelled = true;
@@ -193,7 +206,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
           simulationRef.current.destroy();
           simulationRef.current = null;
         }
-        if (container) container.innerHTML = "";
+        container.innerHTML = "";
         setFluidInstance(null);
         isRunningRef.current = false;
       } catch (error) {
@@ -204,7 +217,6 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
     setFluidInstance,
     isTouchDevice,
     resetKey,
-    container,
     isFluidEnabled,
     isPressureHigh,
     isSunrays,
@@ -215,6 +227,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
   // SCISSOR TEST БЕЗ LAYOUT THRASHING
   useEffect(() => {
     const simulation = simulationRef.current;
+    const container = containerRef.current;
     if (!simulation || !isFluidEnabled || !container) return;
 
     updateGeometryCache();
@@ -265,7 +278,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
       window.removeEventListener("resize", updateGeometryCache);
       simulation.clearScissor();
     };
-  }, [sectionRef, isFluidEnabled, container, updateGeometryCache, resetKey, fluidReadyTick, setVisibleSync]);
+  }, [sectionRef, isFluidEnabled, updateGeometryCache, resetKey, fluidReadyTick, setVisibleSync]);
 
   // INTERSECTION OBSERVER
   useEffect(() => {
@@ -319,7 +332,8 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
       if (
         !isInViewportRef.current ||
         document.body.classList.contains("menu-open") ||
-        window.__menuTransitionInProgress
+        window.__menuTransitionInProgress ||
+        (window.__waveWebglHold && window.scrollY <= 150)
       ) {
         return;
       }
@@ -336,7 +350,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
         return;
       }
 
-      const canvas = container?.querySelector("canvas");
+      const canvas = containerRef.current?.querySelector("canvas");
       if (canvas) {
         startAnimation();
         scheduleStopAnimation();
@@ -372,7 +386,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
       if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
       window.removeEventListener("mousemove", throttledMouseMoveHandler);
     };
-  }, [sectionRef, startAnimation, scheduleStopAnimation, isFluidEnabled, container, updateGeometryCache]);
+  }, [sectionRef, startAnimation, scheduleStopAnimation, isFluidEnabled, updateGeometryCache]);
 
   // ИНТЕГРАЦИЯ С ПЕРЕХОДАМИ СТРАНИЦ: чистим GPU-буферы ТОЛЬКО когда чёрная шторка уже 100% накрыла экран
   // (во время подъёма SVG-волны новые всплески курсора заблокированы, а живой флюид плавно доплывает под шторку)

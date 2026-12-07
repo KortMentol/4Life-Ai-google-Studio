@@ -8,8 +8,7 @@
 
 import { ScrollToTopButton } from "@/components/ui";
 import { updateScroll } from "@/lib/lenis";
-import { AnimatePresence } from "framer-motion";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import CustomScrollbar from "../ui/CustomScrollbar";
 import Footer from "./Footer";
@@ -32,8 +31,9 @@ const Layout: React.FC = () => {
   }, [location.pathname]);
 
   // Pure compositor Sticky Curtain math: top = min(0, viewportHeight - mainHeight)
-  // Zero scroll listeners, zero RAF loops — updates only on actual main height / viewport resize.
-  useEffect(() => {
+  // Runs in useLayoutEffect so --curtain-sticky-top updates synchronously BEFORE paint
+  // and BEFORE child useEffect hooks (Grid3DCanvas, SectionFluidEffect, ScrollTrigger).
+  useLayoutEffect(() => {
     const mainEl = mainRef.current;
     if (!mainEl) return;
 
@@ -53,10 +53,12 @@ const Layout: React.FC = () => {
     const ro = new ResizeObserver(syncStickyOffset);
     ro.observe(mainEl);
     window.addEventListener("resize", syncStickyOffset, { passive: true });
+    window.addEventListener("sync-curtain-sticky", syncStickyOffset);
 
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", syncStickyOffset);
+      window.removeEventListener("sync-curtain-sticky", syncStickyOffset);
     };
   }, [location.pathname]);
 
@@ -72,9 +74,7 @@ const Layout: React.FC = () => {
         }}
         className="site-curtain-main sticky z-10 flex-grow min-h-[100svh] bg-[#03050a]"
       >
-        <AnimatePresence mode="wait">
-          <Outlet key={location.pathname} />
-        </AnimatePresence>
+        <Outlet />
       </main>
       <Footer />
       <ScrollToTopButton />

@@ -25,9 +25,9 @@ import heroBgPC from "@/assets/images/backgrounds/HomePage/bg-hero-PC.webp";
 import showcaseOpticsMobileImg from "@/assets/images/backgrounds/HomePage/s3-earth-horizon-mobile.webp";
 import showcaseOpticsImg from "@/assets/images/backgrounds/HomePage/s3-earth-horizon-pc.webp";
 import ctaHorizonImg from "@/assets/images/cta_horizon_light_1795221773224.jpg";
-import factoryDioramaImg from "@/assets/images/partnership_pillar_factory_1795226257592.jpg";
-import mentorDioramaImg from "@/assets/images/partnership_pillar_mentor_1795226256521.jpg";
-import networkDioramaImg from "@/assets/images/partnership_pillar_network_1795226255565.jpg";
+import s4GoldSilkBackdropImg from "@/assets/images/partnership-s4/s4-gold-silk-backdrop.webp";
+import s4PortalCenterImg from "@/assets/images/partnership-s4/s4-portal-center.webp";
+import s4Tile01Img from "@/assets/images/partnership-s4/s4-tile-01.webp";
 import cardioImg from "@/assets/images/products/cardio.webp";
 import energyGoStixImg from "@/assets/images/products/energy-go-stix.webp";
 import glucoachImg from "@/assets/images/products/glucoach.webp";
@@ -82,9 +82,9 @@ const ASSET_URLS: Readonly<Record<WarmupAssetId, string>> = {
   "tf-trifactor": tfTrifactorImg,
   "tf-plus": tfPlusImg,
   renuvo: renuvoImg,
-  "partnership-factory": factoryDioramaImg,
-  "partnership-mentor": mentorDioramaImg,
-  "partnership-network": networkDioramaImg,
+  "partnership-factory": s4GoldSilkBackdropImg,
+  "partnership-mentor": s4PortalCenterImg,
+  "partnership-network": s4Tile01Img,
   "cta-horizon": ctaHorizonImg,
 };
 
