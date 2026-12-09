@@ -144,12 +144,14 @@ export function calculateLifeRewards(input: PartnershipScenarioInput): Partnersh
         ? Math.round(totalOrgLp * 0.01)
         : 0;
 
-  // Builder Bonus RF rule: mandatory Personal >= 100 LP AND Team Volume (TV) >= 600 LP AND >= 3 active L1
+  // Builder Bonus RF rule: mandatory Personal >= 100 LP AND Team Volume (TV) >= 600 LP AND >= 3 active L1.
+  // Per EAEU 2026 Life Rewards rules, Tier 3 ($800) applies strictly to Builder Elite / Diamond / Diamond Elite.
   let builderBonusTier: 0 | 1 | 2 | 3 = 0;
   let builderBonusUsd = 0;
+  const eligibleForTier3 = achievedRank === "Builder Elite" || achievedRank === "Diamond";
 
   if (personalLp >= 100 && l1 >= 3 && teamVolumeLp >= 600) {
-    if (l2 >= 9 && l2VolumeLp >= 900 && l3 >= 27 && l3OnlyVolumeLp >= 2_700) {
+    if (eligibleForTier3 && l2 >= 9 && l2VolumeLp >= 900 && l3 >= 27 && l3OnlyVolumeLp >= 2_700) {
       builderBonusTier = 3;
       builderBonusUsd = 800;
     } else if (l2 >= 9 && l2VolumeLp >= 900) {

@@ -1,5 +1,5 @@
 import { useFeatureFlag } from "@/hooks/useEffectsDebug";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { useEffect, useMemo, useRef } from "react";
@@ -18,14 +18,13 @@ declare global {
 
 const ScrollTextReveal: React.FC<ScrollTextRevealProps> = ({ children, className = "" }) => {
   const containerRef = useRef<HTMLParagraphElement>(null);
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
 
   const splitInstanceRef = useRef<{ words: HTMLElement[]; revert: () => void } | null>(null);
   const scrollTriggerRef = useRef<gsap.core.Tween | null>(null);
   const gsapContextRef = useRef<gsap.Context | null>(null);
 
-  const isTouchDevice =
-    typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
+  const isTouchDevice = inputClass === "touch";
 
   const isBlurRequested = useFeatureFlag("scrollTextBlur", tier === "high");
   const isOpacityRequested = useFeatureFlag("scrollTextOpacity", tier === "medium");

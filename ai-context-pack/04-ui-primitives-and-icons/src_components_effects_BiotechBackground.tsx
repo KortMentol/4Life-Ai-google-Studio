@@ -7,7 +7,7 @@
  */
 
 import { useEffectsDebug } from "@/hooks/useEffectsDebug";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import React, { useMemo } from "react";
 
 export const OBSIDIAN_GRAIN_TILE_URL = "/images/backgrounds/obsidian-grain-256.png";
@@ -26,14 +26,13 @@ const BiotechBackground: React.FC<BiotechBackgroundProps> = ({
   showGrid = true,
   includeGrain = true,
 }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const efxFlags = useEffectsDebug();
 
   const showBackground = import.meta.env.DEV ? efxFlags.morphingBackground : true;
   const showGlow = import.meta.env.DEV ? efxFlags.bgGlowLights : true;
 
-  const isTouchDevice =
-    typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
+  const isTouchDevice = inputClass === "touch";
   const isHigh = tier === "high";
   const isLow = tier === "low";
   const isMatteGrain = variant === "matte-grain";

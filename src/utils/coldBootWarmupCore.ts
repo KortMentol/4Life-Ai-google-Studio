@@ -8,7 +8,11 @@
 
 import type { PerformanceTier } from "@/utils/devicePerformance/devicePerformance";
 
-export type WarmupChunkId = "immersive-showcase" | "section-fluid" | "grid3d-canvas";
+export type WarmupChunkId =
+  | "immersive-showcase"
+  | "section-fluid"
+  | "grid3d-canvas"
+  | "zoom-portal-webgl";
 
 export type WarmupAssetId =
   | "hero-pc"
@@ -23,7 +27,8 @@ export type WarmupAssetId =
   | "partnership-factory"
   | "partnership-mentor"
   | "partnership-network"
-  | "cta-horizon";
+  | "partnership-tile-02"
+  | "partnership-tile-03";
 
 export type IdleWarmupAssetId =
   | "tf-classic"
@@ -64,7 +69,8 @@ const CRITICAL_SHARED_ASSETS: readonly WarmupAssetId[] = [
   "partnership-factory",
   "partnership-mentor",
   "partnership-network",
-  "cta-horizon",
+  "partnership-tile-02",
+  "partnership-tile-03",
 ];
 
 const POST_BOOT_IDLE_BOTTLES: readonly IdleWarmupAssetId[] = [
@@ -111,8 +117,8 @@ export const yieldToMain = (): Promise<void> => {
  * Core invariants:
  * - Touch devices (phones & tablets) and Low-tier PCs NEVER prefetch desktop WebGL chunks or wait on Hero video.
  * - Desktop Mid/High (non-saveData) waits for Hero video first-frame readiness (ready for future 4-5MB 20s video)
- *   AND decodes all 12 critical HomePage visuals (Hero poster, 3 chapter posters, Section 3 showcase + bottles,
- *   Section 4 3 dioramas, Section 5 horizon) off-main-thread under the preloader.
+ *   AND decodes all 11 critical HomePage visuals (Hero poster, 3 chapter posters, Section 3 showcase + bottles,
+ *   Section 4 3 dioramas) off-main-thread under the preloader.
  * - Section 2's 3 future 3-4MB trailers are NOT downloaded upfront under the preloader — they pre-buffer
  *   individually ~1.2 viewports ahead via VideoBlock / MobileChapterStage IntersectionObserver.
  * - `saveData: true` disables background image/video pre-decoding and secondary route prefetches.
@@ -142,7 +148,7 @@ export const selectColdBootPlan = ({
   const isMidOrHighDesktop = !isTouchDevice && tier !== "low";
 
   const chunks: WarmupChunkId[] = isMidOrHighDesktop
-    ? ["immersive-showcase", "section-fluid", "grid3d-canvas"]
+    ? ["immersive-showcase", "section-fluid", "grid3d-canvas", "zoom-portal-webgl"]
     : ["immersive-showcase"];
 
   if (saveData) {

@@ -33,7 +33,9 @@ const ProductListProvider: React.FC<{ children: React.ReactNode }> = ({
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === STORAGE_KEY) {
         try {
-          const newItems = event.newValue ? JSON.parse(event.newValue) : [];
+          const parsed: unknown = event.newValue ? JSON.parse(event.newValue) : [];
+          if (!Array.isArray(parsed)) return;
+          const newItems = parsed as ProductListItem[];
           setItems((currentItems) => {
             const hasChanged =
               JSON.stringify(currentItems) !== JSON.stringify(newItems);

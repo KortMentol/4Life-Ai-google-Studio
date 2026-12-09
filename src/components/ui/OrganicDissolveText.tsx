@@ -283,11 +283,12 @@ export const OrganicDissolveText: React.FC<OrganicDissolveTextProps> = ({
 
       isBaked = true;
       lastDrawnVisual = -1;
+      measureGeometry();
       evaluateScrollPosition(true);
     };
 
     const tick = (now: number) => {
-      if (destroyed) {
+      if (destroyed || document.hidden) {
         rafId = null;
         return;
       }
@@ -315,15 +316,31 @@ export const OrganicDissolveText: React.FC<OrganicDissolveTextProps> = ({
     };
 
     const ensureLoopRunning = () => {
-      if (rafId !== null || destroyed) return;
+      if (rafId !== null || destroyed || document.hidden) return;
       lastTs = performance.now();
       rafId = requestAnimationFrame(tick);
     };
 
-    const evaluateScrollPosition = (isInitialCheck = false) => {
+    let isNearViewport = false;
+    let cachedCenterDocY = 0;
+    let cachedVh = window.innerHeight || 1;
+    let hasMeasuredGeometry = false;
+
+    const measureGeometry = () => {
       const rect = wrapper.getBoundingClientRect();
-      const vh = window.innerHeight || 1;
-      const centerRatio = (rect.top + rect.height * 0.5) / vh;
+      const scrollY = lenis ? lenis.animatedScroll : window.scrollY;
+      cachedCenterDocY = rect.top + scrollY + rect.height * 0.5;
+      cachedVh = window.innerHeight || 1;
+      hasMeasuredGeometry = true;
+    };
+
+    const evaluateScrollPosition = (isInitialCheck = false) => {
+      if (!isInitialCheck && !isNearViewport) return;
+      if (isInitialCheck || !hasMeasuredGeometry) {
+        measureGeometry();
+      }
+      const scrollY = lenis ? lenis.animatedScroll : window.scrollY;
+      const centerRatio = (cachedCenterDocY - scrollY) / cachedVh;
 
       const nextRevealed = evaluateDissolveTriggerState(centerRatio, revealed, triggerConfig);
 
@@ -354,6 +371,20 @@ export const OrganicDissolveText: React.FC<OrganicDissolveTextProps> = ({
 
     const handleScroll = () => evaluateScrollPosition(false);
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else {
+        const reachedTarget = (revealed && linearProgress >= 1) || (!revealed && linearProgress <= 0);
+        if (!reachedTarget) {
+          ensureLoopRunning();
+        }
+      }
+    };
+
     // Start hidden until initial position check runs
     paragraph.style.opacity = "0";
     canvas.style.opacity = "0";
@@ -368,6 +399,13 @@ export const OrganicDissolveText: React.FC<OrganicDissolveTextProps> = ({
     });
     ro.observe(paragraph);
 
+    const handleResize = () => {
+      measureGeometry();
+      evaluateScrollPosition(false);
+    };
+    window.addEventListener("resize", handleResize, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     const initBake = () => {
       if (destroyed) return;
       captureWordColors();
@@ -380,16 +418,39 @@ export const OrganicDissolveText: React.FC<OrganicDissolveTextProps> = ({
       initBake();
     }
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    lenis?.on("scroll", handleScroll);
+    const io = new IntersectionObserver(
+      (entries) => {
+        const intersecting = Boolean(entries[0]?.isIntersecting);
+        isNearViewport = intersecting;
+        if (intersecting) {
+          measureGeometry();
+          evaluateScrollPosition(false);
+        }
+      },
+      { rootMargin: "260px 0px 260px 0px", threshold: 0 },
+    );
+    io.observe(wrapper);
+
+    // Strictly ONE scroll subscriber using cached document geometry -> zero getBoundingClientRect() during scroll
+    if (lenis) {
+      lenis.on("scroll", handleScroll);
+    } else {
+      window.addEventListener("scroll", handleScroll, { passive: true });
+    }
 
     return () => {
       destroyed = true;
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (resizeTimer !== null) window.clearTimeout(resizeTimer);
       ro.disconnect();
-      window.removeEventListener("scroll", handleScroll);
-      lenis?.off("scroll", handleScroll);
+      io.disconnect();
+      window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (lenis) {
+        lenis.off("scroll", handleScroll);
+      } else {
+        window.removeEventListener("scroll", handleScroll);
+      }
     };
   }, [isDissolveEnabled, tier, triggerConfig, enterDurationSec, exitDurationSec, seed, fullPlainText, className]);
 

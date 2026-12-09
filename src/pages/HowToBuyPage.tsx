@@ -102,7 +102,7 @@ const THREE_WAYS = [
 
 const HTB_FAQ = [
   {
-    question: "Почему продукции 4Life нет на маркетплейсах и в обычных аптеках?",
+    question: "Почему продукции 4Life нет на маркетплейсах?",
     answer:
       "4Life запрещает стороннюю перепродажу на маркетплейсах, чтобы исключить подделки и нарушение температурного режима хранения. Официальные партии поступают с завода в Виньярде (штат Юта) напрямую в авторизованные Региональные Центры (в Москве — РЦ 67 на Новослободской) с регистрацией СГР ЕАЭС и кодом DataMatrix «Честный ЗНАК» на каждой упаковке.",
   },
@@ -130,7 +130,14 @@ const HowToBuyPage: React.FC = () => {
   const [copiedId, setCopiedId] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
-  const officeStatus = useMemo(() => getRc67OfficeStatus(), []);
+  const [officeStatus, setOfficeStatus] = useState(() => getRc67OfficeStatus());
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setOfficeStatus(getRc67OfficeStatus());
+    }, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   const shelfProducts = useMemo(() => {
     return SHELF_PRODUCT_IDS.map((id) => productsData.find((p) => p.id === id)).filter(
@@ -236,7 +243,7 @@ const HowToBuyPage: React.FC = () => {
                   }`}
                 />
                 <span className="typography-mono text-[11px] uppercase tracking-[0.18em] text-slate-200">
-                  Москва · РЦ 67 · {officeStatus.statusLabel}
+                  Москва · Официальный склад · {officeStatus.statusLabel}
                 </span>
               </div>
               <span className="typography-mono text-[11px] text-slate-400 tabular-nums">
@@ -257,10 +264,10 @@ const HowToBuyPage: React.FC = () => {
               <p className="typography-lead text-slate-300 text-pretty">
                 4Life не продаётся на маркетплейсах, чтобы гарантировать заводской срок годности
                 и подлинность каждой партии. Оформляйте заказы напрямую через официальный склад
-                РЦ 67 со скидкой −25% от первой упаковки.
+                в Москве со скидкой −25% от первой упаковки.
               </p>
               <p className="text-xs text-slate-400 leading-relaxed">
-                {officeStatus.detailLabel}. Маркировка DataMatrix «Честный ЗНАК» и СГР ЕАЭС на каждой баночке.
+                {officeStatus.detailLabel}. Маркировка «Честный ЗНАК» и государственная регистрация ЕАЭС на каждой баночке.
               </p>
             </div>
           </div>
@@ -532,6 +539,7 @@ const HowToBuyPage: React.FC = () => {
                             alt={product.name}
                             width={160}
                             height={200}
+                            loading="lazy"
                             decoding="async"
                             className="h-20 sm:h-24 w-auto object-contain transition-transform duration-300 group-hover:-translate-y-1"
                           />
@@ -582,6 +590,7 @@ const HowToBuyPage: React.FC = () => {
                         alt={giftProduct.name}
                         width={160}
                         height={200}
+                        loading="lazy"
                         decoding="async"
                         className="h-20 sm:h-24 w-auto object-contain"
                       />

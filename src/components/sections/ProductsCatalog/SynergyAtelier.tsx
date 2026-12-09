@@ -17,12 +17,12 @@
 import synergyAtelierImg from "@/assets/images/synergy_molecular_atelier_1795409513088.jpg";
 import { KineticHeading } from "@/components/ui";
 import { DetailedProduct } from "@/data/productsData";
-import { useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useMediaQuery } from "@/hooks";
 import { lenis } from "@/lib/lenis";
 import { formatRub, SYNERGY_PROGRAMS, SynergyProgram } from "@/utils/catalogHelpers";
 import { Icons } from "@/utils/icons";
-import { motion, MotionValue, useScroll, useSpring, useTransform } from "framer-motion";
-import React, { useCallback, useMemo, useRef } from "react";
+import { motion, MotionValue, useMotionValue, useSpring, useTransform } from "framer-motion";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 interface SynergyAtelierProps {
   products: readonly DetailedProduct[];
@@ -49,9 +49,10 @@ interface OpticalChamberLayerProps {
   item: ResolvedProgram;
   index: number;
   progress: MotionValue<number>;
+  isNearViewport: boolean;
 }
 
-const OpticalChamberLayer: React.FC<OpticalChamberLayerProps> = ({ item, index, progress }) => {
+const OpticalChamberLayer: React.FC<OpticalChamberLayerProps> = ({ item, index, progress, isNearViewport }) => {
   // Opaque vertical shutter reveal via compositor clip-path (100% -> 0% top inset = bottom-to-top wipe)
   const revealPercent = useTransform(
     progress,
@@ -104,7 +105,7 @@ const OpticalChamberLayer: React.FC<OpticalChamberLayerProps> = ({ item, index, 
       data-synergy-stage-layer={item.program.index}
       style={{
         clipPath: index === 0 ? undefined : clipPath,
-        willChange: index === 0 ? undefined : "clip-path",
+        willChange: index === 0 || !isNearViewport ? "auto" : "clip-path",
       }}
       className={`pointer-events-none absolute inset-0 ${zIndexClass} bg-[#060d1b]`}
     >
@@ -130,7 +131,12 @@ const OpticalChamberLayer: React.FC<OpticalChamberLayerProps> = ({ item, index, 
 
       {/* Inner Content Composition with GPU Parallax */}
       <motion.div
-        style={{ y: innerY, scale: innerScale, opacity: innerOpacity, willChange: "transform, opacity" }}
+        style={{
+          y: innerY,
+          scale: innerScale,
+          opacity: innerOpacity,
+          willChange: isNearViewport ? "transform, opacity" : "auto",
+        }}
         className="relative z-10 h-full flex flex-col justify-between p-7 xl:p-9"
       >
         {/* Top Protocol Header */}
@@ -162,6 +168,10 @@ const OpticalChamberLayer: React.FC<OpticalChamberLayerProps> = ({ item, index, 
                   <img
                     src={first.image}
                     alt={first.name}
+                    width={600}
+                    height={600}
+                    loading="lazy"
+                    decoding="async"
                     className="relative z-10 max-h-full max-w-full object-contain"
                   />
                 </div>
@@ -195,6 +205,10 @@ const OpticalChamberLayer: React.FC<OpticalChamberLayerProps> = ({ item, index, 
                   <img
                     src={second.image}
                     alt={second.name}
+                    width={600}
+                    height={600}
+                    loading="lazy"
+                    decoding="async"
                     className="relative z-10 max-h-full max-w-full object-contain"
                   />
                 </div>
@@ -226,12 +240,13 @@ interface ShutterBladeProps {
   progress: MotionValue<number>;
   start: number;
   end: number;
+  isNearViewport: boolean;
 }
 
 const STAGE_HEIGHT_PX = 485;
 
 /** Razor-sharp 1px glowing specular scanline riding the exact clip-path wipe seam via GPU translateY */
-const OpticalShutterBlade: React.FC<ShutterBladeProps> = ({ progress, start, end }) => {
+const OpticalShutterBlade: React.FC<ShutterBladeProps> = ({ progress, start, end, isNearViewport }) => {
   const bladeY = useTransform(progress, [start, end], [STAGE_HEIGHT_PX, 0]);
   const bladeOpacity = useTransform(
     progress,
@@ -243,7 +258,7 @@ const OpticalShutterBlade: React.FC<ShutterBladeProps> = ({ progress, start, end
     <motion.div
       aria-hidden="true"
       data-synergy-shutter-blade="true"
-      style={{ y: bladeY, opacity: bladeOpacity, willChange: "transform, opacity" }}
+      style={{ y: bladeY, opacity: bladeOpacity, willChange: isNearViewport ? "transform, opacity" : "auto" }}
       className="pointer-events-none absolute top-0 inset-x-0 z-40 -mt-px"
     >
       {/* Crisp 1px optical line */}
@@ -485,6 +500,7 @@ interface ScrollChapterBeatProps {
   item: ResolvedProgram;
   index: number;
   progress: MotionValue<number>;
+  isNearViewport: boolean;
   isJustAdded: boolean;
   onAddProgram: (programId: string, productIds: readonly [string, string]) => void;
   onProductClick: (product: DetailedProduct) => void;
@@ -494,6 +510,7 @@ const ScrollChapterBeat: React.FC<ScrollChapterBeatProps> = ({
   item,
   index,
   progress,
+  isNearViewport,
   isJustAdded,
   onAddProgram,
   onProductClick,
@@ -518,13 +535,13 @@ const ScrollChapterBeat: React.FC<ScrollChapterBeatProps> = ({
   return (
     <motion.article
       data-synergy-chapter={item.program.index}
-      style={{ opacity, willChange: "opacity" }}
+      style={{ opacity, willChange: isNearViewport ? "opacity" : "auto" }}
       className="relative min-h-[64svh] flex flex-col justify-center py-8 pl-6"
     >
       {/* Synchronized active chapter accent filament */}
       <motion.div
         aria-hidden="true"
-        style={{ scaleY: accentScaleY, willChange: "transform" }}
+        style={{ scaleY: accentScaleY, willChange: isNearViewport ? "transform" : "auto" }}
         className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-40 origin-center rounded-full bg-gradient-to-b from-cyan-400/20 via-cyan-300 to-cyan-400/20"
       />
 
@@ -609,13 +626,100 @@ const DesktopScrollTrack: React.FC<DesktopScrollTrackProps> = ({
   onProductClick,
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: trackRef,
-    offset: ["start start", "end end"],
-  });
+  const rawProgress = useMotionValue(0);
+  const [isNearViewport, setIsNearViewport] = useState(false);
+
+  // Viewport-gated scroll tracker: ZERO scroll listeners, ZERO getBoundingClientRect(),
+  // ZERO SVG pathLength / clip-path updates while scrolling the 17-card catalog above.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    let trackTop = 0;
+    let scrollableDistance = 1;
+    let active = false;
+    let lastWritten = -1;
+
+    const measure = () => {
+      const rect = track.getBoundingClientRect();
+      trackTop = rect.top + window.scrollY;
+      scrollableDistance = Math.max(1, track.offsetHeight - window.innerHeight);
+    };
+
+    const syncProgress = () => {
+      if (!active) return;
+      const scrollY = lenis
+        ? Number((lenis as unknown as { animatedScroll?: number; scroll?: number }).animatedScroll ?? window.scrollY)
+        : window.scrollY;
+      const next = Math.min(1, Math.max(0, (scrollY - trackTop) / scrollableDistance));
+      if (Math.abs(next - lastWritten) > 0.0002) {
+        lastWritten = next;
+        rawProgress.set(next);
+      }
+    };
+
+    const onScrollEvent = () => syncProgress();
+
+    const attachScroll = () => {
+      measure();
+      syncProgress();
+      if (lenis) {
+        lenis.on("scroll", onScrollEvent);
+      } else {
+        window.addEventListener("scroll", onScrollEvent, { passive: true });
+      }
+    };
+
+    const detachScroll = () => {
+      if (lenis) {
+        lenis.off("scroll", onScrollEvent);
+      } else {
+        window.removeEventListener("scroll", onScrollEvent);
+      }
+    };
+
+    const ro = new ResizeObserver(() => {
+      if (active) {
+        measure();
+        syncProgress();
+      }
+    });
+    ro.observe(track);
+
+    const onResize = () => {
+      if (active) {
+        measure();
+        syncProgress();
+      }
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const isIntersecting = Boolean(entries[0]?.isIntersecting);
+        if (isIntersecting === active) return;
+        active = isIntersecting;
+        setIsNearViewport(isIntersecting);
+        if (isIntersecting) {
+          attachScroll();
+        } else {
+          detachScroll();
+        }
+      },
+      { rootMargin: "360px 0px 360px 0px", threshold: 0 },
+    );
+    io.observe(track);
+
+    return () => {
+      detachScroll();
+      io.disconnect();
+      ro.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [rawProgress]);
 
   // Responsive precision spring so mouse wheel & trackpad scrubbing follow 1:1 without sluggish lag
-  const smoothProgress = useSpring(scrollYProgress, {
+  const smoothProgress = useSpring(rawProgress, {
     stiffness: 170,
     damping: 30,
     mass: 0.28,
@@ -638,9 +742,9 @@ const DesktopScrollTrack: React.FC<DesktopScrollTrackProps> = ({
   }, []);
 
   return (
-    <div ref={trackRef} data-synergy-scroll-track="true" className="hidden lg:grid lg:grid-cols-12 gap-12 xl:gap-16">
+    <div ref={trackRef} data-synergy-scroll-track="true" className="grid grid-cols-12 gap-12 xl:gap-16">
       {/* Left 6 Columns: Sticky Full-Viewport Centering Rail (ALWAYS locked at exact 50svh) */}
-      <div className="lg:col-span-6">
+      <div className="col-span-6">
         <div className="sticky top-0 h-[100svh] flex items-center">
           <div className="relative w-full flex items-center gap-5">
             {/* Interactive Split-Flow 01 · 02 · 03 Bifurcation SVG Rail */}
@@ -653,28 +757,45 @@ const DesktopScrollTrack: React.FC<DesktopScrollTrackProps> = ({
             {/* Opaque Multi-Chamber Optical Stage (height 485px, centered at exact 50svh) */}
             <div
               data-synergy-stage="true"
-              className="relative flex-1 h-[485px] rounded-3xl border border-white/[0.12] bg-[#060d1b] overflow-hidden shadow-[0_36px_96px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)]"
+              className="relative flex-1 h-[485px] rounded-3xl border border-white/[0.12] bg-[#060d1b] overflow-hidden shadow-[0_24px_48px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.14)]"
             >
               {resolvedPrograms.map((item, idx) => (
-                <OpticalChamberLayer key={item.program.id} item={item} index={idx} progress={smoothProgress} />
+                <OpticalChamberLayer
+                  key={item.program.id}
+                  item={item}
+                  index={idx}
+                  progress={smoothProgress}
+                  isNearViewport={isNearViewport}
+                />
               ))}
 
               {/* Razor-sharp glowing 1px optical shutter blades tracking each clip-path wipe seam */}
-              <OpticalShutterBlade progress={smoothProgress} start={WIPE_12_START} end={WIPE_12_END} />
-              <OpticalShutterBlade progress={smoothProgress} start={WIPE_23_START} end={WIPE_23_END} />
+              <OpticalShutterBlade
+                progress={smoothProgress}
+                start={WIPE_12_START}
+                end={WIPE_12_END}
+                isNearViewport={isNearViewport}
+              />
+              <OpticalShutterBlade
+                progress={smoothProgress}
+                start={WIPE_23_START}
+                end={WIPE_23_END}
+                isNearViewport={isNearViewport}
+              />
             </div>
           </div>
         </div>
       </div>
 
       {/* Right 6 Columns: Symmetrically Padded Chapters (18svh + 3×64svh + 18svh -> centers hit 50svh at p = 0, 0.5, 1) */}
-      <div className="lg:col-span-6 py-[18svh]">
+      <div className="col-span-6 py-[18svh]">
         {resolvedPrograms.map((item, idx) => (
           <ScrollChapterBeat
             key={item.program.id}
             item={item}
             index={idx}
             progress={smoothProgress}
+            isNearViewport={isNearViewport}
             isJustAdded={addedProgramId === item.program.id}
             onAddProgram={onAddProgram}
             onProductClick={onProductClick}
@@ -691,9 +812,9 @@ const SynergyAtelier: React.FC<SynergyAtelierProps> = ({
   onAddProgram,
   onProductClick,
 }) => {
-  const tier = usePerformanceTier();
-  const isMobile = useIsMobile();
-  const useDesktopScrollStage = tier !== "low" && !isMobile;
+  const { tier, inputClass } = useDeviceProfile();
+  const isDesktopLg = useMediaQuery("(min-width: 1024px)");
+  const useDesktopScrollStage = tier !== "low" && inputClass !== "touch" && isDesktopLg;
 
   const resolvedPrograms = useMemo<ResolvedProgram[]>(
     () =>
@@ -757,18 +878,16 @@ const SynergyAtelier: React.FC<SynergyAtelierProps> = ({
           </p>
         </div>
 
-        {/* Desktop (High/Med): Exact Y-Centered Optical Shutter Wipe */}
-        {useDesktopScrollStage && (
+        {/* Desktop (High/Med): Exact Y-Centered Optical Shutter Wipe — mutually exclusive with inline cards (0 hidden duplicate DOM) */}
+        {useDesktopScrollStage ? (
           <DesktopScrollTrack
             resolvedPrograms={resolvedPrograms}
             addedProgramId={addedProgramId}
             onAddProgram={onAddProgram}
             onProductClick={onProductClick}
           />
-        )}
-
-        {/* Mobile / Touch / Low Tier: Clean Inline Luminous Dual-Bottle Cards */}
-        <div className={`${useDesktopScrollStage ? "lg:hidden" : ""} grid grid-cols-1 gap-8 pt-10`}>
+        ) : (
+        <div className="grid grid-cols-1 gap-8 pt-10">
           {resolvedPrograms.map(({ program, pair }) => {
             const isJustAdded = addedProgramId === program.id;
             return (
@@ -882,6 +1001,7 @@ const SynergyAtelier: React.FC<SynergyAtelierProps> = ({
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

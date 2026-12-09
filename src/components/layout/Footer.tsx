@@ -19,7 +19,7 @@
 
 import { Button } from "@/components/ui";
 import { useTransition } from "@/context";
-import { useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useIsMobile } from "@/hooks";
 import { useProductList } from "@/hooks/useProductList";
 import { mainNav, siteConfig } from "@/site-config/site";
 import { Icons } from "@/utils/icons";
@@ -59,7 +59,9 @@ interface WordmarkSvgProps {
 const EngravedWordmark: React.FC<WordmarkSvgProps> = ({ enableSpotlight }) => {
   const baseGradId = useId();
   const beamGradId = useId();
+  const textMaskId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
+  const orbRef = useRef<SVGCircleElement>(null);
   const rectRef = useRef<{ rect: DOMRect; scrollY: number } | null>(null);
 
   const updateSpotCoordinates = useCallback((el: HTMLDivElement, clientX: number, clientY: number) => {
@@ -68,9 +70,13 @@ const EngravedWordmark: React.FC<WordmarkSvgProps> = ({ enableSpotlight }) => {
       cached = { rect: el.getBoundingClientRect(), scrollY: window.scrollY };
       rectRef.current = cached;
     }
+    const orb = orbRef.current;
+    if (!orb || cached.rect.width <= 0 || cached.rect.height <= 0) return;
+
     const scrollDelta = window.scrollY - cached.scrollY;
-    el.style.setProperty("--spot-x", `${(clientX - cached.rect.left).toFixed(1)}px`);
-    el.style.setProperty("--spot-y", `${(clientY - (cached.rect.top - scrollDelta)).toFixed(1)}px`);
+    const svgX = ((clientX - cached.rect.left) / cached.rect.width) * 1016;
+    const svgY = ((clientY - (cached.rect.top - scrollDelta)) / cached.rect.height) * 92;
+    orb.style.transform = `translate3d(${svgX.toFixed(1)}px, ${svgY.toFixed(1)}px, 0)`;
   }, []);
 
   const handlePointerEnter = useCallback(
@@ -139,29 +145,42 @@ const EngravedWordmark: React.FC<WordmarkSvgProps> = ({ enableSpotlight }) => {
         </text>
       </svg>
 
-      {/* Layer 2: High-Tier Desktop Optical Cursor Illumination (Pure GPU CSS Mask) */}
+      {/* Layer 2: High-Tier Desktop Optical Cursor Illumination (Static SVG text mask + GPU translate3d orb, zero mask-image repaint) */}
       {enableSpotlight && (
         <div aria-hidden="true" className="footer-wordmark-spotlight">
           <svg viewBox="0 0 1016 92" fill="none" focusable="false" className="footer-wordmark-svg">
             <defs>
-              <linearGradient id={beamGradId} x1="0" y1="4" x2="0" y2="90" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-                <stop offset="55%" stopColor="#67e8f9" stopOpacity="0.64" />
-                <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.28" />
-              </linearGradient>
+              <mask id={textMaskId}>
+                <text
+                  x="508"
+                  y="80"
+                  textAnchor="middle"
+                  fontSize="96"
+                  textLength="1008"
+                  lengthAdjust="spacing"
+                  fill="#ffffff"
+                  className="footer-wordmark-text"
+                >
+                  4LIFE BIOPHYSICS
+                </text>
+              </mask>
+              <radialGradient id={beamGradId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                <stop offset="44%" stopColor="#67e8f9" stopOpacity="0.72" />
+                <stop offset="76%" stopColor="#06b6d4" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+              </radialGradient>
             </defs>
-            <text
-              x="508"
-              y="80"
-              textAnchor="middle"
-              fontSize="96"
-              textLength="1008"
-              lengthAdjust="spacing"
-              fill={`url(#${beamGradId})`}
-              className="footer-wordmark-text"
-            >
-              4LIFE BIOPHYSICS
-            </text>
+            <g mask={`url(#${textMaskId})`}>
+              <circle
+                ref={orbRef}
+                cx="0"
+                cy="0"
+                r="220"
+                fill={`url(#${beamGradId})`}
+                style={{ transform: "translate3d(508px, 46px, 0)" }}
+              />
+            </g>
           </svg>
         </div>
       )}
@@ -217,11 +236,12 @@ const KineticWordmarkReveal: React.FC<KineticWordmarkRevealProps> = ({ footerRef
 };
 
 const Footer: React.FC = () => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const isMobile = useIsMobile();
   const isLow = tier === "low";
-  const useScrollMotion = !isLow && !isMobile;
-  const enableWordmarkSpotlight = tier === "high" && !isMobile;
+  const isTouchLike = isMobile || inputClass === "touch";
+  const useScrollMotion = !isLow && !isTouchLike;
+  const enableWordmarkSpotlight = tier === "high" && !isTouchLike;
 
   const footerRef = useRef<HTMLElement>(null);
   const currentYear = new Date().getFullYear();
@@ -459,20 +479,20 @@ const Footer: React.FC = () => {
                 </h3>
               </div>
 
-              <a
-                href={RC67_YANDEX_MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-md"
-              >
-                <p className="text-sm font-medium text-white group-hover:text-cyan-300 transition-colors inline-flex items-center gap-1.5">
+              <div className="space-y-1">
+                <a
+                  href={RC67_YANDEX_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-white hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-md"
+                >
                   <span>Москва, м. Новослободская</span>
                   <Icons.ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-cyan-300 transition-colors flex-shrink-0" />
-                </p>
-                <p className="text-xs text-slate-400 leading-relaxed text-pretty">
+                </a>
+                <p className="text-xs text-slate-400 leading-relaxed text-pretty selectable-text">
                   ул. Селезнёвская, 11А, стр. 2, офис 220А (2&#8209;й этаж)
                 </p>
-              </a>
+              </div>
 
               <div>
                 <a
@@ -526,7 +546,7 @@ const Footer: React.FC = () => {
         )}
 
         {/* ── ZONE 4: WCAG-Readable Legal Baseline (Clear of floating ScrollToTopButton) ── */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-2.5 pt-3.5 md:pr-14 border-t border-white/[0.08] text-xs text-slate-400 text-center md:text-left">
+        <div className="selectable-text flex flex-col md:flex-row items-center justify-between gap-2.5 pt-3.5 md:pr-14 border-t border-white/[0.08] text-xs text-slate-400 text-center md:text-left">
           <p>
             © {currentYear} {siteConfig.distributor.name} · Независимый дистрибьютор 4Life Research (ID{" "}
             <span className="typography-mono text-slate-300">{siteConfig.distributor.fourLifeId}</span>)

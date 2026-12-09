@@ -25,6 +25,7 @@ export interface LenisScrollToOptions {
 
 export type LenisScrollCallback = (scrollInfo: {
   scroll: number;
+  animatedScroll?: number;
   limit: number;
   velocity: number;
   direction: number;
@@ -32,7 +33,16 @@ export type LenisScrollCallback = (scrollInfo: {
 }) => void;
 
 export interface Lenis {
+  scroll: number;
+  animatedScroll: number;
   velocity: number;
+  options?: LenisOptions;
+  virtualScroll?: {
+    options?: {
+      wheelMultiplier?: number;
+      touchMultiplier?: number;
+    };
+  };
   stop: () => void;
   start: () => void;
   raf: (time: number) => void;

@@ -154,6 +154,8 @@ const PerformanceDebugMobile: React.FC = () => {
             </div>
             <div className={styles.headerActions}>
               <button
+                type="button"
+                aria-label="Expand Performance Debug"
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleCompactMode();
@@ -162,6 +164,8 @@ const PerformanceDebugMobile: React.FC = () => {
                 <Icons.ChevronUp size={16} />
               </button>
               <button
+                type="button"
+                aria-label="Close Performance Debug"
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsVisible(false);
@@ -179,6 +183,8 @@ const PerformanceDebugMobile: React.FC = () => {
             </div>
             <div className={styles.headerActions}>
               <button
+                type="button"
+                aria-label="Collapse Performance Debug"
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleCompactMode();
@@ -187,6 +193,8 @@ const PerformanceDebugMobile: React.FC = () => {
                 <Icons.ChevronDown size={16} />
               </button>
               <button
+                type="button"
+                aria-label="Close Performance Debug"
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsVisible(false);

@@ -27,7 +27,7 @@
 import { Button, KineticHeading } from "@/components/ui";
 import { useTransition } from "@/context";
 import { productsData } from "@/data/productsData";
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { useProductList } from "@/hooks/useProductList";
 import "@/styles/components/spatial-sections.css";
 import { formatPackSize, formatRub } from "@/utils/catalogHelpers";
@@ -42,7 +42,7 @@ import React, { memo, useCallback, useMemo, useState } from "react";
 import BiophysicalHorizonCanvas from "./BiophysicalHorizonCanvas";
 
 const FinalCTASection: React.FC = () => {
-  const tier = usePerformanceTier();
+  const { tier } = useDeviceProfile();
   const isLow = tier === "low";
 
   const { transitionTo } = useTransition();
@@ -147,7 +147,7 @@ const FinalCTASection: React.FC = () => {
         {/* Hydraulic Unboxed Architectural Stage (ΔH = 0px across all 4 tabs for Sticky Footer safety!) */}
         <div
           data-goal-workbench="true"
-          className="border-y border-white/[0.1] grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.09] lg:min-h-[560px]"
+          className="border-y border-white/[0.1] grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.09] lg:min-h-[600px]"
           style={{ overflowAnchor: "none" }}
         >
           {/* Left 4 cols: Swiss Typographic Protocol Rail (2x2 symmetric cross-hairline grid on mobile, 4-row vertical rail on desktop) */}
@@ -222,7 +222,7 @@ const FinalCTASection: React.FC = () => {
                 Протокол {bundle.spec.index} / 04
               </span>
               <span className="typography-mono text-[11px] text-slate-400">
-                {bundle.spec.dailyRhythm} · {bundle.totalLp} LP
+                {bundle.spec.dailyRhythm} · 2 формулы
               </span>
             </div>
 
@@ -278,6 +278,8 @@ const FinalCTASection: React.FC = () => {
                         <img
                           src={product.image}
                           alt={product.name}
+                          width={600}
+                          height={600}
                           loading="eager"
                           decoding="async"
                           className="relative z-10 h-[138px] sm:h-[172px] w-auto max-w-[82%] object-contain transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-[1.03]"
@@ -287,11 +289,8 @@ const FinalCTASection: React.FC = () => {
                       {/* Static Razor-Crisp Unboxed Spec Caption (zero horizontal drift or edge clipping) */}
                       <div className="w-full pt-3.5 space-y-1 text-left">
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="typography-mono text-[10px] uppercase tracking-[0.11em] text-cyan-300/90 truncate">
+                          <span className="typography-mono text-[10px] uppercase tracking-[0.11em] text-cyan-300/90 whitespace-nowrap">
                             {detail?.roleLabel ?? `0${idx + 1} · Формула`}
-                          </span>
-                          <span className="typography-mono text-[10px] text-slate-400 tabular-nums shrink-0">
-                            {product.lp} LP
                           </span>
                         </div>
 
@@ -300,7 +299,7 @@ const FinalCTASection: React.FC = () => {
                         </p>
 
                         {detail?.coreSpec && (
-                          <p className="hidden sm:block text-xs leading-snug text-slate-400 text-pretty line-clamp-2 min-h-[2.5em]">
+                          <p className="hidden sm:block text-xs leading-snug text-slate-400 text-pretty min-h-[2.5em]">
                             {detail.coreSpec}
                           </p>
                         )}
@@ -322,8 +321,8 @@ const FinalCTASection: React.FC = () => {
 
             {/* Hydraulic Fixed-Height Rationale & Live Action Dock (strictly ΔH = 0px across all 4 tabs) */}
             <div className="border-t border-white/[0.09] px-5 sm:px-7 lg:px-9 py-5 space-y-4 bg-[#03060d]/70">
-              {/* Narrative Rationale Slot */}
-              <div className="space-y-1.5 lg:min-h-[82px]">
+              {/* Narrative Rationale Slot (locked height so ΔH === 0px across all 4 tabs) */}
+              <div className="space-y-1.5 lg:min-h-[116px]">
                 <h3 className="typography-h3 text-white leading-snug">{bundle.spec.headline}</h3>
                 <p className="text-sm text-slate-300/95 leading-relaxed text-pretty">
                   {bundle.spec.rationale}
@@ -347,7 +346,7 @@ const FinalCTASection: React.FC = () => {
                       Экономия {formatRub(bundle.savingsRub)} (−25%)
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed text-pretty lg:min-h-[2.4em]">
+                  <p className="text-xs text-slate-400 leading-relaxed text-pretty lg:min-h-[2.8em]">
                     {bundle.loyaltyBenefitNote}
                   </p>
                 </div>

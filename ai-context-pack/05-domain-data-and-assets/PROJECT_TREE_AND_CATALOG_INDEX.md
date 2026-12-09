@@ -1,354 +1,314 @@
-# PROJECT TREE, ASSETS & CATALOG INDEX (AUTO-GENERATED)
+# PROJECT TREE & CATALOG INDEX (AUTO-SYNCED)
 
-## 1. All 17 Verified Products (`src/data/productsData.ts`)
-- `tf-classic` — **Трансфер Фактор Классик** | 38 LP
-- `tf-trifactor` — **Трай-Фактор Формула** | 40 LP
-- `tf-plus` — **Трансфер Фактор Плюс** | 55 LP
-- `renuvo` — **Ренуво** | 42 LP
-- `riovida-burst` — **РиоВида Бёрст** | 27 LP
-- `protf-chocolate` — **ПРО-ТФ Шоколад** | 26 LP
-- `protf-vanilla` — **ПРО-ТФ Ванильный Крем** | 26 LP
-- `burn` — **4LifeTransform Бёрн** | 38 LP
-- `transform-men` — **4LifeTransform для Мужчин** | 29 LP
-- `cardio` — **Трансфер Фактор Кардио** | 50 LP
-- `glucoach` — **Трансфер Фактор ГлюКоуч** | 50 LP
-- `recall` — **Трансфер Фактор Реколл** | 42 LP
-- `bellevie` — **Трансфер Фактор Белл Ви** | 43 LP
-- `super-detox` — **Супер Детокс** | 21 LP
-- `pre-o-biotics` — **Пре/о Биотики** | 32 LP
-- `collagen` — **Трансфер Фактор Коллаген** | 28 LP
-- `energy-go-stix` — **Энерджи Гоу Стикс** | 36 LP
+Synced: 2026-12-09T04:03:02.056Z
 
-## 2. Architecture & Domain Docs (`docs/`)
-```text
-docs/4LIFE_EDITORIAL_COPYWRITING_2026.md
-docs/4LIFE_RF_EAEU_2026_MASTER_KNOWLEDGE_BASE.md
-docs/AWWWARDS_2026_ENGINEERING_ARSENAL.md
-docs/AWWWARDS_CREATIVE_DIRECTION_BUSHIDO.md
-docs/MEDIA_SPEC_2026.md
-docs/README.md
-```
+## Docs (6)
+- docs/4LIFE_EDITORIAL_COPYWRITING_2026.md
+- docs/4LIFE_RF_EAEU_2026_MASTER_KNOWLEDGE_BASE.md
+- docs/AWWWARDS_2026_ENGINEERING_ARSENAL.md
+- docs/AWWWARDS_CREATIVE_DIRECTION_BUSHIDO.md
+- docs/MEDIA_SPEC_2026.md
+- docs/README.md
 
-## 3. Full `src/` Source Tree (215 code files)
-```text
-src/animations/headerAnimations.ts
-src/App.tsx
-src/assets/mediaAssets.ts
-src/components/debug/DevDebugPanels.tsx
-src/components/debug/EffectsDebugMobile.module.css
-src/components/debug/EffectsDebugMobile.tsx
-src/components/debug/EffectsDebugPanel.module.css
-src/components/debug/EffectsDebugPanel.tsx
-src/components/debug/index.ts
-src/components/debug/PerformanceDebug.module.css
-src/components/debug/PerformanceDebug.tsx
-src/components/debug/PerformanceDebugMobile.module.css
-src/components/debug/PerformanceDebugMobile.tsx
-src/components/debug/README.md
-src/components/effects/BiotechBackground.tsx
-src/components/effects/index.ts
-src/components/effects/SectionFluidEffect.tsx
-src/components/effects/TextShineEffect.tsx
-src/components/index.ts
-src/components/layout/Footer.css
-src/components/layout/Footer.tsx
-src/components/layout/Header.tsx
-src/components/layout/index.ts
-src/components/layout/Layout.tsx
-src/components/layout/TheodoreMenu/index.tsx
-src/components/layout/TheodoreMenu/README.md
-src/components/layout/TheodoreMenu/style.css
-src/components/RouteChangeHandler.tsx
-src/components/sections/About/DocumentaryFilmReel.tsx
-src/components/sections/About/ImmuneBioFieldCanvas.tsx
-src/components/sections/FinalCTASection/BiophysicalHorizonCanvas.tsx
-src/components/sections/FinalCTASection/FinalCTASection.tsx
-src/components/sections/FinalCTASection/index.ts
-src/components/sections/HomeHero/BioFieldCanvas.tsx
-src/components/sections/HomeHero/HomeHeroSection.tsx
-src/components/sections/HowToBuy/InteractiveRouteStage.tsx
-src/components/sections/index.ts
-src/components/sections/MorphingVideoSection/components/Grid3D.tsx
-src/components/sections/MorphingVideoSection/components/Grid3DCanvas.tsx
-src/components/sections/MorphingVideoSection/components/grid3dMath.test.ts
-src/components/sections/MorphingVideoSection/components/grid3dMath.ts
-src/components/sections/MorphingVideoSection/components/VideoBlock.tsx
-src/components/sections/MorphingVideoSection/components/VideoModal.tsx
-src/components/sections/MorphingVideoSection/config.ts
-src/components/sections/MorphingVideoSection/grid3dAssets.ts
-src/components/sections/MorphingVideoSection/index.tsx
-src/components/sections/Partnership/GrowthModelSimulator.tsx
-src/components/sections/PartnershipSection/constants.ts
-src/components/sections/PartnershipSection/EngravedExitMonolith.tsx
-src/components/sections/PartnershipSection/index.ts
-src/components/sections/PartnershipSection/PartnershipSection.tsx
-src/components/sections/PartnershipSection/SwissPillarLedger.tsx
-src/components/sections/PartnershipSection/ui/ChapterNav.tsx
-src/components/sections/PartnershipSection/zoom-portal.css
-src/components/sections/PartnershipSection/ZoomManifestoHeader.tsx
-src/components/sections/PartnershipSection/ZoomParallaxPortal.tsx
-src/components/sections/PartnershipSection/zoomPortalData.ts
-src/components/sections/PartnershipSection/zoomPortalUtils.test.ts
-src/components/sections/PartnershipSection/zoomPortalUtils.ts
-src/components/sections/ProductsCatalog/index.ts
-src/components/sections/ProductsCatalog/ProductsFAQ.tsx
-src/components/sections/ProductsCatalog/ProductsGrid.tsx
-src/components/sections/ProductsCatalog/ProductsHero.tsx
-src/components/sections/ProductsCatalog/SynergyAtelier.tsx
-src/components/transitions/PageEntrance.tsx
-src/components/transitions/PopTransitionOverlay.tsx
-src/components/transitions/WaveTransition.tsx
-src/components/transitions/waveTransitionConfig.test.ts
-src/components/transitions/waveTransitionConfig.ts
-src/components/ui/AtmosphericBackdrop.tsx
-src/components/ui/Button.tsx
-src/components/ui/CustomCursor.tsx
-src/components/ui/CustomScrollbar.tsx
-src/components/ui/DynamicLogo.tsx
-src/components/ui/FAQItem/FAQItem.tsx
-src/components/ui/FAQItem/index.ts
-src/components/ui/HamburgerButton.tsx
-src/components/ui/ImmersiveProductShowcase.tsx
-src/components/ui/index.ts
-src/components/ui/KineticHeading.tsx
-src/components/ui/LpInfoPopover.tsx
-src/components/ui/OpticalSurface.tsx
-src/components/ui/OrganicDissolveText.tsx
-src/components/ui/ParallaxImage.tsx
-src/components/ui/ParallaxSection.tsx
-src/components/ui/ProductDetailModal/components/ContentPanel.tsx
-src/components/ui/ProductDetailModal/components/DragHandle.tsx
-src/components/ui/ProductDetailModal/components/IngredientsMatrix.tsx
-src/components/ui/ProductDetailModal/components/MediaGallery.tsx
-src/components/ui/ProductDetailModal/components/MediaSlide.tsx
-src/components/ui/ProductDetailModal/hooks.ts
-src/components/ui/ProductDetailModal/index.tsx
-src/components/ui/ProductDetailModal/types.ts
-src/components/ui/ProductDetailModal/utils.ts
-src/components/ui/ProductListIcon.tsx
-src/components/ui/ProductListModal.tsx
-src/components/ui/SciFiCloseButton.tsx
-src/components/ui/ScrollNumber/index.ts
-src/components/ui/ScrollNumber/ScrollNumber.tsx
-src/components/ui/ScrollTextReveal/index.ts
-src/components/ui/ScrollTextReveal/ScrollTextReveal.tsx
-src/components/ui/ScrollTextReveal/ScrollTextReveal.types.ts
-src/components/ui/ScrollTextReveal/ScrollTextReveal.utils.ts
-src/components/ui/ScrollToTopButton.tsx
-src/components/ui/SmoothModalScroll.tsx
-src/components/ui/SoundWaveToggle.tsx
-src/components/ui/SyncedScrollTextReveal.tsx
-src/components/ui/tubelight-navbar.tsx
-src/components/ui/ZeroPaintSpecularRim.tsx
-src/context/FluidContext.helpers.tsx
-src/context/FluidContext.types.ts
-src/context/FluidProvider.tsx
-src/context/index.ts
-src/context/ProductListContext.helpers.tsx
-src/context/ProductListProvider.tsx
-src/context/ProductListUtils.tsx
-src/context/TransitionProvider.tsx
-src/data/ingredientsData.ts
-src/data/productsData.ts
-src/hooks/index.ts
-src/hooks/useEffectsDebug.ts
-src/hooks/useFluid.ts
-src/hooks/useIsMobile.ts
-src/hooks/useMediaQuery.ts
-src/hooks/useNativeScroll.ts
-src/hooks/useParallaxLenis.ts
-src/hooks/usePerformanceTier.ts
-src/hooks/useProductFilters.ts
-src/hooks/useProductList.ts
-src/hooks/useTheodoreMenu.ts
-src/lib/lenis.ts
-src/lib/lenis.types.ts
-src/lib/rafLoop.ts
-src/lib/webgl-fluid/color.ts
-src/lib/webgl-fluid/config.ts
-src/lib/webgl-fluid/index.ts
-src/lib/webgl-fluid/material.ts
-src/lib/webgl-fluid/pointer.test.ts
-src/lib/webgl-fluid/pointer.ts
-src/lib/webgl-fluid/program.ts
-src/lib/webgl-fluid/programs.ts
-src/lib/webgl-fluid/screenshot.ts
-src/lib/webgl-fluid/shader.ts
-src/lib/webgl-fluid/shaders.ts
-src/lib/webgl-fluid/simulation.ts
-src/lib/webgl-fluid/texture.ts
-src/lib/webgl-fluid/types.ts
-src/main.tsx
-src/pages/AboutMePage.tsx
-src/pages/AboutPage.tsx
-src/pages/ContactPage.tsx
-src/pages/HomePage.tsx
-src/pages/HowToBuyPage.tsx
-src/pages/PartnershipPage.tsx
-src/pages/ProductsPage.tsx
-src/pages/TestSandboxPage.tsx
-src/seo/SEO.tsx
-src/site-config/site.ts
-src/styles/base/animations.css
-src/styles/base/base.css
-src/styles/base/fixes.css
-src/styles/base/modern-design.css
-src/styles/base/typography.css
-src/styles/base/utilities.css
-src/styles/components/morphing-video.css
-src/styles/components/product-detail-modal.css
-src/styles/components/spatial-sections.css
-src/styles/DESIGN_SYSTEM.md
-src/styles/globals.css
-src/styles/header-premium.css
-src/styles/image-rendering.css
-src/styles/pages/products-page.css
-src/types/emotion.d.ts
-src/types/external-modules.d.ts
-src/types/headlessui-react.d.ts
-src/types/Product.ts
-src/utils/audioDucking.test.ts
-src/utils/audioDucking.ts
-src/utils/catalogHelpers.test.ts
-src/utils/catalogHelpers.ts
-src/utils/coldBootWarmup.test.ts
-src/utils/coldBootWarmup.ts
-src/utils/coldBootWarmupCore.ts
-src/utils/devicePerformance/devicePerformance.test.ts
-src/utils/devicePerformance/devicePerformance.ts
-src/utils/devicePerformance/README.md
-src/utils/documentGeometry.test.ts
-src/utils/documentGeometry.ts
-src/utils/effectsDebug/effectsDebugStore.ts
-src/utils/effectsDebug/index.ts
-src/utils/effectsDebug/README.md
-src/utils/homeExperienceData.test.ts
-src/utils/homeExperienceData.ts
-src/utils/homeWarmupBarrier.test.ts
-src/utils/homeWarmupBarrier.ts
-src/utils/icons.tsx
-src/utils/navigationUtils.ts
-src/utils/officeHours.ts
-src/utils/organicDissolveMath.test.ts
-src/utils/organicDissolveMath.ts
-src/utils/parallaxMath.test.ts
-src/utils/parallaxMath.ts
-src/utils/partnershipEconomics.ts
-src/utils/qrCodeSvg.ts
-src/utils/routeChunkPreloader.ts
-src/utils/scrollLock.test.ts
-src/utils/scrollLock.ts
-src/utils/scrollLockCore.ts
-src/utils/soundWavePhysics.test.ts
-src/utils/soundWavePhysics.ts
-src/utils/spatialPortalMath.test.ts
-src/utils/spatialPortalMath.ts
-src/utils/telegramVaporize.test.ts
-src/utils/telegramVaporize.ts
-src/vite-env.d.ts
-```
+## Public (5)
+- public/favicon.svg
+- public/images/backgrounds/obsidian-grain-256.png
+- public/images/brand/4life-logo-light.svg
+- public/robots.txt
+- public/sitemap.xml
 
-## 4. Bundled Media Assets (91 files in `src/assets/`)
-```text
-src/assets/audio/backgroundSound.mp3
-src/assets/images/about_founders_archive_1795234148081.jpg
-src/assets/images/backgrounds/HomePage/5.jpg
-src/assets/images/backgrounds/HomePage/bg-hero-Mobile.webp
-src/assets/images/backgrounds/HomePage/bg-hero-PC.webp
-src/assets/images/backgrounds/HomePage/s3-earth-horizon-mobile.webp
-src/assets/images/backgrounds/HomePage/s3-earth-horizon-pc.webp
-src/assets/images/biotech_immune_caustics_1795234146065.jpg
-src/assets/images/brand/4life-logo-light.svg
-src/assets/images/brand/4life-logo.svg
-src/assets/images/cellular_macro_obsidian_1795192950822.jpg
-src/assets/images/cta_horizon_light_1795221773224.jpg
-src/assets/images/grid3d/1.jpg
-src/assets/images/grid3d/10.jpg
-src/assets/images/grid3d/11.jpg
-src/assets/images/grid3d/12.jpg
-src/assets/images/grid3d/13.jpg
-src/assets/images/grid3d/14.jpg
-src/assets/images/grid3d/15.jpg
-src/assets/images/grid3d/16.jpg
-src/assets/images/grid3d/17.jpg
-src/assets/images/grid3d/18.jpg
-src/assets/images/grid3d/19.jpg
-src/assets/images/grid3d/2.jpg
-src/assets/images/grid3d/20.jpg
-src/assets/images/grid3d/3.jpg
-src/assets/images/grid3d/4.jpg
-src/assets/images/grid3d/5.jpg
-src/assets/images/grid3d/6.jpg
-src/assets/images/grid3d/7.jpg
-src/assets/images/grid3d/8.jpg
-src/assets/images/grid3d/9.jpg
-src/assets/images/htb-hero-moscow-rc67.webp
-src/assets/images/htb-supply-chain-vault.webp
-src/assets/images/ingredient_hpmc_capsule_1795916229535.jpg
-src/assets/images/ingredient_ultrafactor_colostrum_1795916225507.jpg
-src/assets/images/mentor_editorial_atmosphere_1795192951045.jpg
-src/assets/images/MobileMenu/1.jpg
-src/assets/images/MobileMenu/2.jpg
-src/assets/images/MobileMenu/3.jpg
-src/assets/images/MobileMenu/4.jpg
-src/assets/images/MobileMenu/5.jpg
-src/assets/images/MobileMenu/6.jpg
-src/assets/images/MobileMenu/7.jpg
-src/assets/images/MobileMenu/8.jpg
-src/assets/images/MobileMenu/9.jpg
-src/assets/images/moscow_rc67_concierge_1795234146619.jpg
-src/assets/images/part-hero-gold-horizon.webp
-src/assets/images/part-ranks-monolith.webp
-src/assets/images/part-streams-atrium.webp
-src/assets/images/partnership-s4/s4-gold-silk-backdrop.webp
-src/assets/images/partnership-s4/s4-portal-center.webp
-src/assets/images/partnership-s4/s4-tile-01.webp
-src/assets/images/partnership-s4/s4-tile-02.webp
-src/assets/images/partnership-s4/s4-tile-03.webp
-src/assets/images/products/bellevie.webp
-src/assets/images/products/burn.webp
-src/assets/images/products/cardio.webp
-src/assets/images/products/collagen.webp
-src/assets/images/products/energy-go-stix.webp
-src/assets/images/products/glucoach.webp
-src/assets/images/products/MobileVersions/Mobile_renuvo.webp
-src/assets/images/products/MobileVersions/Mobile_tf-plus.webp
-src/assets/images/products/MobileVersions/Mobile_tf-trifactor.webp
-src/assets/images/products/pre-o-biotics.webp
-src/assets/images/products/protf-chocolate.webp
-src/assets/images/products/protf-vanilla.webp
-src/assets/images/products/recall.webp
-src/assets/images/products/renuvo.webp
-src/assets/images/products/riovida-burst.webp
-src/assets/images/products/super-detox.webp
-src/assets/images/products/tf-classic.webp
-src/assets/images/products/tf-plus.webp
-src/assets/images/products/tf-trifactor.webp
-src/assets/images/products/transform-men.webp
-src/assets/images/products_hero_obsidian_lab_1795409513409.jpg
-src/assets/images/showcase_immune_optics_1795221771793.jpg
-src/assets/images/synergy_molecular_atelier_1795409513088.jpg
-src/assets/images/tf_classic_macro_colostrum_1795916224720.jpg
-src/assets/images/tf_classic_ritual_capsules_1795916224382.jpg
-src/assets/images/timeline_1949_discovery_1795226255218.jpg
-src/assets/images/timeline_1998_synthesis_1795226256402.jpg
-src/assets/images/timeline_modern_craft_1795226256403.jpg
-src/assets/images/utah_cgmp_laboratory_1795192951687.jpg
-src/assets/images/video_chapter_quality_1795221773477.jpg
-src/assets/images/video_chapter_science_1795221772449.jpg
-src/assets/images/video_chapter_vitality_1795221772807.jpg
-src/assets/videos/backgrounds/HomePage/Production/Production-4Life.mp4
-src/assets/videos/bg-video-products-page.mp4
-src/assets/videos/why-4life-poster.webp
-src/assets/videos/why-4life-transfer-factor.webm
-```
+## Source Files (214)
+- src/App.tsx
+- src/animations/headerAnimations.ts
+- src/components/RouteChangeHandler.tsx
+- src/components/debug/DevDebugPanels.tsx
+- src/components/debug/EffectsDebugMobile.module.css
+- src/components/debug/EffectsDebugMobile.tsx
+- src/components/debug/EffectsDebugPanel.module.css
+- src/components/debug/EffectsDebugPanel.tsx
+- src/components/debug/PerformanceDebug.module.css
+- src/components/debug/PerformanceDebug.tsx
+- src/components/debug/PerformanceDebugMobile.module.css
+- src/components/debug/PerformanceDebugMobile.tsx
+- src/components/debug/README.md
+- src/components/debug/index.ts
+- src/components/effects/BiotechBackground.tsx
+- src/components/effects/SectionFluidEffect.tsx
+- src/components/effects/TextShineEffect.tsx
+- src/components/effects/index.ts
+- src/components/index.ts
+- src/components/layout/Footer.css
+- src/components/layout/Footer.tsx
+- src/components/layout/Header.tsx
+- src/components/layout/Layout.tsx
+- src/components/layout/TheodoreMenu/README.md
+- src/components/layout/TheodoreMenu/index.tsx
+- src/components/layout/TheodoreMenu/style.css
+- src/components/layout/index.ts
+- src/components/sections/About/DocumentaryFilmReel.tsx
+- src/components/sections/About/ImmuneBioFieldCanvas.tsx
+- src/components/sections/FinalCTASection/BiophysicalHorizonCanvas.tsx
+- src/components/sections/FinalCTASection/FinalCTASection.tsx
+- src/components/sections/FinalCTASection/index.ts
+- src/components/sections/HomeHero/BioFieldCanvas.tsx
+- src/components/sections/HomeHero/HomeHeroSection.tsx
+- src/components/sections/HowToBuy/InteractiveRouteStage.tsx
+- src/components/sections/MorphingVideoSection/components/Grid3D.tsx
+- src/components/sections/MorphingVideoSection/components/Grid3DCanvas.tsx
+- src/components/sections/MorphingVideoSection/components/VideoBlock.tsx
+- src/components/sections/MorphingVideoSection/components/VideoModal.tsx
+- src/components/sections/MorphingVideoSection/components/grid3dMath.test.ts
+- src/components/sections/MorphingVideoSection/components/grid3dMath.ts
+- src/components/sections/MorphingVideoSection/config.ts
+- src/components/sections/MorphingVideoSection/grid3dAssets.ts
+- src/components/sections/MorphingVideoSection/index.tsx
+- src/components/sections/Partnership/GrowthModelSimulator.tsx
+- src/components/sections/PartnershipSection/EngravedExitMonolith.tsx
+- src/components/sections/PartnershipSection/PartnershipSection.tsx
+- src/components/sections/PartnershipSection/SwissPillarLedger.tsx
+- src/components/sections/PartnershipSection/ZoomManifestoHeader.tsx
+- src/components/sections/PartnershipSection/ZoomParallaxPortal.tsx
+- src/components/sections/PartnershipSection/ZoomPortalWebGLStage.tsx
+- src/components/sections/PartnershipSection/constants.ts
+- src/components/sections/PartnershipSection/index.ts
+- src/components/sections/PartnershipSection/ui/ChapterNav.tsx
+- src/components/sections/PartnershipSection/zoom-portal.css
+- src/components/sections/PartnershipSection/zoomPortalData.ts
+- src/components/sections/PartnershipSection/zoomPortalUtils.test.ts
+- src/components/sections/PartnershipSection/zoomPortalUtils.ts
+- src/components/sections/ProductsCatalog/ProductsFAQ.tsx
+- src/components/sections/ProductsCatalog/ProductsGrid.tsx
+- src/components/sections/ProductsCatalog/ProductsHero.tsx
+- src/components/sections/ProductsCatalog/SynergyAtelier.tsx
+- src/components/sections/ProductsCatalog/index.ts
+- src/components/sections/index.ts
+- src/components/transitions/PageEntrance.tsx
+- src/components/transitions/PopTransitionOverlay.tsx
+- src/components/transitions/WaveTransition.tsx
+- src/components/transitions/waveTransitionConfig.test.ts
+- src/components/transitions/waveTransitionConfig.ts
+- src/components/ui/AtmosphericBackdrop.tsx
+- src/components/ui/Button.tsx
+- src/components/ui/CustomCursor.tsx
+- src/components/ui/CustomScrollbar.tsx
+- src/components/ui/DynamicLogo.tsx
+- src/components/ui/ErrorBoundary.tsx
+- src/components/ui/FAQItem/FAQItem.tsx
+- src/components/ui/FAQItem/index.ts
+- src/components/ui/HamburgerButton.tsx
+- src/components/ui/ImmersiveProductShowcase.tsx
+- src/components/ui/KineticHeading.tsx
+- src/components/ui/LpInfoPopover.tsx
+- src/components/ui/OpticalSurface.tsx
+- src/components/ui/OrganicDissolveText.tsx
+- src/components/ui/ParallaxImage.tsx
+- src/components/ui/ParallaxSection.tsx
+- src/components/ui/ProductDetailModal/components/ContentPanel.tsx
+- src/components/ui/ProductDetailModal/components/DragHandle.tsx
+- src/components/ui/ProductDetailModal/components/IngredientsMatrix.tsx
+- src/components/ui/ProductDetailModal/components/MediaGallery.tsx
+- src/components/ui/ProductDetailModal/components/MediaSlide.tsx
+- src/components/ui/ProductDetailModal/hooks.ts
+- src/components/ui/ProductDetailModal/index.tsx
+- src/components/ui/ProductDetailModal/types.ts
+- src/components/ui/ProductDetailModal/utils.ts
+- src/components/ui/ProductListIcon.tsx
+- src/components/ui/ProductListModal.tsx
+- src/components/ui/SciFiCloseButton.tsx
+- src/components/ui/ScrollNumber/ScrollNumber.tsx
+- src/components/ui/ScrollNumber/index.ts
+- src/components/ui/ScrollTextReveal/ScrollTextReveal.tsx
+- src/components/ui/ScrollTextReveal/ScrollTextReveal.types.ts
+- src/components/ui/ScrollTextReveal/ScrollTextReveal.utils.ts
+- src/components/ui/ScrollTextReveal/index.ts
+- src/components/ui/ScrollToTopButton.tsx
+- src/components/ui/SmoothModalScroll.tsx
+- src/components/ui/SoundWaveToggle.tsx
+- src/components/ui/SyncedScrollTextReveal.tsx
+- src/components/ui/index.ts
+- src/components/ui/tubelight-navbar.tsx
+- src/context/FluidContext.helpers.tsx
+- src/context/FluidContext.types.ts
+- src/context/FluidProvider.tsx
+- src/context/ProductListContext.helpers.tsx
+- src/context/ProductListProvider.tsx
+- src/context/ProductListUtils.tsx
+- src/context/TransitionProvider.tsx
+- src/context/index.ts
+- src/data/ingredientsData.ts
+- src/data/productsData.test.ts
+- src/data/productsData.ts
+- src/hooks/index.ts
+- src/hooks/useEffectsDebug.ts
+- src/hooks/useFluid.ts
+- src/hooks/useIsMobile.ts
+- src/hooks/useMediaQuery.ts
+- src/hooks/useNativeScroll.ts
+- src/hooks/useParallaxLenis.ts
+- src/hooks/usePerformanceTier.ts
+- src/hooks/useProductList.ts
+- src/hooks/useTheodoreMenu.ts
+- src/lib/lenis.ts
+- src/lib/lenis.types.ts
+- src/lib/rafLoop.ts
+- src/lib/webgl-fluid/color.ts
+- src/lib/webgl-fluid/config.ts
+- src/lib/webgl-fluid/index.ts
+- src/lib/webgl-fluid/material.ts
+- src/lib/webgl-fluid/pointer.test.ts
+- src/lib/webgl-fluid/pointer.ts
+- src/lib/webgl-fluid/program.ts
+- src/lib/webgl-fluid/programs.ts
+- src/lib/webgl-fluid/screenshot.ts
+- src/lib/webgl-fluid/shader.ts
+- src/lib/webgl-fluid/shaders.ts
+- src/lib/webgl-fluid/simulation.ts
+- src/lib/webgl-fluid/texture.ts
+- src/lib/webgl-fluid/types.ts
+- src/main.tsx
+- src/pages/AboutMePage.tsx
+- src/pages/AboutPage.tsx
+- src/pages/ContactPage.tsx
+- src/pages/HomePage.tsx
+- src/pages/HowToBuyPage.tsx
+- src/pages/PartnershipPage.tsx
+- src/pages/ProductsPage.tsx
+- src/pages/TestSandboxPage.tsx
+- src/seo/SEO.tsx
+- src/site-config/site.ts
+- src/styles/DESIGN_SYSTEM.md
+- src/styles/base/animations.css
+- src/styles/base/base.css
+- src/styles/base/fixes.css
+- src/styles/base/modern-design.css
+- src/styles/base/typography.css
+- src/styles/base/utilities.css
+- src/styles/components/morphing-video.css
+- src/styles/components/product-detail-modal.css
+- src/styles/components/spatial-sections.css
+- src/styles/globals.css
+- src/styles/header-premium.css
+- src/styles/image-rendering.css
+- src/styles/pages/products-page.css
+- src/types/Product.ts
+- src/types/external-modules.d.ts
+- src/utils/audioDucking.test.ts
+- src/utils/audioDucking.ts
+- src/utils/catalogHelpers.test.ts
+- src/utils/catalogHelpers.ts
+- src/utils/coldBootWarmup.test.ts
+- src/utils/coldBootWarmup.ts
+- src/utils/coldBootWarmupCore.ts
+- src/utils/devicePerformance/README.md
+- src/utils/devicePerformance/devicePerformance.test.ts
+- src/utils/devicePerformance/devicePerformance.ts
+- src/utils/documentGeometry.test.ts
+- src/utils/documentGeometry.ts
+- src/utils/effectsDebug/README.md
+- src/utils/effectsDebug/effectsDebugStore.ts
+- src/utils/effectsDebug/index.ts
+- src/utils/homeExperienceData.test.ts
+- src/utils/homeExperienceData.ts
+- src/utils/homeWarmupBarrier.test.ts
+- src/utils/homeWarmupBarrier.ts
+- src/utils/icons.tsx
+- src/utils/navigationUtils.ts
+- src/utils/officeHours.ts
+- src/utils/organicDissolveMath.test.ts
+- src/utils/organicDissolveMath.ts
+- src/utils/parallaxMath.test.ts
+- src/utils/parallaxMath.ts
+- src/utils/partnershipEconomics.test.ts
+- src/utils/partnershipEconomics.ts
+- src/utils/qrCodeSvg.ts
+- src/utils/routeChunkPreloader.ts
+- src/utils/scrollLock.test.ts
+- src/utils/scrollLock.ts
+- src/utils/scrollLockCore.ts
+- src/utils/soundWavePhysics.test.ts
+- src/utils/soundWavePhysics.ts
+- src/utils/spatialPortalMath.test.ts
+- src/utils/spatialPortalMath.ts
+- src/utils/telegramVaporize.test.ts
+- src/utils/telegramVaporize.ts
+- src/vite-env.d.ts
 
-## 5. Fixed-URL Service Files (`public/`, 6 files)
-```text
-public/favicon.svg
-public/images/backgrounds/obsidian-grain-256.png
-public/images/brand/4life-logo-light.svg
-public/images/brand/4life-logo.svg
-public/robots.txt
-public/sitemap.xml
-```
+## Assets (78)
+- src/assets/audio/backgroundSound.mp3
+- src/assets/images/MobileMenu/1.jpg
+- src/assets/images/MobileMenu/2.jpg
+- src/assets/images/MobileMenu/3.jpg
+- src/assets/images/MobileMenu/4.jpg
+- src/assets/images/MobileMenu/5.jpg
+- src/assets/images/MobileMenu/6.jpg
+- src/assets/images/MobileMenu/7.jpg
+- src/assets/images/MobileMenu/8.jpg
+- src/assets/images/MobileMenu/9.jpg
+- src/assets/images/about_founders_archive_1795234148081.jpg
+- src/assets/images/backgrounds/HomePage/5.jpg
+- src/assets/images/backgrounds/HomePage/bg-hero-Mobile.webp
+- src/assets/images/backgrounds/HomePage/bg-hero-PC.webp
+- src/assets/images/backgrounds/HomePage/s3-earth-horizon-mobile.webp
+- src/assets/images/backgrounds/HomePage/s3-earth-horizon-pc.webp
+- src/assets/images/biotech_immune_caustics_1795234146065.jpg
+- src/assets/images/brand/4life-logo-light.svg
+- src/assets/images/cellular_macro_obsidian_1795192950822.jpg
+- src/assets/images/grid3d/1.jpg
+- src/assets/images/grid3d/18.jpg
+- src/assets/images/grid3d/19.jpg
+- src/assets/images/grid3d/2.jpg
+- src/assets/images/grid3d/20.jpg
+- src/assets/images/grid3d/3.jpg
+- src/assets/images/grid3d/4.jpg
+- src/assets/images/grid3d/5.jpg
+- src/assets/images/grid3d/6.jpg
+- src/assets/images/grid3d/7.jpg
+- src/assets/images/grid3d/8.jpg
+- src/assets/images/grid3d/9.jpg
+- src/assets/images/htb-hero-moscow-rc67.webp
+- src/assets/images/htb-supply-chain-vault.webp
+- src/assets/images/ingredient_hpmc_capsule_1795916229535.jpg
+- src/assets/images/ingredient_ultrafactor_colostrum_1795916225507.jpg
+- src/assets/images/mentor_editorial_atmosphere_1795192951045.jpg
+- src/assets/images/moscow_rc67_concierge_1795234146619.jpg
+- src/assets/images/part-hero-gold-horizon.webp
+- src/assets/images/part-ranks-monolith.webp
+- src/assets/images/part-streams-atrium.webp
+- src/assets/images/partnership-s4/s4-gold-silk-backdrop.webp
+- src/assets/images/partnership-s4/s4-portal-center.webp
+- src/assets/images/partnership-s4/s4-tile-01.webp
+- src/assets/images/partnership-s4/s4-tile-02.webp
+- src/assets/images/partnership-s4/s4-tile-03.webp
+- src/assets/images/products/bellevie.webp
+- src/assets/images/products/burn.webp
+- src/assets/images/products/cardio.webp
+- src/assets/images/products/collagen.webp
+- src/assets/images/products/energy-go-stix.webp
+- src/assets/images/products/glucoach.webp
+- src/assets/images/products/pre-o-biotics.webp
+- src/assets/images/products/protf-chocolate.webp
+- src/assets/images/products/protf-vanilla.webp
+- src/assets/images/products/recall.webp
+- src/assets/images/products/renuvo.webp
+- src/assets/images/products/riovida-burst.webp
+- src/assets/images/products/super-detox.webp
+- src/assets/images/products/tf-classic.webp
+- src/assets/images/products/tf-plus.webp
+- src/assets/images/products/tf-trifactor.webp
+- src/assets/images/products/transform-men.webp
+- src/assets/images/products_hero_obsidian_lab_1795409513409.jpg
+- src/assets/images/showcase_immune_optics_1795221771793.jpg
+- src/assets/images/synergy_molecular_atelier_1795409513088.jpg
+- src/assets/images/tf_classic_macro_colostrum_1795916224720.jpg
+- src/assets/images/tf_classic_ritual_capsules_1795916224382.jpg
+- src/assets/images/timeline_1949_discovery_1795226255218.jpg
+- src/assets/images/timeline_1998_synthesis_1795226256402.jpg
+- src/assets/images/timeline_modern_craft_1795226256403.jpg
+- src/assets/images/utah_cgmp_laboratory_1795192951687.jpg
+- src/assets/images/video_chapter_quality_1795221773477.jpg
+- src/assets/images/video_chapter_science_1795221772449.jpg
+- src/assets/images/video_chapter_vitality_1795221772807.jpg
+- src/assets/mediaAssets.ts
+- src/assets/videos/bg-video-products-page.mp4
+- src/assets/videos/why-4life-poster.webp
+- src/assets/videos/why-4life-transfer-factor.webm

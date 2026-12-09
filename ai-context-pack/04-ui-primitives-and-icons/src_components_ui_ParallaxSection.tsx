@@ -8,13 +8,12 @@
  * @version 10.1.0
  */
 
-import { useFeatureFlag, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useFeatureFlag } from "@/hooks";
 import { useParallaxLenis } from "@/hooks/useParallaxLenis";
 import {
   clampTouchParallaxStrength,
   computeDesktopParallaxGeometry,
 } from "@/utils/parallaxMath";
-import { useInView } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { ReactNode, useEffect, useRef, useState } from "react";
@@ -47,8 +46,6 @@ export interface ParallaxSectionProps {
   };
 }
 
-const IS_TOUCH = typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
-
 const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   backgroundImage,
   backgroundImageMobile,
@@ -73,8 +70,28 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [isVideoReady, setIsVideoReady] = useState(false);
-  const inView = useInView(containerRef, { once: true, margin: "200px" });
-  const tier = usePerformanceTier();
+  const needsLazyGate = lazyLoad && !skipPreload;
+  const [inView, setInView] = useState(!needsLazyGate);
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
+
+  // Observe intersection strictly when lazy-loading is requested (0 wasted re-render on eager Section 3!)
+  useEffect(() => {
+    if (!needsLazyGate || inView) return;
+    const container = containerRef.current;
+    if (!container) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    io.observe(container);
+    return () => io.disconnect();
+  }, [needsLazyGate, inView]);
 
   const isParallaxEnabled = useFeatureFlag("parallaxBackground", tier !== "low");
 
@@ -96,8 +113,8 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   const touchStrength = isParallaxEnabled ? clampTouchParallaxStrength(touchStrengthProp) : 0;
 
   useParallaxLenis(parallaxBgRef, containerRef, {
-    strength: IS_TOUCH ? touchStrength : 0,
-    disabled: !IS_TOUCH || !isParallaxEnabled,
+    strength: isTouchEnv ? touchStrength : 0,
+    disabled: !isTouchEnv || !isParallaxEnabled,
   });
 
   const {
@@ -109,7 +126,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   // Desktop parallax strictly synchronized 1:1 with Lenis via GSAP ScrollTrigger
   // (zero Framer useScroll phase lag & zero position: fixed inside sticky <main>!).
   useEffect(() => {
-    if (IS_TOUCH) return;
+    if (isTouchEnv) return;
     const container = containerRef.current;
     const bgEl = parallaxBgRef.current;
     if (!container || !bgEl) return;
@@ -139,7 +156,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     }, container);
 
     return () => ctx.revert();
-  }, [isParallaxEnabled, clampedParallaxPercent]);
+  }, [isTouchEnv, isParallaxEnabled, clampedParallaxPercent]);
 
   const finalBackgroundImage = isMobile
     ? backgroundImageMobile || backgroundImage
@@ -252,7 +269,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
             className={`absolute inset-0 h-full w-full object-cover ${imagePosition} pointer-events-none transition-opacity duration-700 ${
               showVideo && isVideoReady ? "opacity-0" : imageBrightness || "opacity-100"
             }`}
-            loading={skipPreload ? "eager" : "lazy"}
+            loading={!lazyLoad || skipPreload ? "eager" : "lazy"}
             decoding="async"
           />
         )}
@@ -280,7 +297,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     );
   };
 
-  if (IS_TOUCH) {
+  if (isTouchEnv) {
     return (
       <section
         ref={containerRef}

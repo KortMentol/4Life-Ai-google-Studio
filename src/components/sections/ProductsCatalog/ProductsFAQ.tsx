@@ -13,7 +13,7 @@
 import cellularMacroImg from "@/assets/images/cellular_macro_obsidian_1795192950822.jpg";
 import { Button, FAQItem, KineticHeading } from "@/components/ui";
 import type { FAQActionLink } from "@/components/ui/FAQItem/FAQItem";
-import { useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { siteConfig } from "@/site-config/site";
 import { Icons } from "@/utils/icons";
 import React, { useCallback, useState } from "react";
@@ -62,10 +62,9 @@ const FAQ_DATA: readonly ProductFaqEntry[] = [
 ];
 
 const ProductsFAQ: React.FC = () => {
-  const tier = usePerformanceTier();
-  const isMobile = useIsMobile();
+  const { tier, inputClass } = useDeviceProfile();
   const isLow = tier === "low";
-  const showRichBackdrop = !isLow && !isMobile;
+  const showRichBackdrop = !isLow && inputClass !== "touch";
 
   // Single-expand accordion: all closed initially (`null`), clicking an open item closes it,
   // clicking another item smoothly switches focus while keeping total height strictly inside the hydraulic floor.

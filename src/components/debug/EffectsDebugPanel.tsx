@@ -10,7 +10,9 @@ import { useMediaQuery } from "@/hooks";
 import {
   EffectsDebugFlags,
   FLAGS_METADATA,
+  InputClassOverride,
   PerformanceTierOverride,
+  RoutePath,
   effectsDebugStore,
 } from "@/utils/effectsDebug/effectsDebugStore";
 import { Icons } from "@/utils/icons";
@@ -34,6 +36,26 @@ const CUSTOM_HELP: Record<string, { desc: string; loc: string }> = {
   "preset-high": {
     desc: "Preset for flagship systems. Enables full high-end visual suite, volumetric lighting, and physics.",
     loc: "Preset Modes",
+  },
+  "input-auto": {
+    desc: "Uses real hardware input detection (desktop mouse vs coarse touch).",
+    loc: "6-Bucket Device Class",
+  },
+  "input-desktop": {
+    desc: "Forces Desktop bucket (`desktop-high/med/low`) for live QA without page reload.",
+    loc: "6-Bucket Device Class",
+  },
+  "input-touch": {
+    desc: "Forces Touch bucket (`touch-high/med/low`) for live QA of mobile/tablet code paths without reload.",
+    loc: "6-Bucket Device Class",
+  },
+  "lenis-lerp": {
+    desc: "Вес и вязкость инерции скролла (Lenis lerp). Ниже (0.05–0.06) = тяжелее и длиннее выкат как у Locomotive; 0.08 = баланс Immersive Garden; выше (0.11–0.14) = быстрее и резче остановка.",
+    loc: "Scroll Physics (Lenis)",
+  },
+  "lenis-wheel": {
+    desc: "Дальность одного щелчка колеса мыши (wheelMultiplier). 0.85 = короче и тяжелее; 1.0 = стандарт; 1.25 = размашистее.",
+    loc: "Scroll Physics (Lenis)",
   },
   "restore-preset": { desc: "Restores your last customized configuration preset.", loc: "System Tools" },
   "global-power": {
@@ -130,7 +152,7 @@ const EffectsDebugPanel: React.FC = () => {
     const el = dragRef.current;
     if (!el) return;
     el.style.position = "fixed";
-    el.style.top = "70px";
+    el.style.top = "126px";
     el.style.right = "16px";
     el.style.left = "auto";
   }, []);
@@ -239,6 +261,14 @@ const EffectsDebugPanel: React.FC = () => {
     effectsDebugStore.applyTierPreset(tier);
   }, []);
 
+  const handleInputOverride = useCallback((mode: InputClassOverride) => {
+    effectsDebugStore.setInputOverride(mode);
+  }, []);
+
+  const handleLenisTuning = useCallback((tuning: { lerp?: number; wheelMultiplier?: number }) => {
+    effectsDebugStore.setLenisTuning(tuning);
+  }, []);
+
   const handleRestoreLastPreset = useCallback(() => {
     effectsDebugStore.restoreLastPreset();
   }, []);
@@ -312,7 +342,7 @@ const EffectsDebugPanel: React.FC = () => {
       const meta = FLAGS_METADATA[key];
       if (!meta) return;
 
-      const routeMatch = meta.routes.includes("all") || meta.routes.includes(currentPath as any);
+      const routeMatch = meta.routes.includes("all") || meta.routes.includes(currentPath as RoutePath);
       const deviceMatch = meta.device === "all" || meta.device === "desktop";
 
       if (routeMatch && deviceMatch) {
@@ -339,10 +369,22 @@ const EffectsDebugPanel: React.FC = () => {
     { label: "High", value: "high", key: "preset-high" },
   ];
 
+  const inputBtns: { label: string; value: InputClassOverride; key: string }[] = [
+    { label: "Auto", value: "auto", key: "input-auto" },
+    { label: "PC", value: "desktop", key: "input-desktop" },
+    { label: "Touch", value: "touch", key: "input-touch" },
+  ];
+  const activeInput = flags.inputOverride ?? "auto";
+  const headerBadge =
+    activeInput === "auto"
+      ? flags.tierOverride
+      : `${activeInput === "desktop" ? "pc" : "touch"} · ${flags.tierOverride}`;
+
   return (
     <div
       ref={dragRef}
-      className={`${styles.container} ${isCompact ? styles.containerCompact : ""}`}
+      translate="no"
+      className={`notranslate ${styles.container} ${isCompact ? styles.containerCompact : ""}`}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -379,10 +421,12 @@ const EffectsDebugPanel: React.FC = () => {
         <div className={styles.headerLeft}>
           <Icons.Move size={13} />
           <Icons.Sliders size={13} />
-          <span>Effects Debug ({flags.tierOverride})</span>
+          <span key={headerBadge} translate="no">{`Effects Debug (${headerBadge})`}</span>
         </div>
         <div className={styles.headerActions}>
           <button
+            type="button"
+            aria-label={isCompact ? "Expand Effects Debug" : "Collapse Effects Debug"}
             className={styles.iconBtn}
             onClick={(e) => {
               e.stopPropagation();
@@ -392,6 +436,8 @@ const EffectsDebugPanel: React.FC = () => {
             {isCompact ? <Icons.ChevronDown size={16} /> : <Icons.ChevronUp size={16} />}
           </button>
           <button
+            type="button"
+            aria-label="Close Effects Debug"
             className={styles.iconBtn}
             onClick={(e) => {
               e.stopPropagation();
@@ -426,6 +472,93 @@ const EffectsDebugPanel: React.FC = () => {
                 {label}
               </button>
             ))}
+          </div>
+
+          <div className={styles.sectionLabel} style={{ marginTop: "0.45rem" }}>
+            Device Bucket (6-Tier QA)
+          </div>
+          <div className={styles.tierRow}>
+            {inputBtns.map(({ label, value, key }) => (
+              <button
+                key={value}
+                className={`${styles.tierBtn} ${styles.tierBtnAuto} ${activeInput === value ? styles.tierBtnActive : ""}`}
+                onClick={() => handleInputOverride(value)}
+                onMouseEnter={(e) => handleHover(key, e.clientY)}
+                onMouseLeave={() => handleHover(null)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.sectionLabel} style={{ marginTop: "0.5rem" }}>
+            Scroll Physics (Lenis)
+          </div>
+          <div className={styles.tierRow} style={{ marginBottom: "0.35rem" }}>
+            {[
+              { label: "My 0.045", lerp: 0.045, wheel: 1.05 },
+              { label: "Heavy 0.06", lerp: 0.06, wheel: 0.95 },
+              { label: "Studio 0.08", lerp: 0.08, wheel: 1.0 },
+              { label: "Crisp 0.11", lerp: 0.11, wheel: 1.0 },
+            ].map((preset) => {
+              const isSelected =
+                Math.abs((flags.lenisLerp ?? 0.045) - preset.lerp) < 0.002 &&
+                Math.abs((flags.lenisWheelMultiplier ?? 1.05) - preset.wheel) < 0.02;
+              return (
+                <button
+                  key={preset.label}
+                  className={`${styles.tierBtn} ${styles.tierBtnAuto} ${isSelected ? styles.tierBtnActive : ""}`}
+                  onClick={() => handleLenisTuning({ lerp: preset.lerp, wheelMultiplier: preset.wheel })}
+                  onMouseEnter={(e) => handleHover("lenis-lerp", e.clientY)}
+                  onMouseLeave={() => handleHover(null)}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginBottom: "0.45rem" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <label
+              style={{ display: "flex", flexDirection: "column", gap: "0.18rem", fontSize: "0.62rem", color: "rgba(255,255,255,0.78)" }}
+              onMouseEnter={(e) => handleHover("lenis-lerp", e.clientY)}
+              onMouseLeave={() => handleHover(null)}
+            >
+              <span style={{ display: "flex", justifyContent: "space-between", fontVariantNumeric: "tabular-nums" }}>
+                <span>Inertia Weight (lerp)</span>
+                <span style={{ color: "#22d3ee" }}>{(flags.lenisLerp ?? 0.045).toFixed(3)}</span>
+              </span>
+              <input
+                type="range"
+                min={0.03}
+                max={0.16}
+                step={0.005}
+                value={flags.lenisLerp ?? 0.045}
+                onChange={(e) => handleLenisTuning({ lerp: parseFloat(e.target.value) })}
+                style={{ width: "100%", accentColor: "#22d3ee", cursor: "pointer" }}
+              />
+            </label>
+            <label
+              style={{ display: "flex", flexDirection: "column", gap: "0.18rem", fontSize: "0.62rem", color: "rgba(255,255,255,0.78)" }}
+              onMouseEnter={(e) => handleHover("lenis-wheel", e.clientY)}
+              onMouseLeave={() => handleHover(null)}
+            >
+              <span style={{ display: "flex", justifyContent: "space-between", fontVariantNumeric: "tabular-nums" }}>
+                <span>Wheel Step</span>
+                <span style={{ color: "#22d3ee" }}>{(flags.lenisWheelMultiplier ?? 1.05).toFixed(2)}×</span>
+              </span>
+              <input
+                type="range"
+                min={0.6}
+                max={1.6}
+                step={0.05}
+                value={flags.lenisWheelMultiplier ?? 1.05}
+                onChange={(e) => handleLenisTuning({ wheelMultiplier: parseFloat(e.target.value) })}
+                style={{ width: "100%", accentColor: "#22d3ee", cursor: "pointer" }}
+              />
+            </label>
           </div>
 
           <button

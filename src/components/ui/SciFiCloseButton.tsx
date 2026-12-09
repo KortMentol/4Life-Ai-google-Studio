@@ -1,3 +1,4 @@
+import { usePerformanceTier } from "@/hooks/usePerformanceTier";
 import { motion } from "framer-motion";
 import React from "react";
 
@@ -9,15 +10,20 @@ const SciFiCloseButton = React.forwardRef<
   HTMLButtonElement,
   SciFiCloseButtonProps
 >(({ onClick }, ref) => {
+  const tier = usePerformanceTier();
+  const isLow = tier === "low";
+
   return (
     <motion.button
       ref={ref}
       onClick={onClick}
-      className="relative w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm transition-all duration-200 focus:outline-none [-webkit-tap-highlight-color:transparent] bg-slate-800/80 border border-cyan-400/30 text-cyan-300 hover:bg-slate-700/80 hover:border-cyan-400/50"
+      className={`relative w-10 h-10 rounded-full flex items-center justify-center ${
+        isLow ? "bg-slate-900/95" : "backdrop-blur-sm bg-slate-800/80"
+      } transition-all duration-200 focus:outline-none [-webkit-tap-highlight-color:transparent] border border-cyan-400/30 text-cyan-300 hover:bg-slate-700/80 hover:border-cyan-400/50`}
       whileTap={{ scale: 0.95 }}
       aria-label="Закрыть"
     >
-      <div className="absolute inset-0 rounded-full blur-sm bg-cyan-400/10" />
+      {!isLow && <div className="absolute inset-0 rounded-full blur-sm bg-cyan-400/10" />}
       <div className="relative z-10">
         <svg
           width="18"

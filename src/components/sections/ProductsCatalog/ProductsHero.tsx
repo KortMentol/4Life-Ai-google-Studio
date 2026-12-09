@@ -10,7 +10,7 @@ import { productsHeroVideo } from "@/assets/mediaAssets";
 import heroObsidianLabImg from "@/assets/images/products_hero_obsidian_lab_1795409513409.jpg";
 import { PageEntrance } from "@/components/transitions/PageEntrance";
 import { Button } from "@/components/ui";
-import { useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { Icons } from "@/utils/icons";
 import { useInView } from "framer-motion";
 import { gsap } from "gsap";
@@ -74,16 +74,17 @@ const HeroParallaxMedia: React.FC<HeroParallaxMediaProps> = ({
       ref={mediaRef}
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#03050a]"
-      style={{ willChange: "transform" }}
     >
-      {/* Still-life fallback fades out completely to 0 once video renders (zero ghost flasks bleed-through) */}
+      {/* Still-life fallback fades out completely to 0 once video renders (zero CSS filter on parallaxing layer) */}
       <img
         src={heroObsidianLabImg}
         alt=""
+        width={1600}
+        height={900}
         {...({ fetchpriority: "high" } as React.ImgHTMLAttributes<HTMLImageElement>)}
         decoding="async"
         data-hero-fallback-img="true"
-        className={`w-full h-full object-cover object-[74%_center] sm:object-center brightness-[1.2] contrast-[1.05] transition-opacity duration-700 ${
+        className={`w-full h-full object-cover object-[74%_center] sm:object-center transition-opacity duration-700 ${
           enableVideo && isVideoReady ? "opacity-0" : "opacity-100"
         }`}
       />
@@ -125,58 +126,11 @@ const HeroParallaxMedia: React.FC<HeroParallaxMediaProps> = ({
   );
 };
 
-interface HeroContentParallaxProps {
-  sectionRef: React.RefObject<HTMLElement | null>;
-  children: React.ReactNode;
-}
-
-const HeroContentParallax: React.FC<HeroContentParallaxProps> = ({ sectionRef, children }) => {
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    const content = contentRef.current;
-    if (!section || !content) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        content,
-        { y: 0, opacity: 1 },
-        {
-          y: 44,
-          opacity: 0.18,
-          ease: "none",
-          force3D: true,
-          scrollTrigger: {
-            trigger: section,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-            invalidateOnRefresh: true,
-          },
-        },
-      );
-    }, section);
-
-    return () => ctx.revert();
-  }, [sectionRef]);
-
-  return (
-    <div
-      ref={contentRef}
-      data-hero-scroll-recess="true"
-      className="relative z-10 w-full"
-    >
-      {children}
-    </div>
-  );
-};
-
 const ProductsHero: React.FC<ProductsHeroProps> = ({ totalCount, onExploreCatalog }) => {
-  const tier = usePerformanceTier();
-  const isMobile = useIsMobile();
+  const { tier, inputClass } = useDeviceProfile();
   const isLow = tier === "low";
-  const enableParallax = !isLow && !isMobile;
+  const isTouchEnv = inputClass === "touch";
+  const enableParallax = !isLow && !isTouchEnv;
 
   const prefersReducedMotion =
     typeof window !== "undefined" &&
@@ -184,7 +138,7 @@ const ProductsHero: React.FC<ProductsHeroProps> = ({ totalCount, onExploreCatalo
   const saveDataEnabled =
     typeof navigator !== "undefined" &&
     Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
-  const enableVideo = !prefersReducedMotion && !saveDataEnabled;
+  const enableVideo = !isLow && !isTouchEnv && !prefersReducedMotion && !saveDataEnabled;
 
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -195,12 +149,21 @@ const ProductsHero: React.FC<ProductsHeroProps> = ({ totalCount, onExploreCatalo
     const vid = videoRef.current;
     if (!vid) return;
     if (vid.readyState >= 2) setIsVideoReady(true);
-    if (!isVideoReady) return;
-    if (isHeroVisible) {
-      vid.play().catch(() => {});
-    } else {
-      vid.pause();
-    }
+
+    const syncPlayback = () => {
+      if (!isVideoReady) return;
+      if (isHeroVisible && !document.hidden) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
+    };
+
+    syncPlayback();
+    document.addEventListener("visibilitychange", syncPlayback);
+    return () => {
+      document.removeEventListener("visibilitychange", syncPlayback);
+    };
   }, [isHeroVisible, isVideoReady]);
 
   const heroContent = (
@@ -214,7 +177,7 @@ const ProductsHero: React.FC<ProductsHeroProps> = ({ totalCount, onExploreCatalo
         </div>
 
         <div data-entrance="title">
-          <h1 className="typography-display text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.65)]">
+          <h1 className="typography-display text-white">
             Формулы{" "}
             <span className="typography-editorial-italic font-normal text-cyan-300">иммунной</span>{" "}
             памяти
@@ -262,10 +225,12 @@ const ProductsHero: React.FC<ProductsHeroProps> = ({ totalCount, onExploreCatalo
           <img
             src={heroObsidianLabImg}
             alt=""
+            width={1600}
+            height={900}
             {...({ fetchpriority: "high" } as React.ImgHTMLAttributes<HTMLImageElement>)}
             decoding="async"
             data-hero-fallback-img="true"
-            className={`w-full h-full object-cover object-[74%_center] sm:object-center brightness-[1.18] transition-opacity duration-700 ${
+            className={`w-full h-full object-cover object-[74%_center] sm:object-center transition-opacity duration-700 ${
               enableVideo && isVideoReady ? "opacity-0" : "opacity-100"
             }`}
           />
@@ -342,12 +307,8 @@ const ProductsHero: React.FC<ProductsHeroProps> = ({ totalCount, onExploreCatalo
         }}
       />
 
-      {/* Editorial Opening Composition with Subtle Desktop Scroll Recession */}
-      {enableParallax && !prefersReducedMotion ? (
-        <HeroContentParallax sectionRef={sectionRef}>{heroContent}</HeroContentParallax>
-      ) : (
-        heroContent
-      )}
+      {/* Crisp Editorial Opening Composition (zero y-parallax on reading typography -> zero Firefox WebRender glyph jitter) */}
+      {heroContent}
     </section>
   );
 };

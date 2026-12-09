@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { runYieldedWarmupQueue, selectColdBootPlan } from "./coldBootWarmupCore";
 
 describe("selectColdBootPlan", () => {
-  it("schedules WebGL + Showcase chunks, Hero video wait, and all 12 critical HomePage visuals on High/Medium Desktop", () => {
+  it("schedules WebGL + Showcase chunks, Hero video wait, and all 11 critical HomePage visuals on High/Medium Desktop", () => {
     for (const tier of ["high", "medium"] as const) {
       const plan = selectColdBootPlan({
         pathname: "/",
@@ -14,7 +14,12 @@ describe("selectColdBootPlan", () => {
 
       assert.equal(plan.shouldRunHomeWarmup, true);
       assert.equal(plan.shouldWaitForHeroVideo, true);
-      assert.deepEqual(plan.chunks, ["immersive-showcase", "section-fluid", "grid3d-canvas"]);
+      assert.deepEqual(plan.chunks, [
+        "immersive-showcase",
+        "section-fluid",
+        "grid3d-canvas",
+        "zoom-portal-webgl",
+      ]);
       assert.ok(plan.assets.includes("hero-pc"));
       assert.ok(!plan.assets.includes("hero-mobile"));
       // Section 2 chapter posters on Desktop too (ready for future 3-4MB trailers)
@@ -25,18 +30,19 @@ describe("selectColdBootPlan", () => {
       assert.ok(plan.assets.includes("tf-trifactor"));
       assert.ok(plan.assets.includes("tf-plus"));
       assert.ok(plan.assets.includes("renuvo"));
-      // Section 4 dioramas + Section 5 horizon
+      // Section 4 visual frames (all 4 zoom tiles + silk backdrop; Section 5 uses pure obsidian + idle OGL horizon)
       assert.ok(plan.assets.includes("partnership-factory"));
       assert.ok(plan.assets.includes("partnership-mentor"));
       assert.ok(plan.assets.includes("partnership-network"));
-      assert.ok(plan.assets.includes("cta-horizon"));
+      assert.ok(plan.assets.includes("partnership-tile-02"));
+      assert.ok(plan.assets.includes("partnership-tile-03"));
       assert.ok(plan.idleAssets.includes("tf-classic"));
       assert.ok(plan.idleAssets.includes("energy-go-stix"));
       assert.equal(plan.allowSecondaryRoutePrefetch, true);
     }
   });
 
-  it("strictly excludes WebGL chunks & Hero video wait on Low Desktop while decoding all 12 critical HomePage images", () => {
+  it("strictly excludes WebGL chunks & Hero video wait on Low Desktop while decoding all 11 critical HomePage images", () => {
     const plan = selectColdBootPlan({
       pathname: "/",
       tier: "low",

@@ -371,6 +371,8 @@ const AboutMePage: React.FC = () => {
                               <img
                                 src={product.image}
                                 alt={product.name}
+                                width={120}
+                                height={120}
                                 loading="lazy"
                                 decoding="async"
                                 className="w-full h-full object-contain"

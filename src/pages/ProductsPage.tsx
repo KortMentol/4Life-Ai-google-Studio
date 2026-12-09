@@ -16,7 +16,7 @@ import ProductsHero from "@/components/sections/ProductsCatalog/ProductsHero";
 import SynergyAtelier from "@/components/sections/ProductsCatalog/SynergyAtelier";
 import ProductDetailModal from "@/components/ui/ProductDetailModal";
 import { DetailedProduct, productsData } from "@/data/productsData";
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { useProductList } from "@/hooks/useProductList";
 import { lenis } from "@/lib/lenis";
 import { SEO } from "@/seo/SEO";
@@ -36,21 +36,38 @@ import { useSearchParams } from "react-router-dom";
 const VALID_GROUP_IDS = new Set<string>(CATALOG_FILTER_GROUPS.map((g) => g.id));
 
 const ProductsPage: React.FC = () => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const isLow = tier === "low";
+  const isTouchEnv = inputClass === "touch";
   const { addToList, isModalOpen } = useProductList();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialGroup = searchParams.get("group");
+  const urlQuery = searchParams.get("q") ?? "";
   const [activeGroup, setActiveGroup] = useState<CatalogFilterGroupId>(
     initialGroup && VALID_GROUP_IDS.has(initialGroup) ? (initialGroup as CatalogFilterGroupId) : "all",
   );
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [addedProgramId, setAddedProgramId] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (urlQuery) {
+      setSearchQuery(urlQuery);
+    }
+  }, [urlQuery]);
+
   const catalogAnchorRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const programTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (programTimerRef.current !== null) {
+        window.clearTimeout(programTimerRef.current);
+      }
+    };
+  }, []);
 
   const urlProductId = searchParams.get("productId");
   const [selectedProductId, setSelectedProductId] = useState<string | null>(urlProductId);
@@ -168,7 +185,10 @@ const ProductsPage: React.FC = () => {
         if (prod) addToList(prod, 1);
       }
       setAddedProgramId(programId);
-      window.setTimeout(() => {
+      if (programTimerRef.current !== null) {
+        window.clearTimeout(programTimerRef.current);
+      }
+      programTimerRef.current = window.setTimeout(() => {
         setAddedProgramId((curr) => (curr === programId ? null : curr));
       }, 2400);
     },
@@ -192,23 +212,26 @@ const ProductsPage: React.FC = () => {
         id="catalog-archive"
         className="relative bg-[#03050a] overflow-x-clip"
       >
-        {/* Full-Height Multi-Zone Volumetric Studio Illumination */}
+        {/* Contained Studio Illumination (2 balanced ambient zones instead of 4 full-height radial paints) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0"
           style={{
+            contain: "strict",
             backgroundImage: [
-              "radial-gradient(62% 520px at 18% 8%, rgba(14, 165, 233, 0.13) 0%, rgba(3, 5, 10, 0) 72%)",
-              "radial-gradient(56% 540px at 84% 28%, rgba(30, 64, 175, 0.14) 0%, rgba(3, 5, 10, 0) 74%)",
-              "radial-gradient(58% 580px at 16% 62%, rgba(6, 182, 212, 0.11) 0%, rgba(3, 5, 10, 0) 74%)",
-              "radial-gradient(60% 520px at 82% 90%, rgba(37, 99, 235, 0.13) 0%, rgba(3, 5, 10, 0) 74%)",
+              "radial-gradient(64% 640px at 18% 12%, rgba(14, 165, 233, 0.13) 0%, rgba(3, 5, 10, 0) 74%)",
+              "radial-gradient(62% 680px at 82% 72%, rgba(30, 64, 175, 0.14) 0%, rgba(3, 5, 10, 0) 74%)",
             ].join(", "),
           }}
         />
 
-        {/* Pure CSS Architectural Micro-Dot Laboratory Texture (disabled on Low tier to reduce full-height background raster cost) */}
-        {!isLow && (
-          <div aria-hidden="true" className="obsidian-micro-grid pointer-events-none absolute inset-0 z-0 opacity-75" />
+        {/* Pure CSS Architectural Micro-Dot Laboratory Texture (desktop High/Med only, paint-isolated) */}
+        {!isLow && !isTouchEnv && (
+          <div
+            aria-hidden="true"
+            style={{ contain: "strict" }}
+            className="obsidian-micro-grid pointer-events-none absolute inset-0 z-0 opacity-75"
+          />
         )}
 
         {/* Zero-Mask Seamless Top & Bottom Edge Scrims over dot-grid (eliminates hard horizontal shelf at Hero/Synergy seams) */}

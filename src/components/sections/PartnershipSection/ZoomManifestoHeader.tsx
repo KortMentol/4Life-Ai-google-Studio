@@ -25,7 +25,7 @@ interface ZoomManifestoHeaderProps {
 }
 
 const ZoomManifestoHeader: React.FC<ZoomManifestoHeaderProps> = ({ profile }) => {
-  const rootRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const drift1Ref = useRef<HTMLSpanElement>(null);
   const drift2Ref = useRef<HTMLSpanElement>(null);
   const line1Ref = useRef<HTMLSpanElement>(null);
@@ -190,7 +190,7 @@ const ZoomManifestoHeader: React.FC<ZoomManifestoHeaderProps> = ({ profile }) =>
   }, [isTouchLow]);
 
   return (
-    <header
+    <div
       ref={rootRef}
       data-testid="s4-manifesto-header"
       className="relative z-10 overflow-hidden bg-[#03050a]"
@@ -202,7 +202,7 @@ const ZoomManifestoHeader: React.FC<ZoomManifestoHeaderProps> = ({ profile }) =>
           alt=""
           width={1600}
           height={900}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           className="h-full w-full object-cover object-center opacity-55"
         />
@@ -302,7 +302,7 @@ const ZoomManifestoHeader: React.FC<ZoomManifestoHeaderProps> = ({ profile }) =>
           />
         </div>
       </div>
-    </header>
+    </div>
   );
 };
 

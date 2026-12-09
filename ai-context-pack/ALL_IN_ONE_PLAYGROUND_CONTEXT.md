@@ -1,12 +1,12 @@
-# 4LIFE BIOPHYSICS — CURATED CORE CONTEXT PACK FOR AI STUDIO PLAYGROUND
+# 4LIFE BIOPHYSICS — CURATED CORE CONTEXT PACK FOR PLAYGROUND
 
-> Contains 100% of active configs, strict TS rules, Tailwind theme, routing, layout shell, global CSS/typography, 6-bucket hardware engine, hooks, WAAPI GPU WaveTransition, coldBootWarmup, UI primitives, icon registry, siteConfig, types, full repo tree, asset paths, product index, and the promoted 2026+ Section 4 2D Zoom-Parallax Portal reference.
+> Contains 100% of active configs, strict TS rules, Tailwind theme, routing, ErrorBoundary, layout shell, global CSS/typography, 6-bucket hardware engine, hooks, WAAPI GPU WaveTransition, coldBootWarmup, UI primitives, icon registry, siteConfig, economics, types, full repo tree, asset paths, and the live 2026+ Section 4 event-driven OGL Zoom-Parallax Portal reference.
 
 ================================================================================
 # SECTION: 01-config-and-routing
 ================================================================================
 
-## FILE: `config_typescript_tsconfig.base.json`
+## FILE: `config/typescript/tsconfig.base.json`
 
 ```json
 {
@@ -73,13 +73,28 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>4Life: Здоровье, Энергия, Возможности | Официальный Представитель</title>
+    <meta name="theme-color" content="#03050a" />
+    <title>4Life с Александром Тощевым — Трансфер Фактор в России</title>
     <meta
       name="description"
-      content="Инвестируйте в свое здоровье и будущее с 4Life. Узнайте о продуктах для иммунной системы, энергии и возможностях партнерства. Ваш наставник в мире 4Life."
+      content="Независимый дистрибьютор 4Life Research Александр Тощев (ID 12299550). Оригинальные комплексы Трансфер Фактор со склада в Москве (РЦ 67) по партнёрской цене −25% от 1 упаковки с доставкой по России."
     />
-    <meta property="og:title" content="4Life: Здоровье, Энергия, Возможности | Официальный Представитель" />
-    <meta property="og:description" content="Инвестируйте в свое здоровье и будущее с 4Life. Узнайте о продуктах для иммунной системы, энергии и возможностях партнерства. Ваш наставник в мире 4Life." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="4Life Biophysics — Александр Тощев" />
+    <meta property="og:url" content="https://4life-toshchev.ru/" />
+    <meta property="og:title" content="4Life с Александром Тощевым — Трансфер Фактор в России" />
+    <meta
+      property="og:description"
+      content="Независимый дистрибьютор 4Life Research Александр Тощев (ID 12299550). Оригинальные комплексы Трансфер Фактор со склада в Москве по партнёрской цене −25% от 1 упаковки с доставкой по РФ."
+    />
+    <meta property="og:image" content="https://4life-toshchev.ru/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="4Life с Александром Тощевым — Трансфер Фактор в России" />
+    <meta
+      name="twitter:description"
+      content="Оригинальные комплексы Трансфер Фактор со склада в Москве по партнёрской цене −25% от 1 упаковки с доставкой по РФ."
+    />
+    <meta name="twitter:image" content="https://4life-toshchev.ru/og-image.jpg" />
 
     <style>
       :root {
@@ -345,7 +360,7 @@
           </svg>
         </div>
         <div class="preloader-logo-wrapper">
-          <img src="/images/brand/4life-logo-light.svg" alt="4Life Logo" class="preloader-logo" />
+          <img src="/images/brand/4life-logo-light.svg" alt="4Life Logo" width="86" height="43" class="preloader-logo" />
         </div>
         <div class="preloader-text-group">
           <p class="preloader-text">Инициализация иммунной поддержки</p>
@@ -371,7 +386,9 @@
                   architecture: typeof info.architecture === "string" ? info.architecture : "",
                   device: typeof info.device === "string" ? info.device : "",
                   description: typeof info.description === "string" ? info.description : "",
-                  isFallbackAdapter: Boolean(adapter.isFallbackAdapter),
+                  isFallbackAdapter: Boolean(
+                    info.isFallbackAdapter !== undefined ? info.isFallbackAdapter : adapter.isFallbackAdapter,
+                  ),
                 };
                 try {
                   window.sessionStorage.setItem("4life_webgpu_info", JSON.stringify(payload));
@@ -770,7 +787,6 @@
     "@fontsource-variable/manrope": "^5.2.8",
     "@fontsource-variable/syne": "^5.2.7",
     "@fontsource/cormorant-garamond": "^5.3.0",
-    "@headlessui/react": "^1.7.18",
     "framer-motion": "^11.18.2",
     "gsap": "^3.13.0",
     "lenis": "^1.3.8",
@@ -778,7 +794,6 @@
     "ogl": "^1.0.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-helmet-async": "^2.0.5",
     "react-router-dom": "^6.23.0",
     "swiper": "^12.1.4"
   },
@@ -786,39 +801,144 @@
     "@types/node": "^22.14.0",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
-    "@types/react-helmet-async": "^1.0.1",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.35",
-    "postcss-preset-env": "^10.2.3",
     "tailwindcss": "^3.4.1",
-    "terser": "^5.42.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
   }
 }
 ```
 
-## FILE: `src_App.tsx`
+## FILE: `src/main.tsx`
+
+```tsx
+// 1. Base Tailwind 3.4 layers & theme CSS MUST be imported first before any React components
+import "./styles/base/base.css";
+import "./styles/base/animations.css";
+import "./styles/base/fixes.css";
+import "./styles/base/modern-design.css";
+import "./styles/globals.css";
+
+// 2. Self-hosted local fonts (zero external Google Fonts dependency)
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/syne";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/cormorant-garamond/400.css";
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/400-italic.css";
+import "@fontsource/cormorant-garamond/500-italic.css";
+import "@fontsource/cormorant-garamond/600-italic.css";
+
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import ReactDOM from "react-dom/client";
+import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from "react-router-dom";
+import App from "./App";
+import { AppErrorBoundary, RouteErrorFallback } from "./components/ui/ErrorBoundary";
+import { FluidProvider } from "./context/FluidProvider";
+import { TransitionProvider } from "./context/TransitionProvider";
+import { runHomeColdBootWarmup, scheduleSecondaryRoutePrefetch } from "./utils/coldBootWarmup";
+
+gsap.registerPlugin(ScrollTrigger);
+
+if (typeof window !== "undefined") {
+  window.ScrollTrigger = ScrollTrigger;
+}
+
+declare global {
+  interface Window {
+    __appMounted?: boolean;
+    __homeWarmupReady?: boolean;
+    __preloaderFinished?: boolean;
+    ScrollTrigger?: typeof ScrollTrigger;
+  }
+}
+
+if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
+  try {
+    window.history.scrollRestoration = "manual";
+  } catch {
+    /* silent */
+  }
+}
+
+const initApp = () => {
+  const rootElement = document.getElementById("root");
+  if (!rootElement) {
+    console.error("Root element not found");
+    return;
+  }
+
+  const router = createBrowserRouter(
+    createRoutesFromElements(
+      <Route
+        path="*"
+        errorElement={<RouteErrorFallback />}
+        element={
+          <AppErrorBoundary>
+            <FluidProvider>
+              <TransitionProvider>
+                <App />
+              </TransitionProvider>
+            </FluidProvider>
+          </AppErrorBoundary>
+        }
+      />,
+    ),
+    {
+      future: {
+        v7_relativeSplatPath: true,
+      },
+    },
+  );
+
+  ReactDOM.createRoot(rootElement).render(
+    <RouterProvider router={router} future={{ v7_startTransition: true }} />,
+  );
+
+  window.__appMounted = true;
+  window.dispatchEvent(new CustomEvent("app-mounted"));
+
+  // Cooperative multi-tier HomePage warm-up under the fullscreen preloader (chunks + off-main-thread img.decode)
+  void runHomeColdBootWarmup();
+
+  // Defer secondary page chunks strictly until AFTER preloader outro begins (skipped on Save-Data)
+  scheduleSecondaryRoutePrefetch();
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
+```
+
+## FILE: `src/App.tsx`
 
 ```tsx
 import Header from "@/components/layout/Header";
 import Layout from "@/components/layout/Layout";
-import TheodoreMenu from "@/components/layout/TheodoreMenu";
 import RouteChangeHandler from "@/components/RouteChangeHandler";
 import PopTransitionOverlay from "@/components/transitions/PopTransitionOverlay";
 import Button from "@/components/ui/Button";
 import ProductListModal from "@/components/ui/ProductListModal";
 import { ProductListProvider } from "@/context/ProductListProvider";
-import { useEffectsDebug } from "@/hooks/useEffectsDebug"; // <--- Импорт хука флагов
+import { useEffectsDebug } from "@/hooks/useEffectsDebug";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTheodoreMenu } from "@/hooks/useTheodoreMenu";
 import { lenis, updateScroll } from "@/lib/lenis";
+import { SEO } from "@/seo/SEO";
+import { acquireScrollLock } from "@/utils/scrollLock";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { createContext, Suspense, useContext, useEffect, useRef, useState } from "react";
 import { Route, Routes } from "react-router-dom";
+
+// Lazy-loaded mobile/tablet full-screen menu (0 bytes downloaded on desktop viewports >= 1024px)
+const TheodoreMenu = React.lazy(() => import("@/components/layout/TheodoreMenu"));
 
 // DEV-only lazy bundles: completely eliminated (0 bytes JS + CSS) in production builds
 const DevDebugPanels = import.meta.env.DEV
@@ -865,54 +985,31 @@ const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
 function App() {
   const isMobile = useIsMobile();
-  const tier = usePerformanceTier();
-  const efxFlags = useEffectsDebug(); // <--- Подписка на стор флагов
+  const isCompactNav = useMediaQuery("(max-width: 1023px)");
+  const efxFlags = useEffectsDebug();
 
   const { isMenuOpen, toggleMenu, closeMenu, isMenuActionRef, wasMenuOpenRef } = useTheodoreMenu();
 
   const scrollYBeforeMenuRef = useRef(0);
   const pathBeforeMenuRef = useRef(window.location.pathname);
 
-  // Sync hardware tier class on <html> so tier-aware CSS rules (e.g. perf-low) stay active
+  // Ref-counted global scroll-lock when TheodoreMenu is open (safe with ProductListModal & Lenis)
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove("perf-low", "perf-medium", "perf-high");
-    root.classList.add(`perf-${tier}`);
+    if (!isMenuOpen) return;
+
+    scrollYBeforeMenuRef.current = window.scrollY;
+    pathBeforeMenuRef.current = window.location.pathname;
+    document.body.style.touchAction = "none";
+    const releaseLock = acquireScrollLock({ audioMode: "none" });
+
     return () => {
-      root.classList.remove("perf-low", "perf-medium", "perf-high");
-    };
-  }, [tier]);
-
-  // Скролл-лок при открытом меню с fail-safe cleanup
-  useEffect(() => {
-    const body = document.body;
-
-    if (isMenuOpen) {
-      const scrollY = window.scrollY;
-      scrollYBeforeMenuRef.current = scrollY;
-      pathBeforeMenuRef.current = window.location.pathname;
-
-      // Блокировка без уничтожения скролл-контейнера
-      body.style.overflow = "hidden";
-      body.style.touchAction = "none";
-      if (!isMobile) lenis?.stop();
-    } else {
-      body.style.overflow = "";
-      body.style.touchAction = "";
-
-      // Восстанавливаем скролл, ТОЛЬКО если мы закрыли меню на ТОЙ ЖЕ странице
+      document.body.style.touchAction = "";
+      releaseLock();
       if (window.location.pathname === pathBeforeMenuRef.current) {
         window.scrollTo(0, scrollYBeforeMenuRef.current);
       }
-      if (!isMobile) lenis?.start();
-    }
-
-    return () => {
-      body.style.overflow = "";
-      body.style.touchAction = "";
-      if (!isMobile) lenis?.start();
     };
-  }, [isMenuOpen, isMobile]);
+  }, [isMenuOpen]);
 
   useEffect(() => {
     window.addEventListener("load", updateScroll);
@@ -932,7 +1029,9 @@ function App() {
     l.on("scroll", ScrollTrigger.update);
 
     const ticker = (time: number) => l.raf(time * 1000);
-    gsap.ticker.add(ticker);
+    // Prioritize Lenis (3rd arg = true) so window.scrollTo() executes BEFORE GSAP transform writes,
+    // eliminating Firefox synchronous FlushPendingNotifications(Layout) inside FrameRequestCallback.
+    gsap.ticker.add(ticker, false, true);
     gsap.ticker.lagSmoothing(0);
 
     return () => {
@@ -947,7 +1046,11 @@ function App() {
         <RouteChangeHandler isMenuActionRef={isMenuActionRef} wasMenuOpenRef={wasMenuOpenRef} />
         {/* ИСПРАВЛЕНИЕ: Хедер рендерится физически только если включен тумблер renderHeader */}
         {efxFlags.renderHeader && <Header isMenuOpen={isMenuOpen} setIsMenuOpen={toggleMenu} />}
-        <TheodoreMenu isOpen={isMenuOpen} onClose={closeMenu} />
+        {(isCompactNav || isMenuOpen) && (
+          <Suspense fallback={null}>
+            <TheodoreMenu isOpen={isMenuOpen} onClose={closeMenu} />
+          </Suspense>
+        )}
         <ProductListModal />
         <Suspense fallback={null}>
           <Routes>
@@ -962,26 +1065,27 @@ function App() {
               {import.meta.env.DEV && TestSandboxPage && (
                 <Route path="test" element={<TestSandboxPage />} />
               )}
-            </Route>
-            <Route
-              path="*"
-              element={
-                <div className="flex flex-col items-center justify-center min-h-[100svh] bg-[#03050a] px-6 text-slate-200">
-                  <div className="max-w-lg w-full border-y border-white/[0.1] py-12 text-center space-y-6">
-                    <span className="typography-label text-cyan-400 block">Ошибка навигации</span>
-                    <h1 className="typography-display text-white leading-none tabular-nums">404</h1>
-                    <p className="typography-lead text-slate-400">
-                      Страница не найдена. Возможно, ссылка устарела или в адресе допущена опечатка.
-                    </p>
-                    <div className="pt-2">
-                      <Button to="/" variant="primary" size="md">
-                        Вернуться на главную
-                      </Button>
+              <Route
+                path="*"
+                element={
+                  <div className="flex flex-col items-center justify-center min-h-[100svh] bg-[#03050a] px-6 text-slate-200">
+                    <SEO title="Страница не найдена" path="/404" noIndex />
+                    <div className="max-w-lg w-full border-y border-white/[0.1] py-12 text-center space-y-6">
+                      <span className="typography-label text-cyan-400 block">Ошибка навигации</span>
+                      <h1 className="typography-display text-white leading-none tabular-nums">404</h1>
+                      <p className="typography-lead text-slate-400">
+                        Страница не найдена. Возможно, ссылка устарела или в адресе допущена опечатка.
+                      </p>
+                      <div className="pt-2">
+                        <Button to="/" variant="primary" size="md">
+                          Вернуться на главную
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              }
-            />
+                }
+              />
+            </Route>
           </Routes>
         </Suspense>
         {DevDebugPanels && (
@@ -997,7 +1101,7 @@ function App() {
 export default App;
 ```
 
-## FILE: `src_components_layout_Footer.tsx`
+## FILE: `src/components/layout/Footer.tsx`
 
 ```tsx
 /**
@@ -1021,7 +1125,7 @@ export default App;
 
 import { Button } from "@/components/ui";
 import { useTransition } from "@/context";
-import { useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useIsMobile } from "@/hooks";
 import { useProductList } from "@/hooks/useProductList";
 import { mainNav, siteConfig } from "@/site-config/site";
 import { Icons } from "@/utils/icons";
@@ -1061,7 +1165,9 @@ interface WordmarkSvgProps {
 const EngravedWordmark: React.FC<WordmarkSvgProps> = ({ enableSpotlight }) => {
   const baseGradId = useId();
   const beamGradId = useId();
+  const textMaskId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
+  const orbRef = useRef<SVGCircleElement>(null);
   const rectRef = useRef<{ rect: DOMRect; scrollY: number } | null>(null);
 
   const updateSpotCoordinates = useCallback((el: HTMLDivElement, clientX: number, clientY: number) => {
@@ -1070,9 +1176,13 @@ const EngravedWordmark: React.FC<WordmarkSvgProps> = ({ enableSpotlight }) => {
       cached = { rect: el.getBoundingClientRect(), scrollY: window.scrollY };
       rectRef.current = cached;
     }
+    const orb = orbRef.current;
+    if (!orb || cached.rect.width <= 0 || cached.rect.height <= 0) return;
+
     const scrollDelta = window.scrollY - cached.scrollY;
-    el.style.setProperty("--spot-x", `${(clientX - cached.rect.left).toFixed(1)}px`);
-    el.style.setProperty("--spot-y", `${(clientY - (cached.rect.top - scrollDelta)).toFixed(1)}px`);
+    const svgX = ((clientX - cached.rect.left) / cached.rect.width) * 1016;
+    const svgY = ((clientY - (cached.rect.top - scrollDelta)) / cached.rect.height) * 92;
+    orb.style.transform = `translate3d(${svgX.toFixed(1)}px, ${svgY.toFixed(1)}px, 0)`;
   }, []);
 
   const handlePointerEnter = useCallback(
@@ -1141,29 +1251,42 @@ const EngravedWordmark: React.FC<WordmarkSvgProps> = ({ enableSpotlight }) => {
         </text>
       </svg>
 
-      {/* Layer 2: High-Tier Desktop Optical Cursor Illumination (Pure GPU CSS Mask) */}
+      {/* Layer 2: High-Tier Desktop Optical Cursor Illumination (Static SVG text mask + GPU translate3d orb, zero mask-image repaint) */}
       {enableSpotlight && (
         <div aria-hidden="true" className="footer-wordmark-spotlight">
           <svg viewBox="0 0 1016 92" fill="none" focusable="false" className="footer-wordmark-svg">
             <defs>
-              <linearGradient id={beamGradId} x1="0" y1="4" x2="0" y2="90" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-                <stop offset="55%" stopColor="#67e8f9" stopOpacity="0.64" />
-                <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.28" />
-              </linearGradient>
+              <mask id={textMaskId}>
+                <text
+                  x="508"
+                  y="80"
+                  textAnchor="middle"
+                  fontSize="96"
+                  textLength="1008"
+                  lengthAdjust="spacing"
+                  fill="#ffffff"
+                  className="footer-wordmark-text"
+                >
+                  4LIFE BIOPHYSICS
+                </text>
+              </mask>
+              <radialGradient id={beamGradId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                <stop offset="44%" stopColor="#67e8f9" stopOpacity="0.72" />
+                <stop offset="76%" stopColor="#06b6d4" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
+              </radialGradient>
             </defs>
-            <text
-              x="508"
-              y="80"
-              textAnchor="middle"
-              fontSize="96"
-              textLength="1008"
-              lengthAdjust="spacing"
-              fill={`url(#${beamGradId})`}
-              className="footer-wordmark-text"
-            >
-              4LIFE BIOPHYSICS
-            </text>
+            <g mask={`url(#${textMaskId})`}>
+              <circle
+                ref={orbRef}
+                cx="0"
+                cy="0"
+                r="220"
+                fill={`url(#${beamGradId})`}
+                style={{ transform: "translate3d(508px, 46px, 0)" }}
+              />
+            </g>
           </svg>
         </div>
       )}
@@ -1219,11 +1342,12 @@ const KineticWordmarkReveal: React.FC<KineticWordmarkRevealProps> = ({ footerRef
 };
 
 const Footer: React.FC = () => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const isMobile = useIsMobile();
   const isLow = tier === "low";
-  const useScrollMotion = !isLow && !isMobile;
-  const enableWordmarkSpotlight = tier === "high" && !isMobile;
+  const isTouchLike = isMobile || inputClass === "touch";
+  const useScrollMotion = !isLow && !isTouchLike;
+  const enableWordmarkSpotlight = tier === "high" && !isTouchLike;
 
   const footerRef = useRef<HTMLElement>(null);
   const currentYear = new Date().getFullYear();
@@ -1461,20 +1585,20 @@ const Footer: React.FC = () => {
                 </h3>
               </div>
 
-              <a
-                href={RC67_YANDEX_MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block space-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-md"
-              >
-                <p className="text-sm font-medium text-white group-hover:text-cyan-300 transition-colors inline-flex items-center gap-1.5">
+              <div className="space-y-1">
+                <a
+                  href={RC67_YANDEX_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-white hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-md"
+                >
                   <span>Москва, м. Новослободская</span>
                   <Icons.ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-cyan-300 transition-colors flex-shrink-0" />
-                </p>
-                <p className="text-xs text-slate-400 leading-relaxed text-pretty">
+                </a>
+                <p className="text-xs text-slate-400 leading-relaxed text-pretty selectable-text">
                   ул. Селезнёвская, 11А, стр. 2, офис 220А (2&#8209;й этаж)
                 </p>
-              </a>
+              </div>
 
               <div>
                 <a
@@ -1528,7 +1652,7 @@ const Footer: React.FC = () => {
         )}
 
         {/* ── ZONE 4: WCAG-Readable Legal Baseline (Clear of floating ScrollToTopButton) ── */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-2.5 pt-3.5 md:pr-14 border-t border-white/[0.08] text-xs text-slate-400 text-center md:text-left">
+        <div className="selectable-text flex flex-col md:flex-row items-center justify-between gap-2.5 pt-3.5 md:pr-14 border-t border-white/[0.08] text-xs text-slate-400 text-center md:text-left">
           <p>
             © {currentYear} {siteConfig.distributor.name} · Независимый дистрибьютор 4Life Research (ID{" "}
             <span className="typography-mono text-slate-300">{siteConfig.distributor.fourLifeId}</span>)
@@ -1546,7 +1670,7 @@ const Footer: React.FC = () => {
 export default React.memo(Footer);
 ```
 
-## FILE: `src_components_layout_Header.tsx`
+## FILE: `src/components/layout/Header.tsx`
 
 ```tsx
 /**
@@ -1568,7 +1692,7 @@ import TextShineEffect from "@/components/effects/TextShineEffect";
 import { HamburgerButton, ProductListIcon, TubelightNavbar } from "@/components/ui";
 import SoundWaveToggle from "@/components/ui/SoundWaveToggle";
 import { useTransition } from "@/context";
-import { useIsMobile, useNativeScroll } from "@/hooks";
+import { useDeviceProfile, useMediaQuery, useNativeScroll } from "@/hooks";
 import { siteConfig } from "@/site-config/site";
 import "@/styles/header-premium.css";
 import { scrollToTop } from "@/utils/navigationUtils";
@@ -1583,7 +1707,9 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
   const location = useLocation();
   const { transitionTo } = useTransition();
-  const isMobile = useIsMobile();
+  const { inputClass } = useDeviceProfile();
+  const isTouchInput = inputClass === "touch";
+  const isDesktopNav = useMediaQuery("(min-width: 1024px)");
 
   const headerRef = useRef<HTMLElement>(null);
   const isMenuAnimatingRef = useRef(false);
@@ -1668,14 +1794,12 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
   }, []);
 
   const handleLogoClick = () => {
-    if (isMobile) {
+    if (isTouchInput) {
+      scrollToTop({ immediate: false });
+    } else if (location.pathname === "/") {
       scrollToTop({ immediate: false });
     } else {
-      if (location.pathname === "/") {
-        scrollToTop({ immediate: false });
-      } else {
-        transitionTo("/");
-      }
+      transitionTo("/");
     }
   };
 
@@ -1698,18 +1822,19 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
       className="header-premium header-premium--dark"
     >
       <div className="header-content">
-        <div className="flex items-center justify-between w-full gap-4">
+        <div className="flex items-center justify-between w-full gap-2 xl:gap-4">
           <div className="flex items-center justify-start shrink-0">
-            <div className="md:hidden relative z-[100] no-highlight flex items-center">
+            <div className="lg:hidden relative z-[100] no-highlight flex items-center">
               <HamburgerButton isOpen={isMenuOpen} toggle={() => setIsMenuOpen((prev) => !prev)} />
             </div>
             <button
+              type="button"
               onClick={handleLogoClick}
-              className="hidden md:flex items-center space-x-3 group relative shrink-0"
-              aria-label="Главная страница"
+              className="hidden lg:flex items-center space-x-2.5 xl:space-x-3 group relative shrink-0"
+              aria-label={location.pathname === "/" ? "Прокрутить вверх" : "Главная страница"}
             >
               <motion.div
-                className={`relative z-10 transition-transform duration-200 ${isMobile ? "" : "group-hover:scale-105"}`}
+                className={`relative z-10 transition-transform duration-200 ${isTouchInput ? "" : "group-hover:scale-105"}`}
                 variants={logoVariants}
                 initial="initial"
                 animate="animate"
@@ -1718,7 +1843,9 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                 <img
                   src={logoLight}
                   alt="4Life Logo"
-                  className="block h-8 w-auto relative z-10 transform-gpu"
+                  width={64}
+                  height={32}
+                  className="block h-7 xl:h-8 w-auto relative z-10 transform-gpu"
                 />
               </motion.div>
               <motion.div
@@ -1728,12 +1855,18 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                 }}
                 className="flex flex-col items-center text-center"
               >
-                <TextShineEffect
-                  text={siteConfig.distributor.name}
-                  className="font-semibold text-sm leading-tight whitespace-nowrap"
-                />
+                {isDesktopNav ? (
+                  <TextShineEffect
+                    text={siteConfig.distributor.name}
+                    className="font-semibold text-[13px] xl:text-sm leading-tight whitespace-nowrap"
+                  />
+                ) : (
+                  <span className="font-semibold text-[13px] xl:text-sm leading-tight whitespace-nowrap">
+                    {siteConfig.distributor.name}
+                  </span>
+                )}
                 <div
-                  className="text-[10.5px] uppercase tracking-[0.14em] font-medium mt-0.5 whitespace-nowrap"
+                  className="text-[10px] xl:text-[10.5px] uppercase tracking-[0.14em] font-medium mt-0.5 whitespace-nowrap"
                   style={{
                     color: "#C9A659",
                     textShadow: "0 1px 2px rgba(0,0,0,0.5)",
@@ -1746,12 +1879,13 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
             </button>
           </div>
 
-          <div className="absolute left-1/2 -translate-x-1/2 md:static md:left-auto md:translate-x-0 md:flex-none md:flex md:justify-center">
-            <div className="md:hidden">
+          <div className="absolute left-1/2 -translate-x-1/2 lg:static lg:left-auto lg:translate-x-0 lg:flex-none lg:flex lg:justify-center">
+            <div className="lg:hidden">
               <button
+                type="button"
                 onClick={handleLogoClick}
                 className="flex flex-col items-center group"
-                aria-label="Прокрутить вверх"
+                aria-label={isTouchInput || location.pathname === "/" ? "Прокрутить вверх" : "Главная страница"}
               >
                 <motion.div
                   className="text-center flex flex-col items-center"
@@ -1760,10 +1894,16 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                     textShadow: "0 1px 2px rgba(0,0,0,0.3)",
                   }}
                 >
-                  <TextShineEffect
-                    text={siteConfig.distributor.name}
-                    className="font-semibold text-[13px] sm:text-sm leading-none whitespace-nowrap"
-                  />
+                  {isDesktopNav ? (
+                    <span className="font-semibold text-[13px] sm:text-sm leading-none whitespace-nowrap">
+                      {siteConfig.distributor.name}
+                    </span>
+                  ) : (
+                    <TextShineEffect
+                      text={siteConfig.distributor.name}
+                      className="font-semibold text-[13px] sm:text-sm leading-none whitespace-nowrap"
+                    />
+                  )}
                   <div
                     className="text-[10px] sm:text-[10.5px] uppercase tracking-[0.14em] font-medium mt-[2px] whitespace-nowrap"
                     style={{
@@ -1783,7 +1923,7 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
 
           <div className="flex items-center justify-end shrink-0">
             <motion.div
-              className="flex items-center gap-1.5 md:gap-3"
+              className="flex items-center gap-1.5 lg:gap-2.5 xl:gap-3"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{
@@ -1795,7 +1935,7 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
               style={{ color: "white" }}
             >
               <ProductListIcon />
-              <div className="hidden md:block w-px h-5 bg-white/[0.14]" />
+              <div className="hidden lg:block w-px h-5 bg-white/[0.14]" />
               <SoundWaveToggle />
             </motion.div>
           </div>
@@ -1808,7 +1948,7 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
 export default React.memo(Header);
 ```
 
-## FILE: `src_components_layout_Layout.tsx`
+## FILE: `src/components/layout/Layout.tsx`
 
 ```tsx
 /**
@@ -1877,6 +2017,12 @@ const Layout: React.FC = () => {
 
   return (
     <div className="site-curtain-shell relative flex flex-col min-h-[100svh] bg-[#03050a]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[2000] focus:rounded-full focus:bg-[#060b15] focus:px-5 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:border focus:border-cyan-400/70 focus:outline-none"
+      >
+        Перейти к содержанию
+      </a>
       <CustomScrollbar />
       <main
         ref={mainRef}
@@ -1898,7 +2044,7 @@ const Layout: React.FC = () => {
 export default React.memo(Layout);
 ```
 
-## FILE: `src_seo_SEO.tsx`
+## FILE: `src/seo/SEO.tsx`
 
 ```tsx
 import { siteConfig } from "@/site-config/site";
@@ -2255,10 +2401,13 @@ export default defineConfig(({ mode }) => {
           entryFileNames: "assets/js/[name]-[hash].js",
           manualChunks(id) {
             if (id.includes("node_modules")) {
+              if (/[\\/]node_modules[\\/](?:react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
+                return "vendor-react";
+              }
               if (id.includes("framer-motion")) return "vendor-framer-motion";
               if (id.includes("gsap")) return "vendor-gsap";
               if (id.includes("swiper")) return "vendor-swiper";
-              if (id.includes("ogl")) return "vendor-webgl";
+              if (/[\\/]node_modules[\\/]ogl(?:[\\/]|$)/.test(id)) return "vendor-webgl";
             }
             if (id.includes("/src/lib/webgl-fluid/")) return "webgl-fluid";
             return undefined;
@@ -2287,72 +2436,9 @@ export default defineConfig(({ mode }) => {
 # SECTION: 02-design-system-and-css
 ================================================================================
 
-## FILE: `src_styles_base_animations.css`
+## FILE: `src/styles/base/animations.css`
 
 ```css
-:root {
-  --primary: #00ffff;
-  --secondary: #ff00ff;
-}
-
-@keyframes aurora-high {
-  0% {
-    background-position: 0% 50%;
-    transform: rotate(-2deg);
-  }
-  25% {
-    background-position: 50% 100%;
-    transform: rotate(2deg);
-  }
-  50% {
-    background-position: 100% 50%;
-    transform: rotate(-1deg);
-  }
-  75% {
-    background-position: 50% 0%;
-    transform: rotate(1deg);
-  }
-  100% {
-    background-position: 0% 50%;
-    transform: rotate(-2deg);
-  }
-}
-
-@keyframes aurora-medium {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animate-aurora-high,
-.animate-aurora-medium,
-.animate-aurora-low {
-  background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 50%, var(--primary) 100%);
-  background-size: 200% 200%;
-}
-
-.animate-aurora-high {
-  animation: aurora-high 8s ease-in-out infinite alternate;
-  transform: translateZ(0);
-  will-change: transform, background-position;
-}
-
-.animate-aurora-medium {
-  animation: aurora-medium 6s ease-in-out infinite;
-  transform: translateZ(0);
-  will-change: background-position;
-}
-
-.animate-aurora-low {
-  /* Static gradient on low tier */
-}
-
 @keyframes hero-scroll-conveyor {
   0%,
   74% {
@@ -2394,7 +2480,7 @@ export default defineConfig(({ mode }) => {
 }
 ```
 
-## FILE: `src_styles_base_base.css`
+## FILE: `src/styles/base/base.css`
 
 ```css
 /**
@@ -2420,7 +2506,7 @@ export default defineConfig(({ mode }) => {
 }
 ```
 
-## FILE: `src_styles_base_fixes.css`
+## FILE: `src/styles/base/fixes.css`
 
 ```css
 @supports (-webkit-touch-callout: none) {
@@ -2452,7 +2538,7 @@ body::-webkit-scrollbar {
 }
 ```
 
-## FILE: `src_styles_base_modern-design.css`
+## FILE: `src/styles/base/modern-design.css`
 
 ```css
 /**
@@ -2611,13 +2697,18 @@ body::-webkit-scrollbar {
     0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
-.tier-high.btn-secondary-ghost,
-.tier-medium.btn-secondary-ghost {
+.tier-high.btn-input-desktop.btn-secondary-ghost {
   backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
 }
 
-.tier-low.btn-secondary-ghost {
+.tier-medium.btn-input-desktop.btn-secondary-ghost {
+  backdrop-filter: blur(8px) saturate(125%);
+  -webkit-backdrop-filter: blur(8px) saturate(125%);
+}
+
+.tier-low.btn-secondary-ghost,
+.btn-input-touch.btn-secondary-ghost {
   background-color: rgba(255, 255, 255, 0.08);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -2654,7 +2745,7 @@ body::-webkit-scrollbar {
 }
 ```
 
-## FILE: `src_styles_base_typography.css`
+## FILE: `src/styles/base/typography.css`
 
 ```css
 /**
@@ -2819,7 +2910,7 @@ body::-webkit-scrollbar {
 }
 ```
 
-## FILE: `src_styles_base_utilities.css`
+## FILE: `src/styles/base/utilities.css`
 
 ```css
 .line-clamp-2 {
@@ -2841,7 +2932,7 @@ body::-webkit-scrollbar {
 }
 ```
 
-## FILE: `src_styles_components_spatial-sections.css`
+## FILE: `src/styles/components/spatial-sections.css`
 
 ```css
 /**
@@ -2926,7 +3017,7 @@ body::-webkit-scrollbar {
 }
 ```
 
-## FILE: `src_styles_globals.css`
+## FILE: `src/styles/globals.css`
 
 ```css
 /* src/styles/globals.css */
@@ -3078,25 +3169,6 @@ a {
   transition-property: transform;
 }
 
-.pixel-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 9999;
-  display: grid;
-  grid-template-columns: repeat(14, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  pointer-events: none;
-  opacity: 0;
-}
-
-.pixel-overlay .pixel-cell {
-  background-color: #0f172a;
-  will-change: opacity, transform;
-}
-
 .swiper-pagination {
   pointer-events: none;
 }
@@ -3171,11 +3243,160 @@ html.perf-low .bg-noise-overlay {
 }
 ```
 
+## FILE: `src/styles/header-premium.css`
+
+```css
+:root {
+  --header-dark-bg: #050811;
+  --header-dark-surface: #0a0f1d;
+  --header-dark-accent: #131b2e;
+  --header-dark-highlight: #1d283d;
+  --header-dark-glow: #00d4ff;
+  --header-dark-glow-rgb: 0, 212, 255;
+}
+
+.header-premium {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  right: 0.5rem;
+  margin: 0 auto;
+  width: calc(100% - 1rem);
+  max-width: 1240px;
+  z-index: 100;
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  will-change: transform;
+  contain: layout style paint;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  isolation: isolate;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateY(0px) translateZ(0);
+}
+
+@media (min-width: 1024px) {
+  .header-premium {
+    padding: 0.72rem 1.25rem;
+    max-width: 1280px;
+    top: 0.5rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: calc(100% - 1.5rem);
+  }
+}
+
+@media (min-width: 1280px) {
+  .header-premium {
+    padding: 0.85rem 2rem;
+  }
+}
+
+.header-premium--dark {
+  background:
+    radial-gradient(ellipse 150% 60% at 50% -10%, rgba(var(--header-dark-glow-rgb), 0.15) 0%, transparent 70%),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(var(--header-dark-glow-rgb), 0.04) 20%,
+      transparent 40%,
+      transparent 60%,
+      rgba(var(--header-dark-glow-rgb), 0.04) 80%,
+      transparent 100%
+    ),
+    linear-gradient(
+      135deg,
+      var(--header-dark-bg) 0%,
+      var(--header-dark-surface) 15%,
+      var(--header-dark-accent) 35%,
+      var(--header-dark-highlight) 50%,
+      var(--header-dark-accent) 65%,
+      var(--header-dark-surface) 85%,
+      var(--header-dark-bg) 100%
+    );
+
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.12),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.95),
+    inset 1.5px 0 3px rgba(var(--header-dark-glow-rgb), 0.06),
+    inset -1.5px 0 3px rgba(var(--header-dark-glow-rgb), 0.06),
+    0 20px 50px rgba(0, 0, 0, 0.6);
+
+  border: 1px solid rgba(var(--header-dark-glow-rgb), 0.24);
+}
+
+.header-premium::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.header-content {
+  position: relative;
+  z-index: 10;
+  max-width: 112rem;
+  margin: 0 auto;
+}
+
+/* 1:1 Metallic Cyan Text Shine — 0 JS rAF, isolated paint containment, auto-paused off-screen */
+@keyframes header-metallic-shine {
+  0% {
+    background-position: 150% center;
+  }
+  54.545% {
+    background-position: -50% center;
+  }
+  100% {
+    background-position: -50% center;
+  }
+}
+
+.text-metallic-shine {
+  display: inline-block;
+  background-image: linear-gradient(
+    110deg,
+    currentColor 0%,
+    currentColor 40%,
+    #00ccff 50%,
+    currentColor 60%,
+    currentColor 100%
+  );
+  background-size: 200% auto;
+  background-position: 150% center;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  contain: layout style paint;
+  animation: header-metallic-shine var(--shine-cycle-duration, 5.5s) linear infinite;
+}
+
+.header-premium[data-header-hidden="true"] .text-metallic-shine {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-premium {
+    transition: none !important;
+  }
+  .text-metallic-shine {
+    animation: none !important;
+    background-image: none !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+}
+```
+
 ================================================================================
 # SECTION: 03-engines-hooks-and-contexts
 ================================================================================
 
-## FILE: `src_components_transitions_PageEntrance.tsx`
+## FILE: `src/components/transitions/PageEntrance.tsx`
 
 ```tsx
 /**
@@ -3487,7 +3708,7 @@ export const PageEntrance: React.FC<PageEntranceProps> = ({ children, className 
 export default PageEntrance;
 ```
 
-## FILE: `src_components_transitions_WaveTransition.tsx`
+## FILE: `src/components/transitions/WaveTransition.tsx`
 
 ```tsx
 /**
@@ -3857,7 +4078,7 @@ export const WaveTransition = forwardRef<TransitionHandle>((_, ref) => {
 WaveTransition.displayName = "WaveTransition";
 ```
 
-## FILE: `src_components_transitions_waveTransitionConfig.ts`
+## FILE: `src/components/transitions/waveTransitionConfig.ts`
 
 ```ts
 /**
@@ -4258,7 +4479,7 @@ export const getWaveTransitionProfile = (input: WaveProfileInput): WaveTransitio
 };
 ```
 
-## FILE: `src_context_TransitionProvider.tsx`
+## FILE: `src/context/TransitionProvider.tsx`
 
 ```tsx
 import {
@@ -4582,7 +4803,7 @@ export const TransitionProvider: React.FC<{ children: ReactNode }> = ({ children
 };
 ```
 
-## FILE: `src_hooks_index.ts`
+## FILE: `src/hooks/index.ts`
 
 ```ts
 export { useEffectsDebug, useEffectsDebugFlag, useFeatureFlag } from "./useEffectsDebug";
@@ -4592,12 +4813,11 @@ export { useMediaQuery } from "./useMediaQuery";
 export { useNativeScroll } from "./useNativeScroll";
 export { useParallaxLenis } from "./useParallaxLenis";
 export { useDeviceBucket, useDeviceProfile, usePerformanceTier } from "./usePerformanceTier";
-export { useProductFilters } from "./useProductFilters";
 export { useProductList } from "./useProductList";
 export { useTheodoreMenu } from "./useTheodoreMenu";
 ```
 
-## FILE: `src_hooks_useEffectsDebug.ts`
+## FILE: `src/hooks/useEffectsDebug.ts`
 
 ```ts
 import { EffectsDebugFlags, effectsDebugStore } from "@/utils/effectsDebug/effectsDebugStore";
@@ -4615,7 +4835,13 @@ export const useEffectsDebug = (): EffectsDebugFlags => {
   if (import.meta.env.DEV && !flags.globalPower) {
     const bypassedFlags = { ...flags };
     (Object.keys(bypassedFlags) as (keyof EffectsDebugFlags)[]).forEach((key) => {
-      if (key !== "globalPower" && key !== "tierOverride") {
+      if (
+        key !== "globalPower" &&
+        key !== "tierOverride" &&
+        key !== "inputOverride" &&
+        key !== "lenisLerp" &&
+        key !== "lenisWheelMultiplier"
+      ) {
         (bypassedFlags as Record<string, unknown>)[key] = false;
       }
     });
@@ -4639,17 +4865,13 @@ export const useFeatureFlag = (flagKey: keyof EffectsDebugFlags, prodCondition: 
 };
 ```
 
-## FILE: `src_hooks_useIsMobile.ts`
+## FILE: `src/hooks/useIsMobile.ts`
 
 ```ts
-import { useMediaQuery } from "./useMediaQuery";
-
-export const useIsMobile = (): boolean => {
-  return useMediaQuery("(max-width: 767px)");
-};
+export { useIsMobile } from "./useMediaQuery";
 ```
 
-## FILE: `src_hooks_useMediaQuery.ts`
+## FILE: `src/hooks/useMediaQuery.ts`
 
 ```ts
 import { useEffect, useState } from "react";
@@ -4738,15 +4960,19 @@ export const useReducedTransparency = (): boolean => {
 };
 ```
 
-## FILE: `src_hooks_useNativeScroll.ts`
+## FILE: `src/hooks/useNativeScroll.ts`
 
 ```ts
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { rafLoop } from "@/lib/rafLoop";
 import { useCallback, useEffect, useRef } from "react";
-import { useIsMobile } from "./useIsMobile";
 
 const HEADER_HEIGHT = 110;
 const DAMP_LAMBDA_DESKTOP = 7.5;
+const TOP_PIN_ZONE_PX = 90;
+const HIDE_ACCUM_PX = 14;
+const SHOW_ACCUM_PX = 18;
+const TELEPORT_JUMP_GUARD_PX = 900;
 
 const snapToDevicePixel = (value: number): number => {
   const dpr = typeof window !== "undefined" ? Math.max(1, window.devicePixelRatio || 1) : 1;
@@ -4754,12 +4980,14 @@ const snapToDevicePixel = (value: number): number => {
 };
 
 export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
-  const isMobile = useIsMobile();
+  const { inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
   const headerRef = useRef<HTMLElement | null>(null);
 
   const targetYRef = useRef(0);
   const displayYRef = useRef(0);
   const lastSnappedYRef = useRef<number | null>(null);
+  const isHeaderHiddenRef = useRef<boolean | null>(null);
   const prevScrollRef = useRef(0);
 
   const isPreloaderActiveRef = useRef(true);
@@ -4780,6 +5008,14 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
     if (h) {
       h.style.transition = "none";
       h.style.transform = `translate3d(0, ${snapped}px, 0)`;
+
+      // Toggle data-header-hidden strictly on threshold crossing (0 per-frame attribute churn)
+      // so TextShineEffect pauses cleanly via pure CSS when the header slides off-screen.
+      const nextHidden = snapped <= -(HEADER_HEIGHT - 2);
+      if (isHeaderHiddenRef.current !== nextHidden) {
+        isHeaderHiddenRef.current = nextHidden;
+        h.dataset.headerHidden = nextHidden ? "true" : "false";
+      }
     }
   }, []);
 
@@ -4788,6 +5024,7 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
     displayYRef.current = 0;
     prevScrollRef.current = window.scrollY;
     applyHeaderY(0, true);
+    rafLoop.wake();
   }, [applyHeaderY]);
 
   const hideHeader = useCallback(() => {
@@ -4795,11 +5032,13 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
     displayYRef.current = -HEADER_HEIGHT;
     prevScrollRef.current = window.scrollY;
     applyHeaderY(-HEADER_HEIGHT, true);
+    rafLoop.wake();
   }, [applyHeaderY]);
 
   useEffect(() => {
     headerRef.current = null;
     lastSnappedYRef.current = null;
+    isHeaderHiddenRef.current = null;
 
     let attempts = 0;
     const maxAttempts = 10;
@@ -4823,7 +5062,7 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
   }, [showHeader]);
 
   useEffect(() => {
-    if (isMobile) return;
+    if (isTouchEnv) return;
 
     const handlePopComplete = () => {
       const currentScrollY = window.scrollY;
@@ -4836,7 +5075,7 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
 
     window.addEventListener("pop-transition-complete", handlePopComplete);
     return () => window.removeEventListener("pop-transition-complete", handlePopComplete);
-  }, [isMobile, showHeader, hideHeader]);
+  }, [isTouchEnv, showHeader, hideHeader]);
 
   useEffect(() => {
     isPreloaderActiveRef.current = document.getElementById("preloader") !== null;
@@ -4861,13 +5100,14 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
 
     prevScrollRef.current = window.scrollY;
 
-    if (isMobile) {
+    if (isTouchEnv) {
       applyHeaderY(0, true);
       return () => {};
     }
 
     let isFirstTick = true;
     let lastTs = performance.now();
+    let dirAccum = 0;
 
     const unsub = rafLoop.subscribe((scroll) => {
       const now = performance.now();
@@ -4887,16 +5127,31 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
         isPreloaderActiveRef.current
       ) {
         prevScrollRef.current = scroll;
+        dirAccum = 0;
         return;
       }
 
       const delta = scroll - prevScrollRef.current;
       prevScrollRef.current = scroll;
 
-      if (Math.abs(delta) > 150) {
-        // Skip large scroll jumps
-      } else if (Math.abs(delta) > 1) {
-        targetYRef.current = delta > 0 ? -HEADER_HEIGHT : 0;
+      if (scroll <= TOP_PIN_ZONE_PX) {
+        // Always keep header anchored gracefully in the top Hero band
+        targetYRef.current = 0;
+        dirAccum = 0;
+      } else if (Math.abs(delta) > TELEPORT_JUMP_GUARD_PX) {
+        // Ignore non-scroll instant teleports only (fast mouse-wheel flicks still trigger reliably)
+        dirAccum = 0;
+      } else if (Math.abs(delta) > 0.25) {
+        // Reset directional accumulator on sign flip so tiny wheel bounce never twitches the header
+        if ((delta > 0 && dirAccum < 0) || (delta < 0 && dirAccum > 0)) {
+          dirAccum = 0;
+        }
+        dirAccum += delta;
+        if (dirAccum >= HIDE_ACCUM_PX) {
+          targetYRef.current = -HEADER_HEIGHT;
+        } else if (dirAccum <= -SHOW_ACCUM_PX) {
+          targetYRef.current = 0;
+        }
       }
 
       const diff = targetYRef.current - displayYRef.current;
@@ -4908,16 +5163,16 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
         displayYRef.current = targetYRef.current;
         applyHeaderY(displayYRef.current, true);
       }
-    });
+    }, { idleSleep: true });
 
     return unsub;
-  }, [disabled, isMobile, applyHeaderY]);
+  }, [disabled, isTouchEnv, applyHeaderY]);
 
   return { showHeader };
 }
 ```
 
-## FILE: `src_hooks_useParallaxLenis.ts`
+## FILE: `src/hooks/useParallaxLenis.ts`
 
 ```ts
 /**
@@ -4998,7 +5253,7 @@ export function useParallaxLenis(
       applyTransform(scroll);
     };
 
-    const unsub = rafLoop.subscribe(onTick);
+    const unsub = rafLoop.subscribe(onTick, { idleSleep: true });
 
     return () => {
       unsub();
@@ -5012,7 +5267,7 @@ export function useParallaxLenis(
 }
 ```
 
-## FILE: `src_hooks_usePerformanceTier.ts`
+## FILE: `src/hooks/usePerformanceTier.ts`
 
 ```ts
 /**
@@ -5031,7 +5286,12 @@ import {
   startRuntimeGovernor,
   subscribeDeviceProfile,
 } from "@/utils/devicePerformance/devicePerformance";
-import { effectsDebugStore, getTierOverride } from "@/utils/effectsDebug/effectsDebugStore";
+import {
+  effectsDebugStore,
+  getInputOverride,
+  getTierOverride,
+  type InputClassOverride,
+} from "@/utils/effectsDebug/effectsDebugStore";
 import { useEffect, useState } from "react";
 
 let bootInitStarted = false;
@@ -5052,7 +5312,9 @@ function ensureRuntimeBoot(): DeviceProfile {
   if (typeof window !== "undefined" && !bootInitStarted) {
     bootInitStarted = true;
     const activeTier = import.meta.env.DEV ? effectsDebugStore.activeTier : initial.tier;
-    syncHtmlPerfAttributes(activeTier, initial.inputClass);
+    const devInput = import.meta.env.DEV ? getInputOverride() : "auto";
+    const activeInput: InputClass = devInput === "auto" ? initial.inputClass : devInput;
+    syncHtmlPerfAttributes(activeTier, activeInput);
 
     void refineProfileWithWebGPU();
 
@@ -5084,6 +5346,9 @@ export const useDeviceProfile = (): DeviceProfile => {
       ? effectsDebugStore.activeTier
       : profile.tier,
   );
+  const [devInputOverride, setDevInputOverride] = useState<InputClassOverride>(() =>
+    import.meta.env.DEV && typeof window !== "undefined" ? getInputOverride() : "auto",
+  );
 
   useEffect(() => {
     const unsubProfile = subscribeDeviceProfile((next) => {
@@ -5094,31 +5359,37 @@ export const useDeviceProfile = (): DeviceProfile => {
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const unsub = effectsDebugStore.subscribe(() => {
+    const unsub = effectsDebugStore.subscribe((nextFlags) => {
       setDevTier(effectsDebugStore.activeTier);
+      const nextInput = nextFlags.inputOverride;
+      setDevInputOverride(nextInput === "desktop" || nextInput === "touch" ? nextInput : "auto");
     });
     return unsub;
   }, []);
 
   const effectiveTier = import.meta.env.DEV ? devTier : profile.tier;
-  const effectiveBucket: DeviceBucket = `${profile.inputClass}-${effectiveTier}`;
+  const effectiveInputClass: InputClass =
+    import.meta.env.DEV && devInputOverride !== "auto" ? devInputOverride : profile.inputClass;
+  const effectiveBucket: DeviceBucket = `${effectiveInputClass}-${effectiveTier}`;
 
   useEffect(() => {
-    syncHtmlPerfAttributes(effectiveTier, profile.inputClass);
-  }, [effectiveTier, profile.inputClass]);
+    syncHtmlPerfAttributes(effectiveTier, effectiveInputClass);
+  }, [effectiveTier, effectiveInputClass]);
 
-  if (effectiveTier === profile.tier) {
+  if (effectiveTier === profile.tier && effectiveInputClass === profile.inputClass) {
     return profile;
   }
 
   return {
     ...profile,
     tier: effectiveTier,
+    inputClass: effectiveInputClass,
+    canHover: effectiveInputClass === "desktop",
     bucket: effectiveBucket,
     maxCanvasDpr:
       effectiveTier === "low"
         ? 0
-        : profile.inputClass === "touch"
+        : effectiveInputClass === "touch"
           ? effectiveTier === "high"
             ? Math.min(profile.pixelRatio, 1.5)
             : 1
@@ -5139,7 +5410,7 @@ export const useDeviceBucket = (): DeviceBucket => {
 export type { DeviceBucket, DeviceProfile, InputClass, PerformanceTier };
 ```
 
-## FILE: `src_hooks_useProductList.ts`
+## FILE: `src/hooks/useProductList.ts`
 
 ```ts
 import { useContext } from "react";
@@ -5154,24 +5425,110 @@ export const useProductList = () => {
 };
 ```
 
-## FILE: `src_lib_lenis.ts`
+## FILE: `src/hooks/useTheodoreMenu.ts`
 
 ```ts
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+export const useTheodoreMenu = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const isMenuActionRef = useRef(false);
+  const wasMenuOpenRef = useRef(false);
+
+  useEffect(() => {
+    isMenuActionRef.current = false;
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    wasMenuOpenRef.current = isMenuOpen;
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      setIsMenuOpen(event.state?.menuOpen === true);
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const toggleMenu = useCallback(() => {
+    const currentPath = location.pathname + location.search;
+    isMenuActionRef.current = true;
+
+    if (isMenuOpen) {
+      navigate(-1);
+    } else {
+      const currentState = window.history.state || {};
+      window.history.pushState(
+        { ...currentState, menuOpen: true },
+        "",
+        currentPath,
+      );
+      setIsMenuOpen(true);
+    }
+  }, [isMenuOpen, navigate, location.pathname, location.search]);
+
+  const closeMenu = useCallback(
+    (isNavigatingAway = false) => {
+      if (isMenuOpen) {
+        isMenuActionRef.current = true;
+        if (isNavigatingAway) {
+          setIsMenuOpen(false);
+        } else {
+          navigate(-1);
+        }
+      }
+    },
+    [isMenuOpen, navigate],
+  );
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMenuOpen, closeMenu]);
+
+  return {
+    isMenuOpen,
+    toggleMenu,
+    closeMenu,
+    isMenuActionRef,
+    wasMenuOpenRef,
+  };
+};
+```
+
+## FILE: `src/lib/lenis.ts`
+
+```ts
+import { isCoarseTouchDevice } from "@/utils/devicePerformance/devicePerformance";
 import Lenis from "lenis";
 import { LenisOptions, LenisScrollToOptions, Lenis as LenisType } from "./lenis.types";
 
-const isTouchOnly = () =>
-  typeof window !== "undefined" &&
-  (window.innerWidth <= 767 || window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+export const DEFAULT_LENIS_LERP = 0.045;
+export const DEFAULT_LENIS_WHEEL_MULTIPLIER = 1.05;
+
+const isTouchOnly = () => typeof window !== "undefined" && isCoarseTouchDevice();
 
 let lenisInstance: LenisType | null = null;
 
 if (!isTouchOnly() && typeof window !== "undefined") {
+  // Pure physical `lerp` inertia (Locomotive / Immersive Garden feel) WITHOUT conflicting `duration`/`easing`:
+  // in lenis@1.3.x setting `duration` silently disables `lerp` and stretches the final 10px into a 1.5s 1px-stepping tail.
   lenisInstance = new Lenis({
     syncTouch: false,
-    lerp: 0.07,
-    duration: 2.2,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    lerp: DEFAULT_LENIS_LERP,
+    wheelMultiplier: DEFAULT_LENIS_WHEEL_MULTIPLIER,
     smoothWheel: true,
   } as LenisOptions) as unknown as LenisType;
 
@@ -5181,6 +5538,38 @@ if (!isTouchOnly() && typeof window !== "undefined") {
 }
 
 export const lenis = lenisInstance;
+
+export interface LenisTuningOptions {
+  lerp?: number;
+  wheelMultiplier?: number;
+}
+
+/**
+ * Live-updates desktop Lenis scroll physics (inertia weight & wheel step) without page reload.
+ * Mutates both `lenis.options` and internal `virtualScroll.options` so wheel deltas update immediately.
+ */
+export const updateLenisTuning = ({ lerp, wheelMultiplier }: LenisTuningOptions): void => {
+  if (!lenisInstance) return;
+
+  if (typeof lerp === "number" && Number.isFinite(lerp)) {
+    const clampedLerp = Math.min(0.25, Math.max(0.03, Number(lerp.toFixed(3))));
+    if (lenisInstance.options) {
+      lenisInstance.options.lerp = clampedLerp;
+      lenisInstance.options.duration = undefined;
+      lenisInstance.options.easing = undefined;
+    }
+  }
+
+  if (typeof wheelMultiplier === "number" && Number.isFinite(wheelMultiplier)) {
+    const clampedWheel = Math.min(2.0, Math.max(0.5, Number(wheelMultiplier.toFixed(2))));
+    if (lenisInstance.options) {
+      lenisInstance.options.wheelMultiplier = clampedWheel;
+    }
+    if (lenisInstance.virtualScroll?.options) {
+      lenisInstance.virtualScroll.options.wheelMultiplier = clampedWheel;
+    }
+  }
+};
 
 const easeInOutQuint = (t: number): number =>
   t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
@@ -5276,7 +5665,7 @@ export const getScrollState = () => ({
 });
 ```
 
-## FILE: `src_lib_lenis.types.ts`
+## FILE: `src/lib/lenis.types.ts`
 
 ```ts
 export interface LenisOptions {
@@ -5306,6 +5695,7 @@ export interface LenisScrollToOptions {
 
 export type LenisScrollCallback = (scrollInfo: {
   scroll: number;
+  animatedScroll?: number;
   limit: number;
   velocity: number;
   direction: number;
@@ -5313,7 +5703,16 @@ export type LenisScrollCallback = (scrollInfo: {
 }) => void;
 
 export interface Lenis {
+  scroll: number;
+  animatedScroll: number;
   velocity: number;
+  options?: LenisOptions;
+  virtualScroll?: {
+    options?: {
+      wheelMultiplier?: number;
+      touchMultiplier?: number;
+    };
+  };
   stop: () => void;
   start: () => void;
   raf: (time: number) => void;
@@ -5328,37 +5727,152 @@ export interface Lenis {
 }
 ```
 
-## FILE: `src_lib_rafLoop.ts`
+## FILE: `src/lib/rafLoop.ts`
 
 ```ts
+import { lenis } from "@/lib/lenis";
+
 type Subscriber = (scrollY: number) => void;
 
+export interface RAFSubscribeOptions {
+  /**
+   * When true, this subscriber only needs frames while scroll / wheel / resize / modal activity
+   * is happening (plus a short 950ms settle tail). When every active subscriber has `idleSleep: true`,
+   * the RAF loop completely halts at rest (0.0% idle CPU across all 6 buckets).
+   */
+  idleSleep?: boolean;
+}
+
+const IDLE_SLEEP_TAIL_MS = 950;
+
 class RAFLoop {
-  private subscribers = new Set<Subscriber>();
+  private subscribers = new Map<Subscriber, boolean>();
   private rafId = 0;
   private running = false;
+  private listenersAttached = false;
+  private lastWakeTs = 0;
+  private lastObservedScrollY = -1;
 
-  private tick = () => {
-    if (this.subscribers.size === 0) {
-      this.running = false;
-      return;
+  private hasAlwaysActiveSubscriber(): boolean {
+    for (const idleSleep of this.subscribers.values()) {
+      if (!idleSleep) return true;
     }
+    return false;
+  }
+
+  private ensureRunning() {
+    if (this.running || this.subscribers.size === 0) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    this.running = true;
     this.rafId = requestAnimationFrame(this.tick);
-    const scrollY = window.scrollY;
-    this.subscribers.forEach((fn) => fn(scrollY));
+  }
+
+  private stopRaf() {
+    if (this.rafId !== 0) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    this.running = false;
+  }
+
+  public wake = () => {
+    if (this.subscribers.size === 0) return;
+    this.lastWakeTs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    this.ensureRunning();
   };
 
-  subscribe(fn: Subscriber): () => void {
-    this.subscribers.add(fn);
-    if (!this.running) {
-      this.running = true;
-      this.rafId = requestAnimationFrame(this.tick);
+  private handleVisibilityChange = () => {
+    if (typeof document === "undefined") return;
+    if (document.hidden) {
+      this.stopRaf();
+    } else if (this.subscribers.size > 0) {
+      this.wake();
     }
+  };
+
+  private handleKeyDown = (e: KeyboardEvent) => {
+    if (
+      e.key === "ArrowDown" ||
+      e.key === "ArrowUp" ||
+      e.key === "PageDown" ||
+      e.key === "PageUp" ||
+      e.key === "Home" ||
+      e.key === "End" ||
+      e.key === " "
+    ) {
+      this.wake();
+    }
+  };
+
+  private attachGlobalListeners() {
+    if (this.listenersAttached || typeof window === "undefined") return;
+    this.listenersAttached = true;
+
+    window.addEventListener("scroll", this.wake, { passive: true });
+    window.addEventListener("wheel", this.wake, { passive: true, capture: true });
+    window.addEventListener("touchmove", this.wake, { passive: true });
+    window.addEventListener("resize", this.wake, { passive: true });
+    window.addEventListener("keydown", this.handleKeyDown, { passive: true });
+    window.addEventListener("force-header-show", this.wake);
+    window.addEventListener("pop-transition-complete", this.wake);
+    window.addEventListener("modal-state-change", this.wake);
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    lenis?.on("scroll", this.wake);
+  }
+
+  private detachGlobalListeners() {
+    if (!this.listenersAttached || typeof window === "undefined") return;
+    this.listenersAttached = false;
+
+    window.removeEventListener("scroll", this.wake);
+    window.removeEventListener("wheel", this.wake, { capture: true });
+    window.removeEventListener("touchmove", this.wake);
+    window.removeEventListener("resize", this.wake);
+    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("force-header-show", this.wake);
+    window.removeEventListener("pop-transition-complete", this.wake);
+    window.removeEventListener("modal-state-change", this.wake);
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    lenis?.off("scroll", this.wake);
+  }
+
+  private tick = () => {
+    if (this.subscribers.size === 0 || (typeof document !== "undefined" && document.hidden)) {
+      this.running = false;
+      this.rafId = 0;
+      return;
+    }
+
+    const scrollY = window.scrollY;
+    const now = performance.now();
+    if (scrollY !== this.lastObservedScrollY) {
+      this.lastObservedScrollY = scrollY;
+      this.lastWakeTs = now;
+    }
+
+    this.subscribers.forEach((_idleSleep, fn) => fn(scrollY));
+
+    // Sleep cleanly once scroll + header/modal damping settle and no always-active subscriber is present
+    if (!this.hasAlwaysActiveSubscriber() && now - this.lastWakeTs >= IDLE_SLEEP_TAIL_MS) {
+      this.running = false;
+      this.rafId = 0;
+      return;
+    }
+
+    this.rafId = requestAnimationFrame(this.tick);
+  };
+
+  subscribe(fn: Subscriber, options?: RAFSubscribeOptions): () => void {
+    const idleSleep = options?.idleSleep ?? false;
+    this.subscribers.set(fn, idleSleep);
+    this.attachGlobalListeners();
+    this.wake();
+
     return () => {
       this.subscribers.delete(fn);
       if (this.subscribers.size === 0) {
-        cancelAnimationFrame(this.rafId);
-        this.running = false;
+        this.stopRaf();
+        this.detachGlobalListeners();
       }
     };
   }
@@ -5367,7 +5881,7 @@ class RAFLoop {
 export const rafLoop = new RAFLoop();
 ```
 
-## FILE: `src_utils_coldBootWarmup.ts`
+## FILE: `src/utils/coldBootWarmup.ts`
 
 ```ts
 /**
@@ -5379,12 +5893,11 @@ export const rafLoop = new RAFLoop();
  *     * Prefetches HomePage lazy chunks (`ImmersiveProductShowcase`, `SectionFluidEffect`, `Grid3DCanvas`).
  *     * Waits up to 1200ms for Hero ambient video first-frame (`readyState >= 2`, `"hero-video-ready"`)
  *       so the crystal sculpture is already in motion at t=0ms when the preloader curtain opens.
- *     * Decodes all 12 critical HomePage images off-main-thread (`img.decode()`) in cooperatively yielded
- *       slices (Hero poster, 3 chapter posters, Section 3 backdrop + flagship triad, Section 4 3 dioramas,
- *       Section 5 horizon backdrop).
+ *     * Decodes all 11 critical HomePage images off-main-thread (`img.decode()`) in cooperatively yielded
+ *       slices (Hero poster, 3 chapter posters, Section 3 backdrop + flagship triad, Section 4 3 dioramas).
  * - Touch & Low Tier (!saveData):
  *     * Strictly skips desktop WebGL chunks & Hero video wait.
- *     * Prefetches `ImmersiveProductShowcase` + decodes all 12 critical HomePage visuals off-main-thread.
+ *     * Prefetches `ImmersiveProductShowcase` + decodes all 11 critical HomePage visuals off-main-thread.
  * - Calibrates GSAP `ScrollTrigger.refresh()` once right before signaling `"home-warmup-ready"` so
  *   all scroll trigger rects are locked before the user's first swipe/scroll.
  * - Strictly AFTER `"preloader-outro-start"` (via `requestIdleCallback`, skipped on `saveData`):
@@ -5396,10 +5909,11 @@ import heroBgMobile from "@/assets/images/backgrounds/HomePage/bg-hero-Mobile.we
 import heroBgPC from "@/assets/images/backgrounds/HomePage/bg-hero-PC.webp";
 import showcaseOpticsMobileImg from "@/assets/images/backgrounds/HomePage/s3-earth-horizon-mobile.webp";
 import showcaseOpticsImg from "@/assets/images/backgrounds/HomePage/s3-earth-horizon-pc.webp";
-import ctaHorizonImg from "@/assets/images/cta_horizon_light_1795221773224.jpg";
 import s4GoldSilkBackdropImg from "@/assets/images/partnership-s4/s4-gold-silk-backdrop.webp";
 import s4PortalCenterImg from "@/assets/images/partnership-s4/s4-portal-center.webp";
 import s4Tile01Img from "@/assets/images/partnership-s4/s4-tile-01.webp";
+import s4Tile02Img from "@/assets/images/partnership-s4/s4-tile-02.webp";
+import s4Tile03Img from "@/assets/images/partnership-s4/s4-tile-03.webp";
 import cardioImg from "@/assets/images/products/cardio.webp";
 import energyGoStixImg from "@/assets/images/products/energy-go-stix.webp";
 import glucoachImg from "@/assets/images/products/glucoach.webp";
@@ -5442,6 +5956,7 @@ const CHUNK_LOADERS: Readonly<Record<WarmupChunkId, () => Promise<unknown>>> = {
   "immersive-showcase": () => import("@/components/ui/ImmersiveProductShowcase"),
   "section-fluid": () => import("@/components/effects/SectionFluidEffect"),
   "grid3d-canvas": () => import("@/components/sections/MorphingVideoSection/components/Grid3DCanvas"),
+  "zoom-portal-webgl": () => import("@/components/sections/PartnershipSection/ZoomPortalWebGLStage"),
 };
 
 const ASSET_URLS: Readonly<Record<WarmupAssetId, string>> = {
@@ -5457,7 +5972,8 @@ const ASSET_URLS: Readonly<Record<WarmupAssetId, string>> = {
   "partnership-factory": s4GoldSilkBackdropImg,
   "partnership-mentor": s4PortalCenterImg,
   "partnership-network": s4Tile01Img,
-  "cta-horizon": ctaHorizonImg,
+  "partnership-tile-02": s4Tile02Img,
+  "partnership-tile-03": s4Tile03Img,
 };
 
 const IDLE_ASSET_URLS: Readonly<Record<IdleWarmupAssetId, string>> = {
@@ -5481,7 +5997,27 @@ const SECONDARY_ROUTE_LOADERS: readonly (() => Promise<unknown>)[] = [
 let pendingIdleAssets: readonly IdleWarmupAssetId[] = [];
 
 /**
- * Decodes an image off the main thread via `HTMLImageElement.decode()` with a strict timeout.
+ * Module-level strong reference cache for decoded HomePage warmup images.
+ * Prevents Chrome/Blink GC from evicting decoded image bitmaps before the user scrolls down.
+ */
+const MAX_RETAINED_WARMUP_IMAGES = 24;
+const retainedWarmupImages = new Map<string, HTMLImageElement>();
+
+/**
+ * Returns an already-decoded `HTMLImageElement` from the cold-boot cache if present.
+ * Allows WebGL2 stages (e.g. Section 4 OGL photo pass) to upload textures in <1ms with zero extra fetch.
+ */
+export const getRetainedWarmupImage = (src: string): HTMLImageElement | undefined => {
+  const cached = retainedWarmupImages.get(src);
+  if (cached && cached.complete && cached.naturalWidth > 0) {
+    return cached;
+  }
+  return undefined;
+};
+
+/**
+ * Decodes an image off the main thread via `HTMLImageElement.decode()` with a strict timeout
+ * and retains its reference in `retainedWarmupImages` so Chrome's image decode cache stays warm.
  * Never throws so broken/slow images can never abort the warmup queue.
  */
 export const decodeImageWithTimeout = (src: string, timeoutMs = 1100): Promise<void> => {
@@ -5489,16 +6025,28 @@ export const decodeImageWithTimeout = (src: string, timeoutMs = 1100): Promise<v
     return Promise.resolve();
   }
 
+  const existing = retainedWarmupImages.get(src);
+  if (existing && existing.complete && existing.naturalWidth > 0) {
+    return Promise.resolve();
+  }
+
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => {
+    const finish = (retainImg?: HTMLImageElement) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timerId);
+      if (retainImg && retainImg.naturalWidth > 0) {
+        if (retainedWarmupImages.size >= MAX_RETAINED_WARMUP_IMAGES) {
+          const oldestKey = retainedWarmupImages.keys().next().value;
+          if (oldestKey !== undefined) retainedWarmupImages.delete(oldestKey);
+        }
+        retainedWarmupImages.set(src, retainImg);
+      }
       resolve();
     };
 
-    const timerId = window.setTimeout(finish, timeoutMs);
+    const timerId = window.setTimeout(() => finish(), timeoutMs);
 
     try {
       const img = new Image();
@@ -5506,12 +6054,15 @@ export const decodeImageWithTimeout = (src: string, timeoutMs = 1100): Promise<v
       img.src = src;
 
       if (typeof img.decode === "function") {
-        img.decode().then(finish, finish);
+        img.decode().then(
+          () => finish(img),
+          () => finish(),
+        );
       } else if (img.complete) {
-        finish();
+        finish(img);
       } else {
-        img.onload = finish;
-        img.onerror = finish;
+        img.onload = () => finish(img);
+        img.onerror = () => finish();
       }
     } catch {
       finish();
@@ -5696,7 +6247,249 @@ export const scheduleSecondaryRoutePrefetch = (): void => {
 };
 ```
 
-## FILE: `src_utils_devicePerformance_devicePerformance.ts`
+## FILE: `src/utils/coldBootWarmupCore.ts`
+
+```ts
+/**
+ * @module src/utils/coldBootWarmupCore.ts
+ * @description Pure, environment-agnostic planner & cooperative yielding engine for
+ * cold-boot warm-up under the fullscreen preloader across all 3 hardware tiers + Touch.
+ *
+ * Kept 100% free of Vite asset imports so it can be unit-tested directly under Node/tsx.
+ */
+
+import type { PerformanceTier } from "@/utils/devicePerformance/devicePerformance";
+
+export type WarmupChunkId =
+  | "immersive-showcase"
+  | "section-fluid"
+  | "grid3d-canvas"
+  | "zoom-portal-webgl";
+
+export type WarmupAssetId =
+  | "hero-pc"
+  | "hero-mobile"
+  | "chapter-science"
+  | "chapter-quality"
+  | "chapter-vitality"
+  | "showcase-bg"
+  | "tf-trifactor"
+  | "tf-plus"
+  | "renuvo"
+  | "partnership-factory"
+  | "partnership-mentor"
+  | "partnership-network"
+  | "partnership-tile-02"
+  | "partnership-tile-03";
+
+export type IdleWarmupAssetId =
+  | "tf-classic"
+  | "energy-go-stix"
+  | "cardio"
+  | "glucoach"
+  | "protf-chocolate"
+  | "transform-men";
+
+export interface ColdBootPlanInput {
+  readonly pathname: string;
+  readonly tier: PerformanceTier;
+  readonly isTouchDevice: boolean;
+  readonly saveData: boolean;
+}
+
+export interface ColdBootPlan {
+  readonly shouldRunHomeWarmup: boolean;
+  readonly shouldWaitForHeroVideo: boolean;
+  readonly chunks: readonly WarmupChunkId[];
+  readonly assets: readonly WarmupAssetId[];
+  readonly idleAssets: readonly IdleWarmupAssetId[];
+  readonly allowSecondaryRoutePrefetch: boolean;
+}
+
+interface SchedulerWithYield {
+  yield?: () => Promise<void>;
+}
+
+const CRITICAL_SHARED_ASSETS: readonly WarmupAssetId[] = [
+  "chapter-science",
+  "chapter-quality",
+  "chapter-vitality",
+  "showcase-bg",
+  "tf-trifactor",
+  "tf-plus",
+  "renuvo",
+  "partnership-factory",
+  "partnership-mentor",
+  "partnership-network",
+  "partnership-tile-02",
+  "partnership-tile-03",
+];
+
+const POST_BOOT_IDLE_BOTTLES: readonly IdleWarmupAssetId[] = [
+  "tf-classic",
+  "energy-go-stix",
+  "cardio",
+  "glucoach",
+  "protf-chocolate",
+  "transform-men",
+];
+
+/**
+ * Yields control back to the browser event loop & compositor between warmup tasks.
+ * Uses 2026 baseline `scheduler.yield()` when supported, falling back to a zero-clamp
+ * `MessageChannel` macrotask (or `setTimeout(0)` in non-browser/test environments).
+ */
+export const yieldToMain = (): Promise<void> => {
+  const globalWithScheduler = globalThis as typeof globalThis & {
+    scheduler?: SchedulerWithYield;
+  };
+
+  if (typeof globalWithScheduler.scheduler?.yield === "function") {
+    return globalWithScheduler.scheduler.yield().catch(() => undefined);
+  }
+
+  if (typeof MessageChannel !== "undefined") {
+    return new Promise((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => resolve();
+      channel.port2.postMessage(null);
+    });
+  }
+
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+};
+
+/**
+ * Deterministically computes which JS chunks, critical images, Hero video first-frame wait,
+ * and post-boot idle bottles should be warmed up for a given initial route, hardware tier,
+ * pointer type, and Save-Data preference.
+ *
+ * Core invariants:
+ * - Touch devices (phones & tablets) and Low-tier PCs NEVER prefetch desktop WebGL chunks or wait on Hero video.
+ * - Desktop Mid/High (non-saveData) waits for Hero video first-frame readiness (ready for future 4-5MB 20s video)
+ *   AND decodes all 11 critical HomePage visuals (Hero poster, 3 chapter posters, Section 3 showcase + bottles,
+ *   Section 4 3 dioramas) off-main-thread under the preloader.
+ * - Section 2's 3 future 3-4MB trailers are NOT downloaded upfront under the preloader — they pre-buffer
+ *   individually ~1.2 viewports ahead via VideoBlock / MobileChapterStage IntersectionObserver.
+ * - `saveData: true` disables background image/video pre-decoding and secondary route prefetches.
+ * - Non-home initial routes (`/products`, `/about`, `/test`, etc.) skip HomePage-only warmup cleanly.
+ */
+export const selectColdBootPlan = ({
+  pathname,
+  tier,
+  isTouchDevice,
+  saveData,
+}: ColdBootPlanInput): ColdBootPlan => {
+  const normalizedPath = pathname === "" ? "/" : pathname.replace(/\/+$/, "") || "/";
+  const isHomeRoute = normalizedPath === "/";
+  const allowSecondaryRoutePrefetch = !saveData;
+
+  if (!isHomeRoute) {
+    return {
+      shouldRunHomeWarmup: false,
+      shouldWaitForHeroVideo: false,
+      chunks: [],
+      assets: [],
+      idleAssets: [],
+      allowSecondaryRoutePrefetch,
+    };
+  }
+
+  const isMidOrHighDesktop = !isTouchDevice && tier !== "low";
+
+  const chunks: WarmupChunkId[] = isMidOrHighDesktop
+    ? ["immersive-showcase", "section-fluid", "grid3d-canvas", "zoom-portal-webgl"]
+    : ["immersive-showcase"];
+
+  if (saveData) {
+    return {
+      shouldRunHomeWarmup: true,
+      shouldWaitForHeroVideo: false,
+      chunks,
+      assets: [],
+      idleAssets: [],
+      allowSecondaryRoutePrefetch: false,
+    };
+  }
+
+  const heroPoster: WarmupAssetId = isTouchDevice ? "hero-mobile" : "hero-pc";
+  const assets: WarmupAssetId[] = [heroPoster, ...CRITICAL_SHARED_ASSETS];
+
+  return {
+    shouldRunHomeWarmup: true,
+    shouldWaitForHeroVideo: isMidOrHighDesktop,
+    chunks,
+    assets,
+    idleAssets: POST_BOOT_IDLE_BOTTLES,
+    allowSecondaryRoutePrefetch: true,
+  };
+};
+
+export interface WarmupQueueResult {
+  readonly completed: number;
+  readonly failed: number;
+  readonly timedOut: boolean;
+}
+
+/**
+ * Executes async warmup tasks sequentially with cooperative yielding between every step
+ * and an absolute timeout ceiling so a stalled network request can never block preloader exit.
+ */
+export const runYieldedWarmupQueue = async (
+  tasks: readonly (() => Promise<unknown>)[],
+  timeoutMs: number,
+  yieldFn: () => Promise<void> = yieldToMain,
+): Promise<WarmupQueueResult> => {
+  if (tasks.length === 0) {
+    return { completed: 0, failed: 0, timedOut: false };
+  }
+
+  let completed = 0;
+  let failed = 0;
+  let timedOut = false;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  const deadlinePromise = new Promise<void>((resolve) => {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      resolve();
+    }, Math.max(1, timeoutMs));
+  });
+
+  const runnerPromise = (async () => {
+    for (let i = 0; i < tasks.length; i++) {
+      if (timedOut) break;
+      const task = tasks[i];
+      if (!task) continue;
+      try {
+        await task();
+        if (!timedOut) {
+          completed += 1;
+        }
+      } catch {
+        if (!timedOut) {
+          failed += 1;
+        }
+      }
+      if (!timedOut && i < tasks.length - 1) {
+        await yieldFn();
+      }
+    }
+  })();
+
+  await Promise.race([runnerPromise, deadlinePromise]);
+
+  if (timeoutId !== null) {
+    clearTimeout(timeoutId);
+  }
+
+  return { completed, failed, timedOut };
+};
+```
+
+## FILE: `src/utils/devicePerformance/devicePerformance.ts`
 
 ```ts
 /**
@@ -6322,6 +7115,11 @@ export function startRuntimeGovernor(
     return () => undefined;
   }
 
+  // Already at lowest hardware tier -> zero need to spin a runtime downgrade governor RAF loop
+  if (cachedProfile && cachedProfile.tier === "low") {
+    return () => undefined;
+  }
+
   let slowFrames = 0;
   let last = performance.now();
   let rafId = 0;
@@ -6337,6 +7135,13 @@ export function startRuntimeGovernor(
   const tick = (now: number) => {
     if (!active || document.hidden) {
       rafId = 0;
+      return;
+    }
+
+    if (cachedProfile && cachedProfile.tier === "low") {
+      active = false;
+      rafId = 0;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       return;
     }
 
@@ -6436,7 +7241,7 @@ export const calculatePerformanceScore = (
 };
 ```
 
-## FILE: `src_utils_documentGeometry.ts`
+## FILE: `src/utils/documentGeometry.ts`
 
 ```ts
 /**
@@ -6503,7 +7308,7 @@ export function getStickyProofDocTop(el: HTMLElement): number {
 }
 ```
 
-## FILE: `src_utils_navigationUtils.ts`
+## FILE: `src/utils/navigationUtils.ts`
 
 ```ts
 import { scrollTo as lenisScrollTo } from "@/lib/lenis";
@@ -6538,7 +7343,7 @@ export const handleLinkClick = (
 };
 ```
 
-## FILE: `src_utils_routeChunkPreloader.ts`
+## FILE: `src/utils/routeChunkPreloader.ts`
 
 ```ts
 /**
@@ -6629,111 +7434,7 @@ export const preloadRouteChunk = (
 };
 ```
 
-## FILE: `src_utils_scrollLockCore.ts`
-
-```ts
-/**
- * @module src/utils/scrollLockCore.ts
- * @description Pure, zero-DOM ref-counted scroll & modal audio lock controller.
- * Decoupled from Lenis/DOM for deterministic node:test verification.
- */
-
-import type { ModalAudioMode } from "./audioDucking";
-
-export interface ScrollLockOptions {
-  /** Audio ducking policy for ambient sound while this modal is open. Defaults to "soft". */
-  audioMode?: ModalAudioMode;
-}
-
-export interface ModalStateChangeDetail {
-  isOpen: boolean;
-  audioMode: ModalAudioMode;
-}
-
-export interface ScrollLockHooks {
-  onLock: (audioMode: ModalAudioMode) => void;
-  onUnlock: () => void;
-  onAudioModeChange?: (audioMode: ModalAudioMode, isOpen: boolean) => void;
-}
-
-export interface ScrollLockController {
-  acquire: (options?: ScrollLockOptions) => () => void;
-  getCount: () => number;
-  getAudioMode: () => ModalAudioMode;
-  reset: () => void;
-}
-
-function resolveModalAudioMode(muteCount: number, softCount: number): ModalAudioMode {
-  if (muteCount > 0) return "mute";
-  if (softCount > 0) return "soft";
-  return "none";
-}
-
-export function createScrollLockController(hooks: ScrollLockHooks): ScrollLockController {
-  let activeCount = 0;
-  let muteCount = 0;
-  let softCount = 0;
-  let lastAudioMode: ModalAudioMode = "none";
-
-  return {
-    acquire(options?: ScrollLockOptions) {
-      let released = false;
-      const requestedMode: ModalAudioMode = options?.audioMode ?? "soft";
-
-      activeCount += 1;
-      if (requestedMode === "mute") muteCount += 1;
-      else if (requestedMode === "soft") softCount += 1;
-
-      const nextAudioMode = resolveModalAudioMode(muteCount, softCount);
-
-      if (activeCount === 1) {
-        lastAudioMode = nextAudioMode;
-        hooks.onLock(nextAudioMode);
-      } else if (nextAudioMode !== lastAudioMode) {
-        lastAudioMode = nextAudioMode;
-        hooks.onAudioModeChange?.(nextAudioMode, true);
-      }
-
-      return () => {
-        if (released) return;
-        released = true;
-        if (activeCount <= 0) return;
-
-        activeCount -= 1;
-        if (requestedMode === "mute" && muteCount > 0) muteCount -= 1;
-        else if (requestedMode === "soft" && softCount > 0) softCount -= 1;
-
-        const remainingAudioMode = resolveModalAudioMode(muteCount, softCount);
-
-        if (activeCount === 0) {
-          lastAudioMode = "none";
-          hooks.onUnlock();
-        } else if (remainingAudioMode !== lastAudioMode) {
-          lastAudioMode = remainingAudioMode;
-          hooks.onAudioModeChange?.(remainingAudioMode, true);
-        }
-      };
-    },
-    getCount() {
-      return activeCount;
-    },
-    getAudioMode() {
-      return resolveModalAudioMode(muteCount, softCount);
-    },
-    reset() {
-      if (activeCount > 0 || muteCount > 0 || softCount > 0) {
-        activeCount = 0;
-        muteCount = 0;
-        softCount = 0;
-        lastAudioMode = "none";
-        hooks.onUnlock();
-      }
-    },
-  };
-}
-```
-
-## FILE: `src_utils_scrollLock.ts`
+## FILE: `src/utils/scrollLock.ts`
 
 ```ts
 /**
@@ -6873,11 +7574,115 @@ export function getActiveModalAudioMode(): ModalAudioMode {
 }
 ```
 
+## FILE: `src/utils/scrollLockCore.ts`
+
+```ts
+/**
+ * @module src/utils/scrollLockCore.ts
+ * @description Pure, zero-DOM ref-counted scroll & modal audio lock controller.
+ * Decoupled from Lenis/DOM for deterministic node:test verification.
+ */
+
+import type { ModalAudioMode } from "./audioDucking";
+
+export interface ScrollLockOptions {
+  /** Audio ducking policy for ambient sound while this modal is open. Defaults to "soft". */
+  audioMode?: ModalAudioMode;
+}
+
+export interface ModalStateChangeDetail {
+  isOpen: boolean;
+  audioMode: ModalAudioMode;
+}
+
+export interface ScrollLockHooks {
+  onLock: (audioMode: ModalAudioMode) => void;
+  onUnlock: () => void;
+  onAudioModeChange?: (audioMode: ModalAudioMode, isOpen: boolean) => void;
+}
+
+export interface ScrollLockController {
+  acquire: (options?: ScrollLockOptions) => () => void;
+  getCount: () => number;
+  getAudioMode: () => ModalAudioMode;
+  reset: () => void;
+}
+
+function resolveModalAudioMode(muteCount: number, softCount: number): ModalAudioMode {
+  if (muteCount > 0) return "mute";
+  if (softCount > 0) return "soft";
+  return "none";
+}
+
+export function createScrollLockController(hooks: ScrollLockHooks): ScrollLockController {
+  let activeCount = 0;
+  let muteCount = 0;
+  let softCount = 0;
+  let lastAudioMode: ModalAudioMode = "none";
+
+  return {
+    acquire(options?: ScrollLockOptions) {
+      let released = false;
+      const requestedMode: ModalAudioMode = options?.audioMode ?? "soft";
+
+      activeCount += 1;
+      if (requestedMode === "mute") muteCount += 1;
+      else if (requestedMode === "soft") softCount += 1;
+
+      const nextAudioMode = resolveModalAudioMode(muteCount, softCount);
+
+      if (activeCount === 1) {
+        lastAudioMode = nextAudioMode;
+        hooks.onLock(nextAudioMode);
+      } else if (nextAudioMode !== lastAudioMode) {
+        lastAudioMode = nextAudioMode;
+        hooks.onAudioModeChange?.(nextAudioMode, true);
+      }
+
+      return () => {
+        if (released) return;
+        released = true;
+        if (activeCount <= 0) return;
+
+        activeCount -= 1;
+        if (requestedMode === "mute" && muteCount > 0) muteCount -= 1;
+        else if (requestedMode === "soft" && softCount > 0) softCount -= 1;
+
+        const remainingAudioMode = resolveModalAudioMode(muteCount, softCount);
+
+        if (activeCount === 0) {
+          lastAudioMode = "none";
+          hooks.onUnlock();
+        } else if (remainingAudioMode !== lastAudioMode) {
+          lastAudioMode = remainingAudioMode;
+          hooks.onAudioModeChange?.(remainingAudioMode, true);
+        }
+      };
+    },
+    getCount() {
+      return activeCount;
+    },
+    getAudioMode() {
+      return resolveModalAudioMode(muteCount, softCount);
+    },
+    reset() {
+      if (activeCount > 0 || muteCount > 0 || softCount > 0) {
+        activeCount = 0;
+        muteCount = 0;
+        softCount = 0;
+        lastAudioMode = "none";
+        hooks.onUnlock();
+      }
+    },
+  };
+}
+```
+
 ================================================================================
 # SECTION: 04-ui-primitives-and-icons
 ================================================================================
 
-## FILE: `src_components_effects_BiotechBackground.tsx`
+## FILE: `src/components/effects/BiotechBackground.tsx`
 
 ```tsx
 /**
@@ -6889,7 +7694,7 @@ export function getActiveModalAudioMode(): ModalAudioMode {
  */
 
 import { useEffectsDebug } from "@/hooks/useEffectsDebug";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import React, { useMemo } from "react";
 
 export const OBSIDIAN_GRAIN_TILE_URL = "/images/backgrounds/obsidian-grain-256.png";
@@ -6908,14 +7713,13 @@ const BiotechBackground: React.FC<BiotechBackgroundProps> = ({
   showGrid = true,
   includeGrain = true,
 }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const efxFlags = useEffectsDebug();
 
   const showBackground = import.meta.env.DEV ? efxFlags.morphingBackground : true;
   const showGlow = import.meta.env.DEV ? efxFlags.bgGlowLights : true;
 
-  const isTouchDevice =
-    typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
+  const isTouchDevice = inputClass === "touch";
   const isHigh = tier === "high";
   const isLow = tier === "low";
   const isMatteGrain = variant === "matte-grain";
@@ -7050,7 +7854,54 @@ const BiotechBackground: React.FC<BiotechBackgroundProps> = ({
 export default React.memo(BiotechBackground);
 ```
 
-## FILE: `src_components_ui_AtmosphericBackdrop.tsx`
+## FILE: `src/components/effects/TextShineEffect.tsx`
+
+```tsx
+/**
+ * @module components/effects/TextShineEffect
+ * @description 1:1 Clinical Obsidian Metallic Cyan Diagonal Shine (110deg).
+ * Runs purely via isolated CSS `@keyframes header-metallic-shine` (`contain: layout style paint`)
+ * with ZERO JavaScript rAF loops and automatic CSS `animation-play-state: paused` whenever
+ * the Header slides off-screen (`data-header-hidden="true"`), eliminating main-thread
+ * style dirtying during Lenis scroll across desktop-medium & desktop-high.
+ */
+
+import { useDeviceProfile, useFeatureFlag } from "@/hooks";
+import React from "react";
+
+interface ShineTextProps {
+  text: string;
+  className?: string;
+  speed?: number;
+  delay?: number;
+}
+
+const TextShineEffect: React.FC<ShineTextProps> = ({ text, className = "", speed = 3, delay = 2.5 }) => {
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
+  const isShineEnabled = useFeatureFlag("textShineAnimation", tier !== "low");
+
+  // Touch devices & low tier: crisp static label with zero animation cost
+  if (isTouchEnv || !isShineEnabled) {
+    return <span className={className}>{text}</span>;
+  }
+
+  const cycleDurationSec = Math.max(0.5, speed + delay);
+
+  return (
+    <span
+      className={`text-metallic-shine ${className}`}
+      style={{ "--shine-cycle-duration": `${cycleDurationSec}s` } as React.CSSProperties}
+    >
+      {text}
+    </span>
+  );
+};
+
+export default React.memo(TextShineEffect);
+```
+
+## FILE: `src/components/ui/AtmosphericBackdrop.tsx`
 
 ```tsx
 /**
@@ -7109,7 +7960,7 @@ export const AtmosphericBackdrop: React.FC<AtmosphericBackdropProps> = ({ varian
 export default React.memo(AtmosphericBackdrop);
 ```
 
-## FILE: `src_components_ui_Button.tsx`
+## FILE: `src/components/ui/Button.tsx`
 
 ```tsx
 /**
@@ -7122,7 +7973,7 @@ export default React.memo(AtmosphericBackdrop);
 
 import { isSameRouteTarget } from "@/components/transitions/waveTransitionConfig";
 import { useTransition } from "@/context";
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { scrollToTop } from "@/utils/navigationUtils";
 import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -7164,7 +8015,7 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   const { transitionTo } = useTransition();
   const location = useLocation();
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
 
   const [animationCompleted, setAnimationCompleted] = useState(false);
 
@@ -7204,7 +8055,7 @@ const Button: React.FC<ButtonProps> = ({
   const animationClass = animateEntrance && !animationCompleted ? "animate-hero-fade-in-up" : "";
   const initialOpacityClass = animateEntrance && !animationCompleted ? "opacity-0" : "";
 
-  const allClasses = `btn-base tier-${tier} ${variantClasses[variant]} ${sizeClasses[size]} ${disabledClasses} ${animationClass} ${initialOpacityClass} ${className}`;
+  const allClasses = `btn-base tier-${tier} btn-input-${inputClass} ${variantClasses[variant]} ${sizeClasses[size]} ${disabledClasses} ${animationClass} ${initialOpacityClass} ${className}`;
 
   const content = (
     <>
@@ -7268,7 +8119,146 @@ const Button: React.FC<ButtonProps> = ({
 export default Button;
 ```
 
-## FILE: `src_components_ui_FAQItem_FAQItem.tsx`
+## FILE: `src/components/ui/ErrorBoundary.tsx`
+
+```tsx
+import React from "react";
+import { isRouteErrorResponse, useRouteError } from "react-router-dom";
+
+interface FallbackViewProps {
+  isChunkError?: boolean;
+  onRetry?: () => void;
+}
+
+const isDynamicImportError = (error: unknown): boolean => {
+  if (!error) return false;
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : typeof error === "object" && "message" in error && typeof (error as { message?: unknown }).message === "string"
+          ? (error as { message: string }).message
+          : "";
+  return /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i.test(
+    message,
+  );
+};
+
+const ErrorRecoveryView: React.FC<FallbackViewProps> = ({ isChunkError = false, onRetry }) => {
+  const handleReload = () => {
+    if (onRetry) {
+      onRetry();
+    }
+    window.location.reload();
+  };
+
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-center justify-center min-h-[100svh] bg-[#03050a] px-6 py-16 text-slate-200"
+    >
+      <div className="max-w-lg w-full border-y border-white/[0.1] py-12 text-center space-y-6">
+        <span className="typography-label text-cyan-400 block">
+          {isChunkError ? "Обновление версии" : "Временный сбой экрана"}
+        </span>
+        <h1 className="typography-h2 text-white leading-tight text-balance">
+          {isChunkError ? "Сайт обновился в фоне" : "Не удалось отобразить раздел"}
+        </h1>
+        <p className="typography-lead text-slate-400 text-pretty">
+          {isChunkError
+            ? "Пока вкладка была открыта, вышла свежая сборка. Обновите страницу — всё откроется корректно."
+            : "Произошёл локальный сбой при отрисовке страницы. Перезагрузите экран или вернитесь на главную."}
+        </p>
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={handleReload}
+            className="inline-flex items-center justify-center rounded-full bg-white text-[#03050a] px-7 py-3 text-sm font-semibold tracking-wide transition-transform duration-200 active:scale-[0.97] hover:bg-slate-100 cursor-pointer"
+          >
+            Обновить страницу
+          </button>
+          <a
+            href="/"
+            className="inline-flex items-center justify-center rounded-full border border-white/[0.16] bg-white/[0.03] text-slate-100 px-7 py-3 text-sm font-medium tracking-wide transition-colors duration-200 hover:border-white/30 hover:bg-white/[0.06]"
+          >
+            На главную
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const RouteErrorFallback: React.FC = () => {
+  const error = useRouteError();
+  const chunkError = isDynamicImportError(error);
+
+  if (isRouteErrorResponse(error) && error.status === 404) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[100svh] bg-[#03050a] px-6 text-slate-200">
+        <div className="max-w-lg w-full border-y border-white/[0.1] py-12 text-center space-y-6">
+          <span className="typography-label text-cyan-400 block">Ошибка навигации</span>
+          <h1 className="typography-display text-white leading-none tabular-nums">404</h1>
+          <p className="typography-lead text-slate-400">
+            Страница не найдена. Возможно, ссылка устарела или в адресе допущена опечатка.
+          </p>
+          <div className="pt-2">
+            <a
+              href="/"
+              className="inline-flex items-center justify-center rounded-full bg-white text-[#03050a] px-7 py-3 text-sm font-semibold tracking-wide transition-transform duration-200 active:scale-[0.97] hover:bg-slate-100"
+            >
+              Вернуться на главную
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <ErrorRecoveryView isChunkError={chunkError} />;
+};
+
+interface AppErrorBoundaryState {
+  hasError: boolean;
+  isChunkError: boolean;
+}
+
+export class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  AppErrorBoundaryState
+> {
+  state: AppErrorBoundaryState = {
+    hasError: false,
+    isChunkError: false,
+  };
+
+  static getDerivedStateFromError(error: unknown): AppErrorBoundaryState {
+    return {
+      hasError: true,
+      isChunkError: isDynamicImportError(error),
+    };
+  }
+
+  componentDidCatch(_error: unknown) {
+    // Error UI is handled declaratively by ErrorRecoveryView; dev errors still surface in devtools.
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <ErrorRecoveryView
+          isChunkError={this.state.isChunkError}
+          onRetry={() => this.setState({ hasError: false, isChunkError: false })}
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
+```
+
+## FILE: `src/components/ui/FAQItem/FAQItem.tsx`
 
 ```tsx
 /**
@@ -7395,7 +8385,7 @@ const FAQItem: React.FC<FAQItemProps> = ({
 export default FAQItem;
 ```
 
-## FILE: `src_components_ui_index.ts`
+## FILE: `src/components/ui/index.ts`
 
 ```ts
 export { AtmosphericBackdrop } from "./AtmosphericBackdrop";
@@ -7417,7 +8407,7 @@ export { default as SoundWaveToggle } from "./SoundWaveToggle";
 export { TubelightNavbar } from "./tubelight-navbar";
 ```
 
-## FILE: `src_components_ui_KineticHeading.tsx`
+## FILE: `src/components/ui/KineticHeading.tsx`
 
 ```tsx
 /**
@@ -7442,7 +8432,7 @@ export { TubelightNavbar } from "./tubelight-navbar";
  */
 
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import React, { useMemo, useRef, useState } from "react";
 
@@ -7505,15 +8495,9 @@ function tokenizeChildren(node: React.ReactNode, ctx: TokenizeContext, keyPrefix
       const isLastWord = idx === ctx.totalWords - 1;
       const wordDelay = ctx.baseDelay + idx * ctx.staggerSec;
 
-      const initialState = ctx.useOpticalBlur
-        ? { y: ctx.initialY, opacity: 0, filter: "blur(8px)" }
-        : { y: ctx.initialY, opacity: 0 };
+      const initialState = { y: ctx.initialY, opacity: 0 };
 
-      const animateState = ctx.isInView
-        ? ctx.useOpticalBlur
-          ? { y: "0%", opacity: 1, filter: "blur(0px)" }
-          : { y: "0%", opacity: 1 }
-        : initialState;
+      const animateState = ctx.isInView ? { y: "0%", opacity: 1 } : initialState;
 
       return (
         <span
@@ -7529,8 +8513,7 @@ function tokenizeChildren(node: React.ReactNode, ctx: TokenizeContext, keyPrefix
           <motion.span
             style={{
               display: "inline-block",
-              willChange: ctx.hasSettled ? "auto" : ctx.useOpticalBlur ? "transform, opacity, filter" : "transform, opacity",
-              filter: !ctx.useOpticalBlur || ctx.hasSettled ? "none" : undefined,
+              willChange: ctx.hasSettled ? "auto" : "transform, opacity",
             }}
             initial={initialState}
             animate={animateState}
@@ -7582,7 +8565,7 @@ const KineticHeading: React.FC<KineticHeadingProps> = ({
   delay = 0,
   children,
 }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
   const headingRef = useRef<HTMLElement>(null);
@@ -7598,8 +8581,8 @@ const KineticHeading: React.FC<KineticHeadingProps> = ({
 
   const totalWords = useMemo(() => countWordsInNode(children), [children]);
 
-  const isDesktopHigh = !isMobile && tier === "high";
-  const useStaggeredWords = !isMobile && tier !== "low" && totalWords > 0 && totalWords <= 24;
+  const isTouchLike = isMobile || inputClass === "touch";
+  const useStaggeredWords = !isTouchLike && tier !== "low" && totalWords > 0 && totalWords <= 24;
   const staggerSec = variant === "statement" ? 0.055 : 0.045;
   const durationSec = variant === "statement" ? 0.88 : 0.78;
 
@@ -7649,7 +8632,7 @@ const KineticHeading: React.FC<KineticHeadingProps> = ({
     );
   }
 
-  const useOpticalBlur = variant === "statement" && isDesktopHigh;
+  const useOpticalBlur = false;
   const ctx: TokenizeContext = {
     wordIndex: 0,
     isInView,
@@ -7679,7 +8662,7 @@ const KineticHeading: React.FC<KineticHeadingProps> = ({
 export default React.memo(KineticHeading);
 ```
 
-## FILE: `src_components_ui_LpInfoPopover.tsx`
+## FILE: `src/components/ui/LpInfoPopover.tsx`
 
 ```tsx
 /**
@@ -7791,18 +8774,26 @@ export const LpInfoPopover: React.FC<LpInfoPopoverProps> = ({
       }
     };
 
+    let rafShiftId: number | null = null;
     const handleViewportShift = () => {
-      updatePosition();
+      if (rafShiftId !== null) return;
+      rafShiftId = window.requestAnimationFrame(() => {
+        rafShiftId = null;
+        updatePosition();
+      });
     };
 
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown, { passive: true });
     document.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("resize", handleViewportShift, { passive: true });
-    // Capture scroll on any ancestor (including SmoothModalScroll) to keep popover anchored
-    window.addEventListener("scroll", handleViewportShift, true);
+    // Capture scroll on any ancestor (including SmoothModalScroll) passively + rAF-coalesced
+    window.addEventListener("scroll", handleViewportShift, { capture: true, passive: true });
 
     return () => {
+      if (rafShiftId !== null) {
+        window.cancelAnimationFrame(rafShiftId);
+      }
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("touchstart", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown, true);
@@ -7905,7 +8896,7 @@ export const LpInfoPopover: React.FC<LpInfoPopoverProps> = ({
 export default LpInfoPopover;
 ```
 
-## FILE: `src_components_ui_OpticalSurface.tsx`
+## FILE: `src/components/ui/OpticalSurface.tsx`
 
 ```tsx
 /**
@@ -8204,7 +9195,7 @@ export const OpticalSurface: React.FC<OpticalSurfaceProps> = ({
 export default React.memo(OpticalSurface);
 ```
 
-## FILE: `src_components_ui_ParallaxImage.tsx`
+## FILE: `src/components/ui/ParallaxImage.tsx`
 
 ```tsx
 /**
@@ -8399,7 +9390,7 @@ export const ParallaxImage: React.FC<ParallaxImageProps> = ({
 export default React.memo(ParallaxImage);
 ```
 
-## FILE: `src_components_ui_ParallaxSection.tsx`
+## FILE: `src/components/ui/ParallaxSection.tsx`
 
 ```tsx
 /**
@@ -8412,13 +9403,12 @@ export default React.memo(ParallaxImage);
  * @version 10.1.0
  */
 
-import { useFeatureFlag, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useFeatureFlag } from "@/hooks";
 import { useParallaxLenis } from "@/hooks/useParallaxLenis";
 import {
   clampTouchParallaxStrength,
   computeDesktopParallaxGeometry,
 } from "@/utils/parallaxMath";
-import { useInView } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { ReactNode, useEffect, useRef, useState } from "react";
@@ -8451,8 +9441,6 @@ export interface ParallaxSectionProps {
   };
 }
 
-const IS_TOUCH = typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
-
 const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   backgroundImage,
   backgroundImageMobile,
@@ -8477,8 +9465,28 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [isVideoReady, setIsVideoReady] = useState(false);
-  const inView = useInView(containerRef, { once: true, margin: "200px" });
-  const tier = usePerformanceTier();
+  const needsLazyGate = lazyLoad && !skipPreload;
+  const [inView, setInView] = useState(!needsLazyGate);
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
+
+  // Observe intersection strictly when lazy-loading is requested (0 wasted re-render on eager Section 3!)
+  useEffect(() => {
+    if (!needsLazyGate || inView) return;
+    const container = containerRef.current;
+    if (!container) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    io.observe(container);
+    return () => io.disconnect();
+  }, [needsLazyGate, inView]);
 
   const isParallaxEnabled = useFeatureFlag("parallaxBackground", tier !== "low");
 
@@ -8500,8 +9508,8 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   const touchStrength = isParallaxEnabled ? clampTouchParallaxStrength(touchStrengthProp) : 0;
 
   useParallaxLenis(parallaxBgRef, containerRef, {
-    strength: IS_TOUCH ? touchStrength : 0,
-    disabled: !IS_TOUCH || !isParallaxEnabled,
+    strength: isTouchEnv ? touchStrength : 0,
+    disabled: !isTouchEnv || !isParallaxEnabled,
   });
 
   const {
@@ -8513,7 +9521,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   // Desktop parallax strictly synchronized 1:1 with Lenis via GSAP ScrollTrigger
   // (zero Framer useScroll phase lag & zero position: fixed inside sticky <main>!).
   useEffect(() => {
-    if (IS_TOUCH) return;
+    if (isTouchEnv) return;
     const container = containerRef.current;
     const bgEl = parallaxBgRef.current;
     if (!container || !bgEl) return;
@@ -8543,7 +9551,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     }, container);
 
     return () => ctx.revert();
-  }, [isParallaxEnabled, clampedParallaxPercent]);
+  }, [isTouchEnv, isParallaxEnabled, clampedParallaxPercent]);
 
   const finalBackgroundImage = isMobile
     ? backgroundImageMobile || backgroundImage
@@ -8656,7 +9664,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
             className={`absolute inset-0 h-full w-full object-cover ${imagePosition} pointer-events-none transition-opacity duration-700 ${
               showVideo && isVideoReady ? "opacity-0" : imageBrightness || "opacity-100"
             }`}
-            loading={skipPreload ? "eager" : "lazy"}
+            loading={!lazyLoad || skipPreload ? "eager" : "lazy"}
             decoding="async"
           />
         )}
@@ -8684,7 +9692,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     );
   };
 
-  if (IS_TOUCH) {
+  if (isTouchEnv) {
     return (
       <section
         ref={containerRef}
@@ -8743,22 +9751,21 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
 export default React.memo(ParallaxSection);
 ```
 
-## FILE: `src_components_ui_ScrollToTopButton.tsx`
+## FILE: `src/components/ui/ScrollToTopButton.tsx`
 
 ```tsx
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { rafLoop } from "@/lib/rafLoop";
 import { Icons } from "@/utils/icons";
 import { scrollToTop } from "@/utils/navigationUtils";
 import React, { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
-const IS_TOUCH = typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
-
 const ScrollToTopButton: React.FC = () => {
   const isMobile = useIsMobile();
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
   const location = useLocation();
 
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -8846,7 +9853,7 @@ const ScrollToTopButton: React.FC = () => {
       stateRef.current.lastScrollY = scrollY;
     };
 
-    const unsub = rafLoop.subscribe(checkScroll);
+    const unsub = rafLoop.subscribe(checkScroll, { idleSleep: true });
     return () => {
       unsub();
       ro.disconnect();
@@ -8914,7 +9921,7 @@ const ScrollToTopButton: React.FC = () => {
   return (
     <div
       ref={wrapperRef}
-      className={`fixed z-50 ${!IS_TOUCH ? "hover:!opacity-100" : ""} ${isMobile ? "bottom-4 right-4" : "bottom-6 right-6"}`}
+      className={`fixed z-50 ${!isTouchEnv ? "hover:!opacity-100" : ""} ${isMobile ? "bottom-4 right-4" : "bottom-6 right-6"}`}
       style={{
         opacity: "var(--btn-opacity, 0)",
         visibility: "hidden",
@@ -8937,7 +9944,7 @@ const ScrollToTopButton: React.FC = () => {
             cy="50"
             r="49.5"
             stroke="#06b6d4"
-            className={`opacity-25 transition-opacity duration-300 ${!IS_TOUCH ? "group-hover:opacity-65" : ""}`}
+            className={`opacity-25 transition-opacity duration-300 ${!isTouchEnv ? "group-hover:opacity-65" : ""}`}
             strokeWidth="1"
             fill="none"
             vectorEffect="non-scaling-stroke"
@@ -8955,7 +9962,7 @@ const ScrollToTopButton: React.FC = () => {
           />
         )}
 
-        {!IS_TOUCH && (
+        {!isTouchEnv && (
           <div
             className="absolute inset-[0.5px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-[50%] z-10"
             style={{ background: "radial-gradient(circle at 50% 50%, rgba(0, 212, 255, 0.12) 0%, transparent 70%)" }}
@@ -8966,10 +9973,10 @@ const ScrollToTopButton: React.FC = () => {
           size={isMobile ? 20 : 22}
           strokeWidth={2}
           className={`text-cyan-400 relative z-10 transition-transform duration-300 ease-out ${
-            !IS_TOUCH ? "group-hover:-translate-y-1" : ""
+            !isTouchEnv ? "group-hover:-translate-y-1" : ""
           }`}
           style={
-            isLowTier
+            isLowTier || isTouchEnv
               ? undefined
               : {
                   filter: "drop-shadow(0 2px 8px rgba(0, 212, 255, 0.5))",
@@ -8984,7 +9991,7 @@ const ScrollToTopButton: React.FC = () => {
 export default ScrollToTopButton;
 ```
 
-## FILE: `src_components_ui_SmoothModalScroll.tsx`
+## FILE: `src/components/ui/SmoothModalScroll.tsx`
 
 ```tsx
 /**
@@ -9002,7 +10009,7 @@ export default ScrollToTopButton;
  *   with smooth 280ms expo-out opacity/color transitions and full pointer-drag scrubbing.
  */
 
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { rafLoop } from "@/lib/rafLoop";
 import { useIsPresent } from "framer-motion";
 import Lenis from "lenis";
@@ -9027,14 +10034,6 @@ interface SmoothModalScrollProps {
 const MIN_THUMB_HEIGHT_PX = 36;
 const TRACK_INSET_PX = 12;
 
-function isCoarseTouchDevice(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(hover: none) and (pointer: coarse)").matches ||
-    (window.innerWidth <= 767 && "ontouchstart" in window)
-  );
-}
-
 export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
   children,
   className = "",
@@ -9045,7 +10044,8 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
   fadeColor = "#060b14",
   dataScrollAttr,
 }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouch = inputClass === "touch";
   const isPresent = useIsPresent();
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -9068,7 +10068,6 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
   });
   const suppressTrackClickUntilRef = useRef<number>(0);
 
-  const [isTouch] = useState<boolean>(() => isCoarseTouchDevice());
   const [canScrollUp, setCanScrollUp] = useState<boolean>(false);
   const canScrollUpRef = useRef<boolean>(false);
   const [canScrollDown, setCanScrollDown] = useState<boolean>(false);
@@ -9157,7 +10156,6 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
         wrapper: viewport,
         content,
         lerp: 0.11,
-        duration: 1.0,
         smoothWheel: true,
         syncTouch: false,
         wheelMultiplier: 1,
@@ -9165,13 +10163,17 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
       localLenisRef.current = localLenis;
 
       localLenis.on("scroll", () => {
+        rafLoop.wake();
         markScrollActive();
         syncThumbAndFade();
       });
 
-      unsubRaf = rafLoop.subscribe(() => {
-        localLenis?.raf(performance.now());
-      });
+      unsubRaf = rafLoop.subscribe(
+        () => {
+          localLenis?.raf(performance.now());
+        },
+        { idleSleep: true },
+      );
     }
 
     const onNativeScroll = () => {
@@ -9179,7 +10181,9 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
       syncThumbAndFade();
     };
 
-    viewport.addEventListener("scroll", onNativeScroll, { passive: true });
+    if (!enableLocalLenis) {
+      viewport.addEventListener("scroll", onNativeScroll, { passive: true });
+    }
 
     const ro = new ResizeObserver(() => {
       localLenis?.resize();
@@ -9399,199 +10403,7 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
 export default SmoothModalScroll;
 ```
 
-## FILE: `src_components_ui_ZeroPaintSpecularRim.tsx`
-
-```tsx
-/**
- * @module src/components/ui/ZeroPaintSpecularRim.tsx
- * @description 2027+ Zero-Paint Specular Border Chamber.
- * Moves a pre-baked static radial orb strictly via GPU compositor `translate3d(x, y, 0)`
- * inside a `1px` outer shell + opaque inner monolith (0 `mask-composite`, 0 `radial-gradient` repaints).
- * Caches `getBoundingClientRect()` + `window.scrollY` on `pointerenter` and throttles updates to 1x/RAF.
- * Adapts strictly across 3 hardware tiers + touch:
- *  - High Desktop: 1px perimeter orb + ultra-subtle interior specular sheen
- *  - Medium Desktop: 1px perimeter orb only
- *  - Low / Touch: zero pointer listeners, zero orbs — crisp static anodized 1px top rim
- */
-
-import { usePerformanceTier } from "@/hooks";
-import { isCoarseTouchDevice } from "@/utils/devicePerformance/devicePerformance";
-import React, { memo, useCallback, useEffect, useRef } from "react";
-
-interface ZeroPaintSpecularRimProps {
-  children: React.ReactNode;
-  accent?: "cyan" | "gold";
-  className?: string;
-  innerClassName?: string;
-  enableInteriorSheen?: boolean;
-}
-
-const IS_TOUCH_ENV = isCoarseTouchDevice();
-
-export const ZeroPaintSpecularRim: React.FC<ZeroPaintSpecularRimProps> = ({
-  children,
-  accent = "cyan",
-  className = "",
-  innerClassName = "",
-  enableInteriorSheen = true,
-}) => {
-  const tier = usePerformanceTier();
-  const isInteractive = !IS_TOUCH_ENV && tier !== "low";
-  const showInteriorSheen = isInteractive && tier === "high" && enableInteriorSheen;
-
-  const shellRef = useRef<HTMLDivElement>(null);
-  const borderOrbRef = useRef<HTMLDivElement>(null);
-  const sheenOrbRef = useRef<HTMLDivElement>(null);
-
-  const rectCacheRef = useRef<{ rect: DOMRect; scrollY: number } | null>(null);
-  const pendingPointRef = useRef<{ x: number; y: number } | null>(null);
-  const rafIdRef = useRef<number | null>(null);
-
-  const flushTransform = useCallback(() => {
-    rafIdRef.current = null;
-    const pt = pendingPointRef.current;
-    if (!pt) return;
-    const transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0)`;
-    if (borderOrbRef.current) {
-      borderOrbRef.current.style.transform = transform;
-    }
-    if (sheenOrbRef.current) {
-      sheenOrbRef.current.style.transform = transform;
-    }
-  }, []);
-
-  const schedulePoint = useCallback(
-    (clientX: number, clientY: number) => {
-      const el = shellRef.current;
-      if (!el) return;
-      let cached = rectCacheRef.current;
-      if (!cached) {
-        cached = { rect: el.getBoundingClientRect(), scrollY: window.scrollY };
-        rectCacheRef.current = cached;
-      }
-      const scrollDelta = window.scrollY - cached.scrollY;
-      pendingPointRef.current = {
-        x: clientX - cached.rect.left,
-        y: clientY - (cached.rect.top - scrollDelta),
-      };
-      if (rafIdRef.current === null) {
-        rafIdRef.current = requestAnimationFrame(flushTransform);
-      }
-    },
-    [flushTransform],
-  );
-
-  const handlePointerEnter = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!isInteractive || e.pointerType !== "mouse") return;
-      const el = shellRef.current;
-      if (!el) return;
-      rectCacheRef.current = { rect: el.getBoundingClientRect(), scrollY: window.scrollY };
-      schedulePoint(e.clientX, e.clientY);
-      if (borderOrbRef.current) borderOrbRef.current.style.opacity = "1";
-      if (sheenOrbRef.current) sheenOrbRef.current.style.opacity = "1";
-    },
-    [isInteractive, schedulePoint],
-  );
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!isInteractive || e.pointerType !== "mouse") return;
-      schedulePoint(e.clientX, e.clientY);
-    },
-    [isInteractive, schedulePoint],
-  );
-
-  const handlePointerLeave = useCallback(() => {
-    if (borderOrbRef.current) borderOrbRef.current.style.opacity = "0";
-    if (sheenOrbRef.current) sheenOrbRef.current.style.opacity = "0";
-    rectCacheRef.current = null;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
-    };
-  }, []);
-
-  const borderGradient =
-    accent === "gold"
-      ? "radial-gradient(circle, rgba(201,166,89,0.85) 0%, rgba(185,151,74,0.34) 42%, rgba(185,151,74,0) 70%)"
-      : "radial-gradient(circle, rgba(34,211,238,0.82) 0%, rgba(6,182,212,0.32) 42%, rgba(6,182,212,0) 70%)";
-
-  const sheenGradient =
-    accent === "gold"
-      ? "radial-gradient(circle, rgba(201,166,89,0.11) 0%, rgba(185,151,74,0.03) 45%, rgba(185,151,74,0) 72%)"
-      : "radial-gradient(circle, rgba(34,211,238,0.09) 0%, rgba(6,182,212,0.025) 45%, rgba(6,182,212,0) 72%)";
-
-  const topRimGradient =
-    accent === "gold"
-      ? "linear-gradient(90deg, transparent 8%, rgba(201,166,89,0.42) 50%, transparent 92%)"
-      : "linear-gradient(90deg, transparent 8%, rgba(186,230,253,0.36) 50%, transparent 92%)";
-
-  const baseBorderColor = accent === "gold" ? "rgba(185,151,74,0.18)" : "rgba(255,255,255,0.10)";
-
-  return (
-    <div
-      ref={shellRef}
-      onPointerEnter={isInteractive ? handlePointerEnter : undefined}
-      onPointerMove={isInteractive ? handlePointerMove : undefined}
-      onPointerLeave={isInteractive ? handlePointerLeave : undefined}
-      className={`relative overflow-hidden rounded-[1.75rem] p-px ${className}`}
-      style={{
-        backgroundColor: baseBorderColor,
-        contain: "layout style paint",
-      }}
-    >
-      {/* Pre-baked 1px perimeter specular orb (Zero-Paint translate3d) */}
-      {isInteractive && (
-        <div
-          ref={borderOrbRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-[180px] -top-[180px] h-[360px] w-[360px] rounded-full opacity-0 transition-opacity duration-300"
-          style={{
-            backgroundImage: borderGradient,
-            willChange: "transform, opacity",
-          }}
-        />
-      )}
-
-      {/* Opaque Inner Mineral-Obsidian Monolith */}
-      <div
-        className={`relative z-10 h-full w-full overflow-hidden rounded-[calc(1.75rem-1px)] bg-[#060b15] ${innerClassName}`}
-      >
-        {/* Static top-edge anodized highlight (0.1ms even on Low Tier) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px"
-          style={{ backgroundImage: topRimGradient }}
-        />
-
-        {/* High-Tier Desktop subtle interior specular sheen */}
-        {showInteriorSheen && (
-          <div
-            ref={sheenOrbRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-[220px] -top-[220px] z-10 h-[440px] w-[440px] rounded-full opacity-0 transition-opacity duration-300"
-            style={{
-              backgroundImage: sheenGradient,
-              willChange: "transform, opacity",
-            }}
-          />
-        )}
-
-        {children}
-      </div>
-    </div>
-  );
-};
-
-export default memo(ZeroPaintSpecularRim);
-```
-
-## FILE: `src_utils_icons.tsx`
+## FILE: `src/utils/icons.tsx`
 
 ```tsx
 // src/utils/icons.tsx
@@ -9816,366 +10628,7 @@ export type IconName = keyof typeof Icons;
 # SECTION: 05-domain-data-and-assets
 ================================================================================
 
-## FILE: `PROJECT_TREE_AND_CATALOG_INDEX.md`
-
-````markdown
-# PROJECT TREE, ASSETS & CATALOG INDEX (AUTO-GENERATED)
-
-## 1. All 17 Verified Products (`src/data/productsData.ts`)
-- `tf-classic` — **Трансфер Фактор Классик** | 38 LP
-- `tf-trifactor` — **Трай-Фактор Формула** | 40 LP
-- `tf-plus` — **Трансфер Фактор Плюс** | 55 LP
-- `renuvo` — **Ренуво** | 42 LP
-- `riovida-burst` — **РиоВида Бёрст** | 27 LP
-- `protf-chocolate` — **ПРО-ТФ Шоколад** | 26 LP
-- `protf-vanilla` — **ПРО-ТФ Ванильный Крем** | 26 LP
-- `burn` — **4LifeTransform Бёрн** | 38 LP
-- `transform-men` — **4LifeTransform для Мужчин** | 29 LP
-- `cardio` — **Трансфер Фактор Кардио** | 50 LP
-- `glucoach` — **Трансфер Фактор ГлюКоуч** | 50 LP
-- `recall` — **Трансфер Фактор Реколл** | 42 LP
-- `bellevie` — **Трансфер Фактор Белл Ви** | 43 LP
-- `super-detox` — **Супер Детокс** | 21 LP
-- `pre-o-biotics` — **Пре/о Биотики** | 32 LP
-- `collagen` — **Трансфер Фактор Коллаген** | 28 LP
-- `energy-go-stix` — **Энерджи Гоу Стикс** | 36 LP
-
-## 2. Architecture & Domain Docs (`docs/`)
-```text
-docs/4LIFE_EDITORIAL_COPYWRITING_2026.md
-docs/4LIFE_RF_EAEU_2026_MASTER_KNOWLEDGE_BASE.md
-docs/AWWWARDS_2026_ENGINEERING_ARSENAL.md
-docs/AWWWARDS_CREATIVE_DIRECTION_BUSHIDO.md
-docs/MEDIA_SPEC_2026.md
-docs/README.md
-```
-
-## 3. Full `src/` Source Tree (215 code files)
-```text
-src/animations/headerAnimations.ts
-src/App.tsx
-src/assets/mediaAssets.ts
-src/components/debug/DevDebugPanels.tsx
-src/components/debug/EffectsDebugMobile.module.css
-src/components/debug/EffectsDebugMobile.tsx
-src/components/debug/EffectsDebugPanel.module.css
-src/components/debug/EffectsDebugPanel.tsx
-src/components/debug/index.ts
-src/components/debug/PerformanceDebug.module.css
-src/components/debug/PerformanceDebug.tsx
-src/components/debug/PerformanceDebugMobile.module.css
-src/components/debug/PerformanceDebugMobile.tsx
-src/components/debug/README.md
-src/components/effects/BiotechBackground.tsx
-src/components/effects/index.ts
-src/components/effects/SectionFluidEffect.tsx
-src/components/effects/TextShineEffect.tsx
-src/components/index.ts
-src/components/layout/Footer.css
-src/components/layout/Footer.tsx
-src/components/layout/Header.tsx
-src/components/layout/index.ts
-src/components/layout/Layout.tsx
-src/components/layout/TheodoreMenu/index.tsx
-src/components/layout/TheodoreMenu/README.md
-src/components/layout/TheodoreMenu/style.css
-src/components/RouteChangeHandler.tsx
-src/components/sections/About/DocumentaryFilmReel.tsx
-src/components/sections/About/ImmuneBioFieldCanvas.tsx
-src/components/sections/FinalCTASection/BiophysicalHorizonCanvas.tsx
-src/components/sections/FinalCTASection/FinalCTASection.tsx
-src/components/sections/FinalCTASection/index.ts
-src/components/sections/HomeHero/BioFieldCanvas.tsx
-src/components/sections/HomeHero/HomeHeroSection.tsx
-src/components/sections/HowToBuy/InteractiveRouteStage.tsx
-src/components/sections/index.ts
-src/components/sections/MorphingVideoSection/components/Grid3D.tsx
-src/components/sections/MorphingVideoSection/components/Grid3DCanvas.tsx
-src/components/sections/MorphingVideoSection/components/grid3dMath.test.ts
-src/components/sections/MorphingVideoSection/components/grid3dMath.ts
-src/components/sections/MorphingVideoSection/components/VideoBlock.tsx
-src/components/sections/MorphingVideoSection/components/VideoModal.tsx
-src/components/sections/MorphingVideoSection/config.ts
-src/components/sections/MorphingVideoSection/grid3dAssets.ts
-src/components/sections/MorphingVideoSection/index.tsx
-src/components/sections/Partnership/GrowthModelSimulator.tsx
-src/components/sections/PartnershipSection/constants.ts
-src/components/sections/PartnershipSection/EngravedExitMonolith.tsx
-src/components/sections/PartnershipSection/index.ts
-src/components/sections/PartnershipSection/PartnershipSection.tsx
-src/components/sections/PartnershipSection/SwissPillarLedger.tsx
-src/components/sections/PartnershipSection/ui/ChapterNav.tsx
-src/components/sections/PartnershipSection/zoom-portal.css
-src/components/sections/PartnershipSection/ZoomManifestoHeader.tsx
-src/components/sections/PartnershipSection/ZoomParallaxPortal.tsx
-src/components/sections/PartnershipSection/zoomPortalData.ts
-src/components/sections/PartnershipSection/zoomPortalUtils.test.ts
-src/components/sections/PartnershipSection/zoomPortalUtils.ts
-src/components/sections/ProductsCatalog/index.ts
-src/components/sections/ProductsCatalog/ProductsFAQ.tsx
-src/components/sections/ProductsCatalog/ProductsGrid.tsx
-src/components/sections/ProductsCatalog/ProductsHero.tsx
-src/components/sections/ProductsCatalog/SynergyAtelier.tsx
-src/components/transitions/PageEntrance.tsx
-src/components/transitions/PopTransitionOverlay.tsx
-src/components/transitions/WaveTransition.tsx
-src/components/transitions/waveTransitionConfig.test.ts
-src/components/transitions/waveTransitionConfig.ts
-src/components/ui/AtmosphericBackdrop.tsx
-src/components/ui/Button.tsx
-src/components/ui/CustomCursor.tsx
-src/components/ui/CustomScrollbar.tsx
-src/components/ui/DynamicLogo.tsx
-src/components/ui/FAQItem/FAQItem.tsx
-src/components/ui/FAQItem/index.ts
-src/components/ui/HamburgerButton.tsx
-src/components/ui/ImmersiveProductShowcase.tsx
-src/components/ui/index.ts
-src/components/ui/KineticHeading.tsx
-src/components/ui/LpInfoPopover.tsx
-src/components/ui/OpticalSurface.tsx
-src/components/ui/OrganicDissolveText.tsx
-src/components/ui/ParallaxImage.tsx
-src/components/ui/ParallaxSection.tsx
-src/components/ui/ProductDetailModal/components/ContentPanel.tsx
-src/components/ui/ProductDetailModal/components/DragHandle.tsx
-src/components/ui/ProductDetailModal/components/IngredientsMatrix.tsx
-src/components/ui/ProductDetailModal/components/MediaGallery.tsx
-src/components/ui/ProductDetailModal/components/MediaSlide.tsx
-src/components/ui/ProductDetailModal/hooks.ts
-src/components/ui/ProductDetailModal/index.tsx
-src/components/ui/ProductDetailModal/types.ts
-src/components/ui/ProductDetailModal/utils.ts
-src/components/ui/ProductListIcon.tsx
-src/components/ui/ProductListModal.tsx
-src/components/ui/SciFiCloseButton.tsx
-src/components/ui/ScrollNumber/index.ts
-src/components/ui/ScrollNumber/ScrollNumber.tsx
-src/components/ui/ScrollTextReveal/index.ts
-src/components/ui/ScrollTextReveal/ScrollTextReveal.tsx
-src/components/ui/ScrollTextReveal/ScrollTextReveal.types.ts
-src/components/ui/ScrollTextReveal/ScrollTextReveal.utils.ts
-src/components/ui/ScrollToTopButton.tsx
-src/components/ui/SmoothModalScroll.tsx
-src/components/ui/SoundWaveToggle.tsx
-src/components/ui/SyncedScrollTextReveal.tsx
-src/components/ui/tubelight-navbar.tsx
-src/components/ui/ZeroPaintSpecularRim.tsx
-src/context/FluidContext.helpers.tsx
-src/context/FluidContext.types.ts
-src/context/FluidProvider.tsx
-src/context/index.ts
-src/context/ProductListContext.helpers.tsx
-src/context/ProductListProvider.tsx
-src/context/ProductListUtils.tsx
-src/context/TransitionProvider.tsx
-src/data/ingredientsData.ts
-src/data/productsData.ts
-src/hooks/index.ts
-src/hooks/useEffectsDebug.ts
-src/hooks/useFluid.ts
-src/hooks/useIsMobile.ts
-src/hooks/useMediaQuery.ts
-src/hooks/useNativeScroll.ts
-src/hooks/useParallaxLenis.ts
-src/hooks/usePerformanceTier.ts
-src/hooks/useProductFilters.ts
-src/hooks/useProductList.ts
-src/hooks/useTheodoreMenu.ts
-src/lib/lenis.ts
-src/lib/lenis.types.ts
-src/lib/rafLoop.ts
-src/lib/webgl-fluid/color.ts
-src/lib/webgl-fluid/config.ts
-src/lib/webgl-fluid/index.ts
-src/lib/webgl-fluid/material.ts
-src/lib/webgl-fluid/pointer.test.ts
-src/lib/webgl-fluid/pointer.ts
-src/lib/webgl-fluid/program.ts
-src/lib/webgl-fluid/programs.ts
-src/lib/webgl-fluid/screenshot.ts
-src/lib/webgl-fluid/shader.ts
-src/lib/webgl-fluid/shaders.ts
-src/lib/webgl-fluid/simulation.ts
-src/lib/webgl-fluid/texture.ts
-src/lib/webgl-fluid/types.ts
-src/main.tsx
-src/pages/AboutMePage.tsx
-src/pages/AboutPage.tsx
-src/pages/ContactPage.tsx
-src/pages/HomePage.tsx
-src/pages/HowToBuyPage.tsx
-src/pages/PartnershipPage.tsx
-src/pages/ProductsPage.tsx
-src/pages/TestSandboxPage.tsx
-src/seo/SEO.tsx
-src/site-config/site.ts
-src/styles/base/animations.css
-src/styles/base/base.css
-src/styles/base/fixes.css
-src/styles/base/modern-design.css
-src/styles/base/typography.css
-src/styles/base/utilities.css
-src/styles/components/morphing-video.css
-src/styles/components/product-detail-modal.css
-src/styles/components/spatial-sections.css
-src/styles/DESIGN_SYSTEM.md
-src/styles/globals.css
-src/styles/header-premium.css
-src/styles/image-rendering.css
-src/styles/pages/products-page.css
-src/types/emotion.d.ts
-src/types/external-modules.d.ts
-src/types/headlessui-react.d.ts
-src/types/Product.ts
-src/utils/audioDucking.test.ts
-src/utils/audioDucking.ts
-src/utils/catalogHelpers.test.ts
-src/utils/catalogHelpers.ts
-src/utils/coldBootWarmup.test.ts
-src/utils/coldBootWarmup.ts
-src/utils/coldBootWarmupCore.ts
-src/utils/devicePerformance/devicePerformance.test.ts
-src/utils/devicePerformance/devicePerformance.ts
-src/utils/devicePerformance/README.md
-src/utils/documentGeometry.test.ts
-src/utils/documentGeometry.ts
-src/utils/effectsDebug/effectsDebugStore.ts
-src/utils/effectsDebug/index.ts
-src/utils/effectsDebug/README.md
-src/utils/homeExperienceData.test.ts
-src/utils/homeExperienceData.ts
-src/utils/homeWarmupBarrier.test.ts
-src/utils/homeWarmupBarrier.ts
-src/utils/icons.tsx
-src/utils/navigationUtils.ts
-src/utils/officeHours.ts
-src/utils/organicDissolveMath.test.ts
-src/utils/organicDissolveMath.ts
-src/utils/parallaxMath.test.ts
-src/utils/parallaxMath.ts
-src/utils/partnershipEconomics.ts
-src/utils/qrCodeSvg.ts
-src/utils/routeChunkPreloader.ts
-src/utils/scrollLock.test.ts
-src/utils/scrollLock.ts
-src/utils/scrollLockCore.ts
-src/utils/soundWavePhysics.test.ts
-src/utils/soundWavePhysics.ts
-src/utils/spatialPortalMath.test.ts
-src/utils/spatialPortalMath.ts
-src/utils/telegramVaporize.test.ts
-src/utils/telegramVaporize.ts
-src/vite-env.d.ts
-```
-
-## 4. Bundled Media Assets (91 files in `src/assets/`)
-```text
-src/assets/audio/backgroundSound.mp3
-src/assets/images/about_founders_archive_1795234148081.jpg
-src/assets/images/backgrounds/HomePage/5.jpg
-src/assets/images/backgrounds/HomePage/bg-hero-Mobile.webp
-src/assets/images/backgrounds/HomePage/bg-hero-PC.webp
-src/assets/images/backgrounds/HomePage/s3-earth-horizon-mobile.webp
-src/assets/images/backgrounds/HomePage/s3-earth-horizon-pc.webp
-src/assets/images/biotech_immune_caustics_1795234146065.jpg
-src/assets/images/brand/4life-logo-light.svg
-src/assets/images/brand/4life-logo.svg
-src/assets/images/cellular_macro_obsidian_1795192950822.jpg
-src/assets/images/cta_horizon_light_1795221773224.jpg
-src/assets/images/grid3d/1.jpg
-src/assets/images/grid3d/10.jpg
-src/assets/images/grid3d/11.jpg
-src/assets/images/grid3d/12.jpg
-src/assets/images/grid3d/13.jpg
-src/assets/images/grid3d/14.jpg
-src/assets/images/grid3d/15.jpg
-src/assets/images/grid3d/16.jpg
-src/assets/images/grid3d/17.jpg
-src/assets/images/grid3d/18.jpg
-src/assets/images/grid3d/19.jpg
-src/assets/images/grid3d/2.jpg
-src/assets/images/grid3d/20.jpg
-src/assets/images/grid3d/3.jpg
-src/assets/images/grid3d/4.jpg
-src/assets/images/grid3d/5.jpg
-src/assets/images/grid3d/6.jpg
-src/assets/images/grid3d/7.jpg
-src/assets/images/grid3d/8.jpg
-src/assets/images/grid3d/9.jpg
-src/assets/images/htb-hero-moscow-rc67.webp
-src/assets/images/htb-supply-chain-vault.webp
-src/assets/images/ingredient_hpmc_capsule_1795916229535.jpg
-src/assets/images/ingredient_ultrafactor_colostrum_1795916225507.jpg
-src/assets/images/mentor_editorial_atmosphere_1795192951045.jpg
-src/assets/images/MobileMenu/1.jpg
-src/assets/images/MobileMenu/2.jpg
-src/assets/images/MobileMenu/3.jpg
-src/assets/images/MobileMenu/4.jpg
-src/assets/images/MobileMenu/5.jpg
-src/assets/images/MobileMenu/6.jpg
-src/assets/images/MobileMenu/7.jpg
-src/assets/images/MobileMenu/8.jpg
-src/assets/images/MobileMenu/9.jpg
-src/assets/images/moscow_rc67_concierge_1795234146619.jpg
-src/assets/images/part-hero-gold-horizon.webp
-src/assets/images/part-ranks-monolith.webp
-src/assets/images/part-streams-atrium.webp
-src/assets/images/partnership-s4/s4-gold-silk-backdrop.webp
-src/assets/images/partnership-s4/s4-portal-center.webp
-src/assets/images/partnership-s4/s4-tile-01.webp
-src/assets/images/partnership-s4/s4-tile-02.webp
-src/assets/images/partnership-s4/s4-tile-03.webp
-src/assets/images/products/bellevie.webp
-src/assets/images/products/burn.webp
-src/assets/images/products/cardio.webp
-src/assets/images/products/collagen.webp
-src/assets/images/products/energy-go-stix.webp
-src/assets/images/products/glucoach.webp
-src/assets/images/products/MobileVersions/Mobile_renuvo.webp
-src/assets/images/products/MobileVersions/Mobile_tf-plus.webp
-src/assets/images/products/MobileVersions/Mobile_tf-trifactor.webp
-src/assets/images/products/pre-o-biotics.webp
-src/assets/images/products/protf-chocolate.webp
-src/assets/images/products/protf-vanilla.webp
-src/assets/images/products/recall.webp
-src/assets/images/products/renuvo.webp
-src/assets/images/products/riovida-burst.webp
-src/assets/images/products/super-detox.webp
-src/assets/images/products/tf-classic.webp
-src/assets/images/products/tf-plus.webp
-src/assets/images/products/tf-trifactor.webp
-src/assets/images/products/transform-men.webp
-src/assets/images/products_hero_obsidian_lab_1795409513409.jpg
-src/assets/images/showcase_immune_optics_1795221771793.jpg
-src/assets/images/synergy_molecular_atelier_1795409513088.jpg
-src/assets/images/tf_classic_macro_colostrum_1795916224720.jpg
-src/assets/images/tf_classic_ritual_capsules_1795916224382.jpg
-src/assets/images/timeline_1949_discovery_1795226255218.jpg
-src/assets/images/timeline_1998_synthesis_1795226256402.jpg
-src/assets/images/timeline_modern_craft_1795226256403.jpg
-src/assets/images/utah_cgmp_laboratory_1795192951687.jpg
-src/assets/images/video_chapter_quality_1795221773477.jpg
-src/assets/images/video_chapter_science_1795221772449.jpg
-src/assets/images/video_chapter_vitality_1795221772807.jpg
-src/assets/videos/backgrounds/HomePage/Production/Production-4Life.mp4
-src/assets/videos/bg-video-products-page.mp4
-src/assets/videos/why-4life-poster.webp
-src/assets/videos/why-4life-transfer-factor.webm
-```
-
-## 5. Fixed-URL Service Files (`public/`, 6 files)
-```text
-public/favicon.svg
-public/images/backgrounds/obsidian-grain-256.png
-public/images/brand/4life-logo-light.svg
-public/images/brand/4life-logo.svg
-public/robots.txt
-public/sitemap.xml
-```
-````
-
-## FILE: `src_assets_mediaAssets.ts`
+## FILE: `src/assets/mediaAssets.ts`
 
 ```ts
 /**
@@ -10193,7 +10646,7 @@ import why4LifeVideo from "@/assets/videos/why-4life-transfer-factor.webm";
 export { backgroundAmbientAudio, productsHeroVideo, why4LifePoster, why4LifeVideo };
 ```
 
-## FILE: `src_pages_HomePage.tsx`
+## FILE: `src/pages/HomePage.tsx`
 
 ```tsx
 /**
@@ -10202,7 +10655,7 @@ export { backgroundAmbientAudio, productsHeroVideo, why4LifePoster, why4LifeVide
  *  1. HomeHeroSection: Living Biophysical Optical Stage + BioFieldCanvas + RF trust horizon.
  *  2. MorphingVideoSection: Live WebGL Fluid + 3D Gallery Choreography + Anodized Frosted Glass chapters.
  *  3. Flagship Showcase (#products): Architectural Breath opening + Clinical Apothecary Optical Monoliths.
- *  4. PartnershipSection: Editorial Gold 2D Zoom-Parallax Portal (0 WebGL) + Swiss 3-Pillar Ledger + Engraved Exit Monolith.
+ *  4. PartnershipSection: Editorial Gold Zoom-Parallax Portal (event-driven OGL WebGL2 on desktop High/Med, 0-WebGL DOM/CSS on Low/Touch) + Swiss 3-Pillar Ledger + Engraved Exit Monolith.
  *  5. FinalCTASection: Biophysical Horizon Portal + Live 4-Goal Formula Workbench wired to Order List.
  */
 
@@ -10243,7 +10696,7 @@ const HomePage: React.FC = () => {
           backgroundImage={showcaseOpticsImg}
           backgroundImagePC={showcaseOpticsImg}
           backgroundImageMobile={showcaseOpticsMobileImg}
-          lazyLoad={true}
+          lazyLoad={false}
           altText="Горизонт Земли на рассвете — фон флагманской линейки 4Life"
           height="auto"
           imageBrightness="opacity-75"
@@ -10324,7 +10777,7 @@ const HomePage: React.FC = () => {
 export default React.memo(HomePage);
 ```
 
-## FILE: `src_pages_TestSandboxPage.tsx`
+## FILE: `src/pages/TestSandboxPage.tsx`
 
 ```tsx
 /**
@@ -10416,7 +10869,7 @@ const TestSandboxPage: React.FC = () => {
 export default TestSandboxPage;
 ```
 
-## FILE: `src_site-config_site.ts`
+## FILE: `src/site-config/site.ts`
 
 ```ts
 /**
@@ -10430,7 +10883,7 @@ export const siteConfig = {
   description:
     "Независимый дистрибьютор 4Life Research в России (ID 12299550). Оригинальные формулы Трансфер Фактор со скидкой 25%, прямые поставки через РЦ 67 Москва и наставничество.",
   url: "https://4life-toshchev.ru",
-  ogImage: "/favicon.svg",
+  ogImage: "/og-image.jpg",
   links: {
     telegram: "https://t.me/+79152561177",
     whatsapp: "https://wa.me/79152561177",
@@ -10499,7 +10952,7 @@ export const mainNav = [
 export const footerNav = [...mainNav];
 ```
 
-## FILE: `src_types_Product.ts`
+## FILE: `src/types/Product.ts`
 
 ```ts
 export interface Product {
@@ -10517,7 +10970,7 @@ export interface Product {
 }
 ```
 
-## FILE: `src_utils_homeExperienceData.ts`
+## FILE: `src/utils/homeExperienceData.ts`
 
 ```ts
 /**
@@ -10569,8 +11022,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 30 дней · утро и день во время еды",
     productIds: ["tf-trifactor", "tf-plus"],
     bottleDetails: [
-      { roleLabel: "01 · Базовое обучение", coreSpec: "300 мг пептидов молозива и желтка" },
-      { roleLabel: "02 · Усиление отклика", coreSpec: "Трай-Фактор + цинк и грибные экстракты" },
+      { roleLabel: "01 · База", coreSpec: "300 мг пептидов молозива и желтка" },
+      { roleLabel: "02 · Усиление", coreSpec: "Трай-Фактор + цинк и грибные экстракты" },
     ],
   },
   {
@@ -10583,8 +11036,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 30 дней · адаптация утром и тонус днём",
     productIds: ["renuvo", "energy-go-stix"],
     bottleDetails: [
-      { roleLabel: "01 · Клеточная адаптация", coreSpec: "Трай-Фактор + зелёный чай, куркума и цинк" },
-      { roleLabel: "02 · Ровный тонус", coreSpec: "Йерба мате, гуарана, таурин и L-аргинин" },
+      { roleLabel: "01 · Адаптация", coreSpec: "Трай-Фактор + зелёный чай, куркума и цинк" },
+      { roleLabel: "02 · Тонус", coreSpec: "Йерба мате, гуарана, таурин и L-аргинин" },
     ],
   },
   {
@@ -10597,8 +11050,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 15–30 дней · защита сосудов и антиоксиданты",
     productIds: ["cardio", "riovida-burst"],
     bottleDetails: [
-      { roleLabel: "01 · Сосуды и сердце", coreSpec: "ОвоФактор + коэнзим Q10, магний и ресвератрол" },
-      { roleLabel: "02 · Антиоксиданты", coreSpec: "Трай-Фактор + экстракты асаи, граната и бузины" },
+      { roleLabel: "01 · Сердце", coreSpec: "ОвоФактор + коэнзим Q10, магний и ресвератрол" },
+      { roleLabel: "02 · Ягоды", coreSpec: "Трай-Фактор + экстракты асаи, граната и бузины" },
     ],
   },
   {
@@ -10611,8 +11064,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 30 дней · после тренировок и для восстановления",
     productIds: ["protf-vanilla", "renuvo"],
     bottleDetails: [
-      { roleLabel: "01 · Синтез и аминокислоты", coreSpec: "Гидролизованный протеин + 600 мг Трай-Фактор" },
-      { roleLabel: "02 · Глубокое восстановление", coreSpec: "Трай-Фактор + куркума, брокколи и цинк" },
+      { roleLabel: "01 · Протеин", coreSpec: "Гидролизованный протеин + 600 мг Трай-Фактор" },
+      { roleLabel: "02 · Ресурс", coreSpec: "Трай-Фактор + куркума, брокколи и цинк" },
     ],
   },
 ] as const;
@@ -10678,11 +11131,699 @@ export function resolveGoalBundleSummary<T extends GoalCatalogItemLike>(
 }
 ```
 
+## FILE: `src/utils/officeHours.ts`
+
+```ts
+/**
+ * @module src/utils/officeHours.ts
+ * @description Deterministic Moscow (UTC+3) office-hours evaluator for Regional Center RC 67.
+ * Verified RF schedule (November 2026):
+ *  - Mon–Fri: 10:00–20:00 MSK (walk-in pickup & warehouse dispatch)
+ *  - Sat:     10:00–17:00 MSK (walk-in pickup & warehouse dispatch)
+ *  - Sun:     Online messenger order intake only (physical office closed; opens Mon 10:00 MSK)
+ */
+
+export interface OfficeStatus {
+  isOpen: boolean;
+  isSundayOnlineOnly: boolean;
+  statusLabel: string;
+  detailLabel: string;
+  moscowTimeFormatted: string;
+}
+
+export function getRc67OfficeStatus(now: Date = new Date()): OfficeStatus {
+  // Moscow is fixed UTC+3 year-round (no DST)
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60_000;
+  const mskDate = new Date(utcMs + 3 * 3_600_000);
+
+  const day = mskDate.getDay(); // 0 = Sun, 1..5 = Mon..Fri, 6 = Sat
+  const hours = mskDate.getHours();
+  const minutes = mskDate.getMinutes();
+  const minuteOfDay = hours * 60 + minutes;
+
+  const hh = String(hours).padStart(2, "0");
+  const mm = String(minutes).padStart(2, "0");
+  const moscowTimeFormatted = `${hh}:${mm} МСК`;
+
+  // Sunday: physical warehouse desk closed; messenger applications accepted 24/7
+  if (day === 0) {
+    return {
+      isOpen: false,
+      isSundayOnlineOnly: true,
+      statusLabel: "Воскресенье — приём онлайн-заявок",
+      detailLabel: "Выдача на складе откроется в понедельник в 10:00 МСК — заявку в мессенджер можно отправить сейчас",
+      moscowTimeFormatted,
+    };
+  }
+
+  const isSaturday = day === 6;
+  const openMinute = 10 * 60; // 10:00
+  const closeMinute = isSaturday ? 17 * 60 : 20 * 60; // 17:00 Sat, 20:00 Mon–Fri
+  const closeLabel = isSaturday ? "17:00" : "20:00";
+
+  const isOpen = minuteOfDay >= openMinute && minuteOfDay < closeMinute;
+
+  if (isOpen) {
+    return {
+      isOpen: true,
+      isSundayOnlineOnly: false,
+      statusLabel: "Открыт сейчас",
+      detailLabel: `Выдача заказов сегодня до ${closeLabel} МСК`,
+      moscowTimeFormatted,
+    };
+  }
+
+  const nextOpenLabel =
+    minuteOfDay < openMinute
+      ? "Открытие сегодня в 10:00 МСК — список можно отправить уже сейчас"
+      : isSaturday
+        ? "Выдача откроется в понедельник в 10:00 МСК — онлайн-заявку можно отправить уже сейчас"
+        : "Откроется завтра в 10:00 МСК — список можно отправить заранее";
+
+  return {
+    isOpen: false,
+    isSundayOnlineOnly: false,
+    statusLabel: "Сейчас закрыт · приём онлайн",
+    detailLabel: nextOpenLabel,
+    moscowTimeFormatted,
+  };
+}
+```
+
+## FILE: `src/utils/partnershipEconomics.ts`
+
+```ts
+/**
+ * @module src/utils/partnershipEconomics.ts
+ * @description Pure deterministic calculation engine for the official 4Life Life Rewards Plan
+ * in Russia & Eurasia (eurasia.4life.com, verified November 2026):
+ *  - Rapid Rewards: 25% of first-order LP of personally enrolled customers/partners
+ *  - Personal excess cashback (> 100 LP): 20%
+ *  - Unilevel repeat orders: L1 = 2%, L2 = 12%, L3 = 5%
+ *  - Generations (Infinity L4+): Gen 4 = 6% (Diamond) / 12% (Presidential+), Gen 5–6 = 3%, Gen 7–10 = 2%
+ *  - Builder Bonus ($50 / $200 / $800):
+ *      - Mandatory base rule: personalLp >= 100 AND Team Volume (TV = personal + L1) >= 600 LP AND L1 >= 3
+ *      - Tier 1 ($50): Base rule
+ *      - Tier 2 ($200): Base + L2 >= 9 AND L2 volume >= 900 LP
+ *      - Tier 3 ($800): Base + Tier 2 + L3 >= 27 AND L3 volume >= 2,700 LP
+ *  - Loyalty Program RF 2026: 10% (mo 1–3) -> 12% (mo 4–12) -> 15% (mo 13+), cap 150 BL/mo + Bonus Product >= 125 LP
+ * Zero React/DOM dependencies — directly unit-testable via `node:test`.
+ */
+
+export type PartnershipRank =
+  | "Associate"
+  | "Builder"
+  | "Builder Elite"
+  | "Diamond"
+  | "Presidential Diamond"
+  | "Bronze / Silver International"
+  | "Gold / Platinum International";
+
+export interface PartnershipScenarioInput {
+  /** Monthly personal LP volume (e.g., 100..500 LP) */
+  personalLp: number;
+  /** Monthly new customer/partner first-order LP volume (Rapid Rewards 25%) */
+  newOrdersLp: number;
+  /** Active qualifying partners on Level 1 (2%) */
+  level1Partners: number;
+  /** Active qualifying partners on Level 2 (12%) */
+  level2Partners: number;
+  /** Active qualifying partners on Level 3 (5%) */
+  level3Partners: number;
+  /** Active qualifying partners on Level 4+ deep generations */
+  level4PlusPartners?: number;
+  /** Average monthly LP per active partner (defaults to 100 LP) */
+  avgPartnerLp?: number;
+  /** Illustrative USD -> RUB conversion rate (defaults to 95 ₽/$1) */
+  usdToRubRate?: number;
+}
+
+export interface PartnershipEconomicsResult {
+  rapidRewardsUsd: number;
+  personalCashbackUsd: number;
+  level1IncomeUsd: number;
+  level2IncomeUsd: number;
+  level3IncomeUsd: number;
+  level4PlusIncomeUsd: number;
+  premierPoolUsd: number;
+  builderBonusUsd: number;
+  builderBonusTier: 0 | 1 | 2 | 3;
+  loyaltyPointsEarned: number;
+  teamVolumeLp: number;
+  l3VolumeLp: number;
+  totalPartners: number;
+  totalOrgLp: number;
+  totalEstimatedUsd: number;
+  totalEstimatedRub: number;
+  achievedRank: PartnershipRank;
+}
+
+export const DEFAULT_USD_TO_RUB_RATE = 95;
+export const LOYALTY_MONTHLY_CAP_BL = 150;
+
+function clampNonNegative(value: number): number {
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+export function calculateLifeRewards(input: PartnershipScenarioInput): PartnershipEconomicsResult {
+  const personalLp = clampNonNegative(input.personalLp);
+  const newOrdersLp = clampNonNegative(input.newOrdersLp);
+  const l1 = Math.floor(clampNonNegative(input.level1Partners));
+  const l2 = Math.floor(clampNonNegative(input.level2Partners));
+  const l3 = Math.floor(clampNonNegative(input.level3Partners));
+  const l4Plus = Math.floor(clampNonNegative(input.level4PlusPartners ?? 0));
+  const avgPartnerLp = Math.max(50, clampNonNegative(input.avgPartnerLp ?? 100));
+  const usdToRubRate = clampNonNegative(input.usdToRubRate ?? DEFAULT_USD_TO_RUB_RATE) || DEFAULT_USD_TO_RUB_RATE;
+
+  const l1VolumeLp = Math.round(l1 * avgPartnerLp);
+  const l2VolumeLp = Math.round(l2 * avgPartnerLp);
+  const l3OnlyVolumeLp = Math.round(l3 * avgPartnerLp);
+
+  // Team Volume (TV) = personal LP + L1 volume (official RF Builder Bonus qualification metric)
+  const teamVolumeLp = Math.round(personalLp + l1VolumeLp);
+  // 3-Level Volume (L3V) = personal + L1 + L2 + L3
+  const l3VolumeLp = Math.round(personalLp + l1VolumeLp + l2VolumeLp + l3OnlyVolumeLp);
+
+  const totalPartners = l1 + l2 + l3 + l4Plus;
+  const totalOrgLp = Math.round(personalLp + totalPartners * avgPartnerLp);
+
+  // RF / Eurasia percentages (strictly preserved)
+  const rapidRewardsUsd = Math.round(newOrdersLp * 0.25);
+  const personalCashbackUsd = personalLp > 100 ? Math.round((personalLp - 100) * 0.2) : 0;
+
+  const level1IncomeUsd = Math.round(l1VolumeLp * 0.02);
+  const level2IncomeUsd = Math.round(l2VolumeLp * 0.12);
+  const level3IncomeUsd = Math.round(l3OnlyVolumeLp * 0.05);
+
+  // Official 4Life Eurasia rank qualifications:
+  // - Associate: 100 LP
+  // - Builder: 100 LP + 3 personally enrolled
+  // - Builder Elite: 100 LP + 3 personally enrolled + 1,000 LP TV (or 1,000 LP L3V with TV >= 600)
+  // - Diamond: 100 LP + 6 personally enrolled + 3,000 LP L3V
+  // - Presidential Diamond: 100 LP + 8 personally enrolled + 10,000 LP L3V
+  // - Bronze / Silver International: 100 LP + 10 personally enrolled + 20,000 LP L3V + 50,000 LP OV
+  // - Gold / Platinum International: 100 LP + 10 personally enrolled + 20,000 LP L3V + 250,000 LP OV
+  let achievedRank: PartnershipRank = "Associate";
+  if (personalLp >= 100 && l1 >= 10 && l3VolumeLp >= 20_000 && totalOrgLp >= 250_000) {
+    achievedRank = "Gold / Platinum International";
+  } else if (personalLp >= 100 && l1 >= 10 && l3VolumeLp >= 20_000 && totalOrgLp >= 50_000) {
+    achievedRank = "Bronze / Silver International";
+  } else if (personalLp >= 100 && l1 >= 8 && l3VolumeLp >= 10_000) {
+    achievedRank = "Presidential Diamond";
+  } else if (personalLp >= 100 && l1 >= 6 && l3VolumeLp >= 3_000) {
+    achievedRank = "Diamond";
+  } else if (personalLp >= 100 && l1 >= 3 && (teamVolumeLp >= 1_000 || (teamVolumeLp >= 600 && l3VolumeLp >= 1_000))) {
+    achievedRank = "Builder Elite";
+  } else if (personalLp >= 100 && l1 >= 3) {
+    achievedRank = "Builder";
+  }
+
+  // Generations / Infinity on L4+ volume (Gen 4 = 6% Diamond / 12% Presidential+, Gen 5-6 = 3%, Gen 7-10 = 2%)
+  let infinityRate = 0;
+  if (achievedRank === "Gold / Platinum International") {
+    infinityRate = 0.14;
+  } else if (achievedRank === "Bronze / Silver International") {
+    infinityRate = 0.13;
+  } else if (achievedRank === "Presidential Diamond") {
+    infinityRate = 0.12;
+  } else if (achievedRank === "Diamond") {
+    infinityRate = 0.06;
+  }
+  const level4PlusIncomeUsd = l4Plus > 0 && infinityRate > 0 ? Math.round(l4Plus * avgPartnerLp * infinityRate) : 0;
+
+  // Global Premier Pool share (Gold / Platinum International)
+  const premierPoolUsd =
+    achievedRank === "Gold / Platinum International"
+      ? Math.round(totalOrgLp * 0.02)
+      : achievedRank === "Bronze / Silver International"
+        ? Math.round(totalOrgLp * 0.01)
+        : 0;
+
+  // Builder Bonus RF rule: mandatory Personal >= 100 LP AND Team Volume (TV) >= 600 LP AND >= 3 active L1.
+  // Per EAEU 2026 Life Rewards rules, Tier 3 ($800) applies strictly to Builder Elite / Diamond / Diamond Elite.
+  let builderBonusTier: 0 | 1 | 2 | 3 = 0;
+  let builderBonusUsd = 0;
+  const eligibleForTier3 = achievedRank === "Builder Elite" || achievedRank === "Diamond";
+
+  if (personalLp >= 100 && l1 >= 3 && teamVolumeLp >= 600) {
+    if (eligibleForTier3 && l2 >= 9 && l2VolumeLp >= 900 && l3 >= 27 && l3OnlyVolumeLp >= 2_700) {
+      builderBonusTier = 3;
+      builderBonusUsd = 800;
+    } else if (l2 >= 9 && l2VolumeLp >= 900) {
+      builderBonusTier = 2;
+      builderBonusUsd = 200;
+    } else {
+      builderBonusTier = 1;
+      builderBonusUsd = 50;
+    }
+  }
+
+  // Loyalty Program RF (June 2026): up to 15% from month 13, monthly cap 150 BL
+  const loyaltyPointsEarned =
+    personalLp >= 50 ? Math.min(LOYALTY_MONTHLY_CAP_BL, Math.round(personalLp * 0.15)) : 0;
+
+  const totalEstimatedUsd =
+    rapidRewardsUsd +
+    personalCashbackUsd +
+    level1IncomeUsd +
+    level2IncomeUsd +
+    level3IncomeUsd +
+    level4PlusIncomeUsd +
+    premierPoolUsd +
+    builderBonusUsd;
+
+  const totalEstimatedRub = Math.round(totalEstimatedUsd * usdToRubRate);
+
+  return {
+    rapidRewardsUsd,
+    personalCashbackUsd,
+    level1IncomeUsd,
+    level2IncomeUsd,
+    level3IncomeUsd,
+    level4PlusIncomeUsd,
+    premierPoolUsd,
+    builderBonusUsd,
+    builderBonusTier,
+    loyaltyPointsEarned,
+    teamVolumeLp,
+    l3VolumeLp,
+    totalPartners,
+    totalOrgLp,
+    totalEstimatedUsd,
+    totalEstimatedRub,
+    achievedRank,
+  };
+}
+
+export type LoyaltyTenureId = "m1_3" | "m4_12" | "m13_plus";
+
+export interface BuyerSavingsInput {
+  /** Number of standard 4Life bottles/formulas per month (1..6) */
+  bottlesPerMonth: number;
+  /** Loyalty program tenure stage in RF (10% -> 12% -> 15%) */
+  loyaltyTenure: LoyaltyTenureId;
+}
+
+export interface BuyerSavingsResult {
+  bottles: number;
+  estimatedLp: number;
+  retailPriceRub: number;
+  wholesalePriceRub: number;
+  wholesaleDiscountRub: number;
+  loyaltyRatePercent: 0 | 10 | 12 | 15;
+  loyaltyPointsBl: number;
+  loyaltyValueRub: number;
+  hasBonusProduct: boolean;
+  bonusProductValueRub: number;
+  totalMonthlyBenefitRub: number;
+  tierLabel: string;
+}
+
+const AVG_BOTTLE_LP = 44; // e.g., Tri-Factor (40 LP) / Plus (55 LP) / Renuvo (42 LP) average
+const AVG_BOTTLE_WHOLESALE_RUB = 5000;
+const AVG_BOTTLE_RETAIL_RUB = 6670; // ~25% wholesale discount vs retail
+const RUB_PER_LOYALTY_POINT = 115;
+const BONUS_PRODUCT_VALUE_RUB = 4200; // Average wholesale value of monthly Bonus Product (3 800–4 500 ₽)
+
+/**
+ * Pure deterministic savings calculator for /how-to-buy (RF 2026 Loyalty rules):
+ *  - 1 bottle (<50 LP): -25% wholesale via Partner ID 12299550 without registration
+ *  - 2 bottles (>=50 LP): -25% + Loyalty Points cashback (10% mo 1-3 -> 12% mo 4-12 -> 15% mo 13+, cap 150 BL)
+ *  - 3+ bottles (>=125 LP): -25% + Loyalty Points + Free Bonus Product of the Month (~4 200 ₽)
+ */
+export function calculateBuyerLoyaltySavings(input: BuyerSavingsInput): BuyerSavingsResult {
+  const bottles = Math.min(6, Math.max(1, Math.round(clampNonNegative(input.bottlesPerMonth) || 1)));
+  const estimatedLp = bottles * AVG_BOTTLE_LP;
+  const wholesalePriceRub = bottles * AVG_BOTTLE_WHOLESALE_RUB;
+  const retailPriceRub = bottles * AVG_BOTTLE_RETAIL_RUB;
+  const wholesaleDiscountRub = retailPriceRub - wholesalePriceRub;
+
+  const qualifiesLoyalty = estimatedLp >= 50;
+  const loyaltyRatePercent: 0 | 10 | 12 | 15 = !qualifiesLoyalty
+    ? 0
+    : input.loyaltyTenure === "m13_plus"
+      ? 15
+      : input.loyaltyTenure === "m4_12"
+        ? 12
+        : 10;
+
+  const loyaltyPointsBl = qualifiesLoyalty
+    ? Math.min(LOYALTY_MONTHLY_CAP_BL, Math.round((estimatedLp * loyaltyRatePercent) / 100))
+    : 0;
+  const loyaltyValueRub = loyaltyPointsBl * RUB_PER_LOYALTY_POINT;
+
+  const hasBonusProduct = estimatedLp >= 125;
+  const bonusProductValueRub = hasBonusProduct ? BONUS_PRODUCT_VALUE_RUB : 0;
+
+  const totalMonthlyBenefitRub = wholesaleDiscountRub + loyaltyValueRub + bonusProductValueRub;
+
+  const tierLabel = hasBonusProduct
+    ? "Максимум: −25% + Баллы Лояльности + Продукт Месяца в подарок"
+    : qualifiesLoyalty
+      ? "Выгодный курс: −25% + накопительные Баллы Лояльности"
+      : "Старт без регистрации: партнёрская цена −25% по ID 12299550";
+
+  return {
+    bottles,
+    estimatedLp,
+    retailPriceRub,
+    wholesalePriceRub,
+    wholesaleDiscountRub,
+    loyaltyRatePercent,
+    loyaltyPointsBl,
+    loyaltyValueRub,
+    hasBonusProduct,
+    bonusProductValueRub,
+    totalMonthlyBenefitRub,
+    tierLabel,
+  };
+}
+```
+
+## FILE: `PROJECT_TREE_AND_CATALOG_INDEX.md`
+
+```md
+# PROJECT TREE & CATALOG INDEX (AUTO-SYNCED)
+
+Synced: 2026-12-09T04:03:02.056Z
+
+## Docs (6)
+- docs/4LIFE_EDITORIAL_COPYWRITING_2026.md
+- docs/4LIFE_RF_EAEU_2026_MASTER_KNOWLEDGE_BASE.md
+- docs/AWWWARDS_2026_ENGINEERING_ARSENAL.md
+- docs/AWWWARDS_CREATIVE_DIRECTION_BUSHIDO.md
+- docs/MEDIA_SPEC_2026.md
+- docs/README.md
+
+## Public (5)
+- public/favicon.svg
+- public/images/backgrounds/obsidian-grain-256.png
+- public/images/brand/4life-logo-light.svg
+- public/robots.txt
+- public/sitemap.xml
+
+## Source Files (214)
+- src/App.tsx
+- src/animations/headerAnimations.ts
+- src/components/RouteChangeHandler.tsx
+- src/components/debug/DevDebugPanels.tsx
+- src/components/debug/EffectsDebugMobile.module.css
+- src/components/debug/EffectsDebugMobile.tsx
+- src/components/debug/EffectsDebugPanel.module.css
+- src/components/debug/EffectsDebugPanel.tsx
+- src/components/debug/PerformanceDebug.module.css
+- src/components/debug/PerformanceDebug.tsx
+- src/components/debug/PerformanceDebugMobile.module.css
+- src/components/debug/PerformanceDebugMobile.tsx
+- src/components/debug/README.md
+- src/components/debug/index.ts
+- src/components/effects/BiotechBackground.tsx
+- src/components/effects/SectionFluidEffect.tsx
+- src/components/effects/TextShineEffect.tsx
+- src/components/effects/index.ts
+- src/components/index.ts
+- src/components/layout/Footer.css
+- src/components/layout/Footer.tsx
+- src/components/layout/Header.tsx
+- src/components/layout/Layout.tsx
+- src/components/layout/TheodoreMenu/README.md
+- src/components/layout/TheodoreMenu/index.tsx
+- src/components/layout/TheodoreMenu/style.css
+- src/components/layout/index.ts
+- src/components/sections/About/DocumentaryFilmReel.tsx
+- src/components/sections/About/ImmuneBioFieldCanvas.tsx
+- src/components/sections/FinalCTASection/BiophysicalHorizonCanvas.tsx
+- src/components/sections/FinalCTASection/FinalCTASection.tsx
+- src/components/sections/FinalCTASection/index.ts
+- src/components/sections/HomeHero/BioFieldCanvas.tsx
+- src/components/sections/HomeHero/HomeHeroSection.tsx
+- src/components/sections/HowToBuy/InteractiveRouteStage.tsx
+- src/components/sections/MorphingVideoSection/components/Grid3D.tsx
+- src/components/sections/MorphingVideoSection/components/Grid3DCanvas.tsx
+- src/components/sections/MorphingVideoSection/components/VideoBlock.tsx
+- src/components/sections/MorphingVideoSection/components/VideoModal.tsx
+- src/components/sections/MorphingVideoSection/components/grid3dMath.test.ts
+- src/components/sections/MorphingVideoSection/components/grid3dMath.ts
+- src/components/sections/MorphingVideoSection/config.ts
+- src/components/sections/MorphingVideoSection/grid3dAssets.ts
+- src/components/sections/MorphingVideoSection/index.tsx
+- src/components/sections/Partnership/GrowthModelSimulator.tsx
+- src/components/sections/PartnershipSection/EngravedExitMonolith.tsx
+- src/components/sections/PartnershipSection/PartnershipSection.tsx
+- src/components/sections/PartnershipSection/SwissPillarLedger.tsx
+- src/components/sections/PartnershipSection/ZoomManifestoHeader.tsx
+- src/components/sections/PartnershipSection/ZoomParallaxPortal.tsx
+- src/components/sections/PartnershipSection/ZoomPortalWebGLStage.tsx
+- src/components/sections/PartnershipSection/constants.ts
+- src/components/sections/PartnershipSection/index.ts
+- src/components/sections/PartnershipSection/ui/ChapterNav.tsx
+- src/components/sections/PartnershipSection/zoom-portal.css
+- src/components/sections/PartnershipSection/zoomPortalData.ts
+- src/components/sections/PartnershipSection/zoomPortalUtils.test.ts
+- src/components/sections/PartnershipSection/zoomPortalUtils.ts
+- src/components/sections/ProductsCatalog/ProductsFAQ.tsx
+- src/components/sections/ProductsCatalog/ProductsGrid.tsx
+- src/components/sections/ProductsCatalog/ProductsHero.tsx
+- src/components/sections/ProductsCatalog/SynergyAtelier.tsx
+- src/components/sections/ProductsCatalog/index.ts
+- src/components/sections/index.ts
+- src/components/transitions/PageEntrance.tsx
+- src/components/transitions/PopTransitionOverlay.tsx
+- src/components/transitions/WaveTransition.tsx
+- src/components/transitions/waveTransitionConfig.test.ts
+- src/components/transitions/waveTransitionConfig.ts
+- src/components/ui/AtmosphericBackdrop.tsx
+- src/components/ui/Button.tsx
+- src/components/ui/CustomCursor.tsx
+- src/components/ui/CustomScrollbar.tsx
+- src/components/ui/DynamicLogo.tsx
+- src/components/ui/ErrorBoundary.tsx
+- src/components/ui/FAQItem/FAQItem.tsx
+- src/components/ui/FAQItem/index.ts
+- src/components/ui/HamburgerButton.tsx
+- src/components/ui/ImmersiveProductShowcase.tsx
+- src/components/ui/KineticHeading.tsx
+- src/components/ui/LpInfoPopover.tsx
+- src/components/ui/OpticalSurface.tsx
+- src/components/ui/OrganicDissolveText.tsx
+- src/components/ui/ParallaxImage.tsx
+- src/components/ui/ParallaxSection.tsx
+- src/components/ui/ProductDetailModal/components/ContentPanel.tsx
+- src/components/ui/ProductDetailModal/components/DragHandle.tsx
+- src/components/ui/ProductDetailModal/components/IngredientsMatrix.tsx
+- src/components/ui/ProductDetailModal/components/MediaGallery.tsx
+- src/components/ui/ProductDetailModal/components/MediaSlide.tsx
+- src/components/ui/ProductDetailModal/hooks.ts
+- src/components/ui/ProductDetailModal/index.tsx
+- src/components/ui/ProductDetailModal/types.ts
+- src/components/ui/ProductDetailModal/utils.ts
+- src/components/ui/ProductListIcon.tsx
+- src/components/ui/ProductListModal.tsx
+- src/components/ui/SciFiCloseButton.tsx
+- src/components/ui/ScrollNumber/ScrollNumber.tsx
+- src/components/ui/ScrollNumber/index.ts
+- src/components/ui/ScrollTextReveal/ScrollTextReveal.tsx
+- src/components/ui/ScrollTextReveal/ScrollTextReveal.types.ts
+- src/components/ui/ScrollTextReveal/ScrollTextReveal.utils.ts
+- src/components/ui/ScrollTextReveal/index.ts
+- src/components/ui/ScrollToTopButton.tsx
+- src/components/ui/SmoothModalScroll.tsx
+- src/components/ui/SoundWaveToggle.tsx
+- src/components/ui/SyncedScrollTextReveal.tsx
+- src/components/ui/index.ts
+- src/components/ui/tubelight-navbar.tsx
+- src/context/FluidContext.helpers.tsx
+- src/context/FluidContext.types.ts
+- src/context/FluidProvider.tsx
+- src/context/ProductListContext.helpers.tsx
+- src/context/ProductListProvider.tsx
+- src/context/ProductListUtils.tsx
+- src/context/TransitionProvider.tsx
+- src/context/index.ts
+- src/data/ingredientsData.ts
+- src/data/productsData.test.ts
+- src/data/productsData.ts
+- src/hooks/index.ts
+- src/hooks/useEffectsDebug.ts
+- src/hooks/useFluid.ts
+- src/hooks/useIsMobile.ts
+- src/hooks/useMediaQuery.ts
+- src/hooks/useNativeScroll.ts
+- src/hooks/useParallaxLenis.ts
+- src/hooks/usePerformanceTier.ts
+- src/hooks/useProductList.ts
+- src/hooks/useTheodoreMenu.ts
+- src/lib/lenis.ts
+- src/lib/lenis.types.ts
+- src/lib/rafLoop.ts
+- src/lib/webgl-fluid/color.ts
+- src/lib/webgl-fluid/config.ts
+- src/lib/webgl-fluid/index.ts
+- src/lib/webgl-fluid/material.ts
+- src/lib/webgl-fluid/pointer.test.ts
+- src/lib/webgl-fluid/pointer.ts
+- src/lib/webgl-fluid/program.ts
+- src/lib/webgl-fluid/programs.ts
+- src/lib/webgl-fluid/screenshot.ts
+- src/lib/webgl-fluid/shader.ts
+- src/lib/webgl-fluid/shaders.ts
+- src/lib/webgl-fluid/simulation.ts
+- src/lib/webgl-fluid/texture.ts
+- src/lib/webgl-fluid/types.ts
+- src/main.tsx
+- src/pages/AboutMePage.tsx
+- src/pages/AboutPage.tsx
+- src/pages/ContactPage.tsx
+- src/pages/HomePage.tsx
+- src/pages/HowToBuyPage.tsx
+- src/pages/PartnershipPage.tsx
+- src/pages/ProductsPage.tsx
+- src/pages/TestSandboxPage.tsx
+- src/seo/SEO.tsx
+- src/site-config/site.ts
+- src/styles/DESIGN_SYSTEM.md
+- src/styles/base/animations.css
+- src/styles/base/base.css
+- src/styles/base/fixes.css
+- src/styles/base/modern-design.css
+- src/styles/base/typography.css
+- src/styles/base/utilities.css
+- src/styles/components/morphing-video.css
+- src/styles/components/product-detail-modal.css
+- src/styles/components/spatial-sections.css
+- src/styles/globals.css
+- src/styles/header-premium.css
+- src/styles/image-rendering.css
+- src/styles/pages/products-page.css
+- src/types/Product.ts
+- src/types/external-modules.d.ts
+- src/utils/audioDucking.test.ts
+- src/utils/audioDucking.ts
+- src/utils/catalogHelpers.test.ts
+- src/utils/catalogHelpers.ts
+- src/utils/coldBootWarmup.test.ts
+- src/utils/coldBootWarmup.ts
+- src/utils/coldBootWarmupCore.ts
+- src/utils/devicePerformance/README.md
+- src/utils/devicePerformance/devicePerformance.test.ts
+- src/utils/devicePerformance/devicePerformance.ts
+- src/utils/documentGeometry.test.ts
+- src/utils/documentGeometry.ts
+- src/utils/effectsDebug/README.md
+- src/utils/effectsDebug/effectsDebugStore.ts
+- src/utils/effectsDebug/index.ts
+- src/utils/homeExperienceData.test.ts
+- src/utils/homeExperienceData.ts
+- src/utils/homeWarmupBarrier.test.ts
+- src/utils/homeWarmupBarrier.ts
+- src/utils/icons.tsx
+- src/utils/navigationUtils.ts
+- src/utils/officeHours.ts
+- src/utils/organicDissolveMath.test.ts
+- src/utils/organicDissolveMath.ts
+- src/utils/parallaxMath.test.ts
+- src/utils/parallaxMath.ts
+- src/utils/partnershipEconomics.test.ts
+- src/utils/partnershipEconomics.ts
+- src/utils/qrCodeSvg.ts
+- src/utils/routeChunkPreloader.ts
+- src/utils/scrollLock.test.ts
+- src/utils/scrollLock.ts
+- src/utils/scrollLockCore.ts
+- src/utils/soundWavePhysics.test.ts
+- src/utils/soundWavePhysics.ts
+- src/utils/spatialPortalMath.test.ts
+- src/utils/spatialPortalMath.ts
+- src/utils/telegramVaporize.test.ts
+- src/utils/telegramVaporize.ts
+- src/vite-env.d.ts
+
+## Assets (78)
+- src/assets/audio/backgroundSound.mp3
+- src/assets/images/MobileMenu/1.jpg
+- src/assets/images/MobileMenu/2.jpg
+- src/assets/images/MobileMenu/3.jpg
+- src/assets/images/MobileMenu/4.jpg
+- src/assets/images/MobileMenu/5.jpg
+- src/assets/images/MobileMenu/6.jpg
+- src/assets/images/MobileMenu/7.jpg
+- src/assets/images/MobileMenu/8.jpg
+- src/assets/images/MobileMenu/9.jpg
+- src/assets/images/about_founders_archive_1795234148081.jpg
+- src/assets/images/backgrounds/HomePage/5.jpg
+- src/assets/images/backgrounds/HomePage/bg-hero-Mobile.webp
+- src/assets/images/backgrounds/HomePage/bg-hero-PC.webp
+- src/assets/images/backgrounds/HomePage/s3-earth-horizon-mobile.webp
+- src/assets/images/backgrounds/HomePage/s3-earth-horizon-pc.webp
+- src/assets/images/biotech_immune_caustics_1795234146065.jpg
+- src/assets/images/brand/4life-logo-light.svg
+- src/assets/images/cellular_macro_obsidian_1795192950822.jpg
+- src/assets/images/grid3d/1.jpg
+- src/assets/images/grid3d/18.jpg
+- src/assets/images/grid3d/19.jpg
+- src/assets/images/grid3d/2.jpg
+- src/assets/images/grid3d/20.jpg
+- src/assets/images/grid3d/3.jpg
+- src/assets/images/grid3d/4.jpg
+- src/assets/images/grid3d/5.jpg
+- src/assets/images/grid3d/6.jpg
+- src/assets/images/grid3d/7.jpg
+- src/assets/images/grid3d/8.jpg
+- src/assets/images/grid3d/9.jpg
+- src/assets/images/htb-hero-moscow-rc67.webp
+- src/assets/images/htb-supply-chain-vault.webp
+- src/assets/images/ingredient_hpmc_capsule_1795916229535.jpg
+- src/assets/images/ingredient_ultrafactor_colostrum_1795916225507.jpg
+- src/assets/images/mentor_editorial_atmosphere_1795192951045.jpg
+- src/assets/images/moscow_rc67_concierge_1795234146619.jpg
+- src/assets/images/part-hero-gold-horizon.webp
+- src/assets/images/part-ranks-monolith.webp
+- src/assets/images/part-streams-atrium.webp
+- src/assets/images/partnership-s4/s4-gold-silk-backdrop.webp
+- src/assets/images/partnership-s4/s4-portal-center.webp
+- src/assets/images/partnership-s4/s4-tile-01.webp
+- src/assets/images/partnership-s4/s4-tile-02.webp
+- src/assets/images/partnership-s4/s4-tile-03.webp
+- src/assets/images/products/bellevie.webp
+- src/assets/images/products/burn.webp
+- src/assets/images/products/cardio.webp
+- src/assets/images/products/collagen.webp
+- src/assets/images/products/energy-go-stix.webp
+- src/assets/images/products/glucoach.webp
+- src/assets/images/products/pre-o-biotics.webp
+- src/assets/images/products/protf-chocolate.webp
+- src/assets/images/products/protf-vanilla.webp
+- src/assets/images/products/recall.webp
+- src/assets/images/products/renuvo.webp
+- src/assets/images/products/riovida-burst.webp
+- src/assets/images/products/super-detox.webp
+- src/assets/images/products/tf-classic.webp
+- src/assets/images/products/tf-plus.webp
+- src/assets/images/products/tf-trifactor.webp
+- src/assets/images/products/transform-men.webp
+- src/assets/images/products_hero_obsidian_lab_1795409513409.jpg
+- src/assets/images/showcase_immune_optics_1795221771793.jpg
+- src/assets/images/synergy_molecular_atelier_1795409513088.jpg
+- src/assets/images/tf_classic_macro_colostrum_1795916224720.jpg
+- src/assets/images/tf_classic_ritual_capsules_1795916224382.jpg
+- src/assets/images/timeline_1949_discovery_1795226255218.jpg
+- src/assets/images/timeline_1998_synthesis_1795226256402.jpg
+- src/assets/images/timeline_modern_craft_1795226256403.jpg
+- src/assets/images/utah_cgmp_laboratory_1795192951687.jpg
+- src/assets/images/video_chapter_quality_1795221773477.jpg
+- src/assets/images/video_chapter_science_1795221772449.jpg
+- src/assets/images/video_chapter_vitality_1795221772807.jpg
+- src/assets/mediaAssets.ts
+- src/assets/videos/bg-video-products-page.mp4
+- src/assets/videos/why-4life-poster.webp
+- src/assets/videos/why-4life-transfer-factor.webm
+```
+
 ================================================================================
 # SECTION: 06-gold-standard-reference
 ================================================================================
 
-## FILE: `src_components_sections_PartnershipSection_PartnershipSection.tsx`
+## FILE: `src/components/sections/PartnershipSection/PartnershipSection.tsx`
 
 ```tsx
 /**
@@ -10780,787 +11921,7 @@ export const PartnershipSection: React.FC = () => {
 export default memo(PartnershipSection);
 ```
 
-## FILE: `src_components_sections_PartnershipSection_ZoomParallaxPortal.tsx`
-
-```tsx
-/**
- * @module src/components/sections/PartnershipSection/ZoomParallaxPortal.tsx
- * @description Act II of Section 4 — Editorial Gold 2D Frontal Zoom-Parallax Portal.
- * Implements anti-blur full-bleed center scaling (`0.25 -> 1.01` desktop / `0.42 -> 1.01` mobile),
- * 2x-rasterized satellite tiles (4 visual + 3 atmospheric typographic markers on desktop;
- * 3 visual + 2 typographic/photo balanced 5-tile mosaic on portrait mobile), and 3 adaptive modes:
- * - `gsap`: Desktop High & Medium (1:1 Lenis sync via GSAP ScrollTrigger `scrub: true`).
- * - `css-native`: Desktop Low, Touch High & Touch Medium (0 KB JS scroll, 120Hz ProMotion via
- *   outer `view-timeline-name: --s4-zoom-track` with `contain 0%..100%`).
- * - `static-editorial`: Touch Low, Reduced Motion, or legacy browsers without CSS Scroll-Driven Animations.
- */
-
-import { useMediaQuery } from "@/hooks";
-import { type DeviceProfile } from "@/hooks/usePerformanceTier";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {
-  computeAntiBlurCssBox,
-  STATIC_LOW_MEDIA,
-  ZOOM_PORTAL_VEIL_COPY,
-  ZOOM_TILES,
-  type ZoomTileAsset,
-} from "./zoomPortalData";
-
-gsap.registerPlugin(ScrollTrigger);
-
-export type ZoomPortalMode = "gsap" | "css-native" | "static-editorial";
-
-interface ZoomParallaxPortalProps {
-  profile: DeviceProfile;
-}
-
-function detectCssScrollDrivenSupport(): boolean {
-  if (
-    typeof window === "undefined" ||
-    typeof CSS === "undefined" ||
-    typeof CSS.supports !== "function"
-  ) {
-    return false;
-  }
-  return (
-    CSS.supports("animation-timeline", "view()") &&
-    CSS.supports("animation-range", "contain 0% contain 100%") &&
-    CSS.supports("view-timeline-name", "--s4-zoom-track")
-  );
-}
-
-/**
- * Curated Static Editorial Spread for `touch-low`, `prefers-reduced-motion`,
- * and legacy engines (iOS 17–18 / Firefox ESR) lacking CSS Scroll-Driven Animations.
- * Zero sticky tracks, zero `will-change`, locked 60 FPS.
- */
-const StaticEditorialSpread: React.FC<{ reducedMotion: boolean }> = memo(({ reducedMotion }) => {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState<boolean>(reducedMotion);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setVisible(true);
-      return undefined;
-    }
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return undefined;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.08 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [reducedMotion]);
-
-  return (
-    <div
-      ref={rootRef}
-      data-testid="s4-zoom-static-editorial"
-      className={`mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 py-8 sm:py-12 space-y-4 sm:space-y-5 ${
-        reducedMotion ? "" : `s4-zp-low-enter ${visible ? "is-visible" : ""}`
-      }`}
-    >
-      {/* Primary Architectural Portal Frame with Embedded Manifesto */}
-      <div className="relative aspect-[16/10] sm:aspect-[21/9] w-full overflow-hidden rounded-[1.5rem] border border-[#C9A659]/30 bg-[#050811]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, transparent 8%, rgba(232,211,158,0.75) 50%, transparent 92%)",
-          }}
-        />
-        <img
-          src={STATIC_LOW_MEDIA.heroSrc}
-          alt={STATIC_LOW_MEDIA.heroAlt}
-          width={STATIC_LOW_MEDIA.heroWidth}
-          height={STATIC_LOW_MEDIA.heroHeight}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10"
-          style={{
-            backgroundImage:
-              "linear-gradient(180deg, rgba(3,5,10,0.22) 0%, rgba(3,5,10,0.48) 54%, rgba(3,5,10,0.92) 100%)",
-          }}
-        />
-        <div className="absolute inset-x-5 sm:inset-x-8 bottom-5 sm:bottom-8 z-20 max-w-2xl space-y-2">
-          <span className="block typography-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.18em] text-[#C9A659]">
-            {ZOOM_PORTAL_VEIL_COPY.eyebrow}
-          </span>
-          <p className="font-sans text-xl sm:text-3xl font-semibold text-[#F0EDE8] leading-[1.15] tracking-[-0.022em] text-balance">
-            {ZOOM_PORTAL_VEIL_COPY.headline}
-          </p>
-        </div>
-      </div>
-
-      {/* Curated 2-Column Asymmetric Companion Frames */}
-      <div className="grid grid-cols-12 gap-3.5 sm:gap-5">
-        <div className="col-span-7 relative aspect-[4/3] overflow-hidden rounded-[1.25rem] border border-white/[0.1] bg-[#050811]">
-          <img
-            src={STATIC_LOW_MEDIA.secondary1Src}
-            alt={STATIC_LOW_MEDIA.secondary1Alt}
-            width={STATIC_LOW_MEDIA.tileWidth}
-            height={STATIC_LOW_MEDIA.tileHeight}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                "linear-gradient(180deg, transparent 45%, rgba(3,5,10,0.72) 100%)",
-            }}
-          />
-        </div>
-
-        <div className="col-span-5 relative aspect-[4/3] sm:aspect-auto overflow-hidden rounded-[1.25rem] border border-[#C9A659]/24 bg-[#060a14] p-4 sm:p-6 flex flex-col justify-between">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 10%, rgba(201,166,89,0.68) 50%, transparent 90%)",
-            }}
-          />
-          <span className="typography-mono text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.18em] text-[#C9A659]">
-            04 · Глава
-          </span>
-          <div className="space-y-1">
-            <span className="block font-sans text-2xl sm:text-4xl font-light tracking-[-0.04em] text-[#F0EDE8] tabular-nums">
-              1998
-            </span>
-            <span className="block typography-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.14em] text-slate-400">
-              РФ · ЕАЭС
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-});
-
-StaticEditorialSpread.displayName = "StaticEditorialSpread";
-
-const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
-  const isPortraitMobile = useMediaQuery("(max-width: 767px)");
-  const [supportsCssSDA] = useState<boolean>(() => detectCssScrollDrivenSupport());
-
-  const zoomMode: ZoomPortalMode = useMemo(() => {
-    if (profile.prefersReducedMotion || profile.bucket === "touch-low") {
-      return "static-editorial";
-    }
-    if (
-      (profile.bucket === "desktop-high" || profile.bucket === "desktop-medium") &&
-      !isPortraitMobile
-    ) {
-      return "gsap";
-    }
-    return supportsCssSDA ? "css-native" : "static-editorial";
-  }, [profile.bucket, profile.prefersReducedMotion, isPortraitMobile, supportsCssSDA]);
-
-  const activeTiles = useMemo<
-    readonly {
-      readonly tile: ZoomTileAsset;
-      readonly box: ReturnType<typeof computeAntiBlurCssBox>;
-    }[]
-  >(() => {
-    const filtered: {
-      tile: ZoomTileAsset;
-      box: ReturnType<typeof computeAntiBlurCssBox>;
-    }[] = [];
-    for (const tile of ZOOM_TILES) {
-      const placement = isPortraitMobile ? tile.mobile : tile.desktop;
-      if (!placement) continue;
-      filtered.push({
-        tile,
-        box: computeAntiBlurCssBox(placement),
-      });
-    }
-    return filtered;
-  }, [isPortraitMobile]);
-
-  const trackRef = useRef<HTMLDivElement>(null);
-  const layerRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const veilRef = useRef<HTMLDivElement>(null);
-  const centerBezelRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
-
-  // Desktop High & Medium: GSAP ScrollTrigger 1:1 synced with Lenis (zero double-inertia lag)
-  useLayoutEffect(() => {
-    if (zoomMode !== "gsap") return undefined;
-    const track = trackRef.current;
-    if (!track) return undefined;
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: track,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: true,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      activeTiles.forEach((entry, idx) => {
-        const layerEl = layerRefs.current[idx];
-        if (!layerEl) return;
-        tl.fromTo(
-          layerEl,
-          { scale: entry.box.startScale, force3D: true },
-          { scale: entry.box.endScale, ease: "none", force3D: true, duration: 1 },
-          0,
-        );
-      });
-
-      // Fade central golden viewfinder bezel out gently as center approaches full-bleed
-      if (centerBezelRef.current) {
-        tl.fromTo(
-          centerBezelRef.current,
-          { opacity: 1 },
-          { opacity: 0, ease: "none", duration: 0.25 },
-          0.62,
-        );
-      }
-
-      // Reveal static 1.0x obsidian veil & bridge manifesto in the final third of the dive
-      if (veilRef.current) {
-        tl.fromTo(
-          veilRef.current,
-          { opacity: 0 },
-          { opacity: 1, ease: "none", duration: 0.26 },
-          0.7,
-        );
-      }
-
-      if (progressBarRef.current) {
-        tl.fromTo(
-          progressBarRef.current,
-          { scaleX: 0.06, force3D: true },
-          { scaleX: 1, ease: "none", force3D: true, duration: 1 },
-          0,
-        );
-      }
-    }, track);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [zoomMode, activeTiles]);
-
-  if (zoomMode === "static-editorial") {
-    return <StaticEditorialSpread reducedMotion={profile.prefersReducedMotion} />;
-  }
-
-  const trackDensity = isPortraitMobile
-    ? "mobile"
-    : profile.bucket === "desktop-high"
-      ? "high"
-      : "medium";
-
-  return (
-    <div
-      ref={trackRef}
-      data-testid="s4-zoom-track"
-      data-zoom-mode={zoomMode}
-      data-track-density={trackDensity}
-      className="s4-zoom-track relative w-full bg-[#03050a]"
-    >
-      <div className="s4-zoom-sticky sticky top-0 w-full overflow-clip bg-[#03050a]">
-        {/* Restrained Radial Studio Warmth Behind Initial Mosaic */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse 62% 52% at 50% 50%, rgba(201,166,89,0.09) 0%, rgba(22,68,248,0.03) 48%, transparent 74%)",
-          }}
-        />
-
-        {/* 7 Desktop / 5 Portrait Mobile Anti-Blur Zoom Layers */}
-        {activeTiles.map(({ tile, box }, idx) => {
-          const isCenter = tile.kind === "portal-center";
-          const layerStyle = {
-            zIndex: isCenter ? 10 : 20,
-            transform: `scale3d(${box.startScale}, ${box.startScale}, 1)`,
-            "--zp-start-scale": String(box.startScale),
-            "--zp-end-scale": String(box.endScale),
-          } as React.CSSProperties;
-
-          const frameStyle: React.CSSProperties = {
-            left: `calc(50% + ${box.rawLeftVw}vw)`,
-            top: `calc(50% + ${box.rawTopSvh}svh)`,
-            width: `${box.rawWidthVw}vw`,
-            height: `${box.rawHeightSvh}svh`,
-            transform: "translate3d(-50%, -50%, 0)",
-          };
-
-          return (
-            <div
-              key={tile.id}
-              ref={(el) => {
-                layerRefs.current[idx] = el;
-              }}
-              data-s4-zoom-tile={tile.id}
-              className="s4-zoom-layer pointer-events-none absolute inset-0"
-              style={layerStyle}
-            >
-              <div
-                style={frameStyle}
-                className={`absolute overflow-hidden bg-[#050811] ${
-                  isCenter
-                    ? "rounded-[32px] shadow-[0_40px_120px_rgba(0,0,0,0.88)]"
-                    : "rounded-[24px] border-2 border-[#C9A659]/28 shadow-[0_28px_80px_rgba(0,0,0,0.82)]"
-                }`}
-              >
-                {tile.kind === "typo" ? (
-                  /* Sculpted Architectural Obsidian-Gold Typographic Marker (2x sized for crisp 0.5x start) */
-                  <div className="relative flex h-full w-full flex-col justify-between bg-[#060a14] p-7 md:p-10 select-none">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-                      style={{
-                        backgroundImage:
-                          "linear-gradient(90deg, transparent 8%, rgba(232,211,158,0.82) 50%, transparent 92%)",
-                      }}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        backgroundImage:
-                          "radial-gradient(ellipse 80% 60% at 30% 0%, rgba(201,166,89,0.12) 0%, transparent 72%)",
-                      }}
-                    />
-
-                    <span className="relative z-10 typography-mono text-[18px] md:text-[21px] uppercase tracking-[0.2em] text-[#C9A659]">
-                      {tile.typoEyebrow}
-                    </span>
-
-                    <div className="relative z-10 space-y-2">
-                      <span className="block font-sans text-[2.5rem] sm:text-[3.1rem] md:text-[clamp(3.6rem,5.4vw,5.4rem)] font-light leading-none tracking-[-0.04em] text-[#F0EDE8] tabular-nums">
-                        {tile.typoDisplay}
-                      </span>
-                      <span className="block typography-mono text-[17px] md:text-[19px] uppercase tracking-[0.16em] text-slate-400">
-                        {isPortraitMobile
-                          ? (tile.typoMobileCaption ?? tile.typoCaption)
-                          : tile.typoCaption}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  /* Crisp WebP Visual Plate (zero CSS filters on moving layers) */
-                  <div className="relative h-full w-full bg-[#04070e]">
-                    {tile.imageSrc && (
-                      <img
-                        src={tile.imageSrc}
-                        alt={tile.alt ?? ""}
-                        width={tile.imgWidth}
-                        height={tile.imgHeight}
-                        loading={isCenter ? "eager" : "lazy"}
-                        decoding="async"
-                        className="h-full w-full object-cover"
-                        style={{ objectPosition: tile.focalPosition ?? "50% 50%" }}
-                      />
-                    )}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        backgroundImage: isCenter
-                          ? "linear-gradient(180deg, rgba(3,5,10,0.28) 0%, rgba(3,5,10,0.06) 45%, rgba(3,5,10,0.45) 100%)"
-                          : "linear-gradient(180deg, rgba(3,5,10,0.18) 0%, rgba(3,5,10,0.05) 50%, rgba(3,5,10,0.52) 100%)",
-                      }}
-                    />
-                    {isCenter && (
-                      <div
-                        ref={centerBezelRef}
-                        aria-hidden="true"
-                        className="s4-portal-bezel pointer-events-none absolute inset-0 rounded-[32px]"
-                        style={{
-                          boxShadow: "inset 0 0 0 3px rgba(201, 166, 89, 0.58)",
-                        }}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-
-        {/* Static 1.0x Sibling Obsidian Veil & Manifesto Bridge (Zero Y-parallax -> 0 Firefox glyph jitter!) */}
-        <div
-          ref={veilRef}
-          data-testid="s4-portal-veil"
-          className="s4-portal-veil pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-6 sm:px-10 text-center"
-          style={{ opacity: 0 }}
-        >
-          <div
-            aria-hidden="true"
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse 74% 64% at 50% 50%, rgba(3,5,10,0.72) 0%, rgba(3,5,10,0.45) 58%, rgba(3,5,10,0.88) 100%), linear-gradient(180deg, rgba(3,5,10,0.75) 0%, transparent 22%, transparent 78%, #03050a 100%)",
-            }}
-          />
-
-          <div className="relative z-10 max-w-3xl space-y-4 sm:space-y-5">
-            <span className="block typography-mono text-[10.5px] sm:text-xs uppercase tracking-[0.22em] text-[#C9A659]">
-              {ZOOM_PORTAL_VEIL_COPY.eyebrow}
-            </span>
-            <h3 className="font-sans text-2xl sm:text-4xl lg:text-[3.1rem] font-semibold text-[#F0EDE8] leading-[1.1] tracking-[-0.028em] text-balance">
-              {ZOOM_PORTAL_VEIL_COPY.headline}
-            </h3>
-            <p className="typography-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-slate-300/85 pt-2">
-              {ZOOM_PORTAL_VEIL_COPY.caption}
-            </p>
-          </div>
-        </div>
-
-        {/* Quiet 1px Gold Dive Progress Hairline Along Bottom Edge */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[2px] bg-white/[0.06]"
-        >
-          <div
-            ref={progressBarRef}
-            className="s4-portal-progress-bar h-full w-full origin-left"
-            style={{
-              transform: "scaleX(0.06)",
-              backgroundImage: "linear-gradient(90deg, #B9974A, #E8D39E, #F0EDE8)",
-            }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default memo(ZoomParallaxPortal);
-```
-
-## FILE: `src_components_sections_PartnershipSection_zoomPortalUtils.ts`
-
-```ts
-/**
- * @module src/components/sections/PartnershipSection/zoomPortalUtils.ts
- * @description Asset-free pure domain copy (Layer-1 Russian Copywriting Constitution),
- * anti-blur 2D Zoom-Parallax geometry engine (Desktop 7-tile / Mobile Portrait 5-tile),
- * and deterministic overlap/coverage evaluators for Node unit testing.
- */
-
-export type ZoomTileKind = "portal-center" | "photo" | "typo";
-export type ZoomTileId =
-  | "center-portal"
-  | "top-wide"
-  | "left-tall"
-  | "right-mid"
-  | "bottom-center"
-  | "bottom-left"
-  | "bottom-right-accent";
-
-export interface VisualTilePlacement {
-  /** Desired visible center X offset from viewport center in `vw` at progress = 0 */
-  readonly cx: number;
-  /** Desired visible center Y offset from viewport center in `svh` at progress = 0 */
-  readonly cy: number;
-  /** Desired visible width in `vw` at progress = 0 */
-  readonly w: number;
-  /** Desired visible height in `svh` at progress = 0 */
-  readonly h: number;
-  /** Layer scale at progress = 0 (0.25/0.42 for full-bleed center; 0.5 for 2x-rasterized satellites) */
-  readonly startScale: number;
-  /** Layer scale at progress = 1 */
-  readonly endScale: number;
-}
-
-export interface ComputedCssBox {
-  readonly rawLeftVw: number;
-  readonly rawTopSvh: number;
-  readonly rawWidthVw: number;
-  readonly rawHeightSvh: number;
-  readonly startScale: number;
-  readonly endScale: number;
-}
-
-export interface VisualRect {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface ZoomTileSpecBase {
-  readonly id: ZoomTileId;
-  readonly kind: ZoomTileKind;
-  readonly desktop: VisualTilePlacement;
-  /** `null` hides the tile on portrait viewports (<768px) to keep 5 balanced non-overlapping frames */
-  readonly mobile: VisualTilePlacement | null;
-  readonly alt?: string;
-  readonly focalPosition?: string;
-  /** Atmospheric editorial markers strictly for typo tiles (zero duplication of Act III pillars) */
-  readonly typoEyebrow?: string;
-  readonly typoDisplay?: string;
-  readonly typoCaption?: string;
-  /** Compact mobile caption for narrow portrait columns (guaranteed fit at 360px) */
-  readonly typoMobileCaption?: string;
-}
-
-export interface PillarLedgerSpec {
-  readonly id: "infrastructure" | "direct-model" | "mentorship";
-  readonly index: "01" | "02" | "03";
-  readonly category: string;
-  readonly metric: string;
-  readonly metricUnit: string;
-  readonly title: string;
-  readonly insight: string;
-  readonly detailLabel: string;
-  readonly detailText: string;
-}
-
-export interface ExitCoordinateSpec {
-  readonly index: "01" | "02" | "03";
-  readonly label: string;
-  readonly value: string;
-}
-
-// ── ACT I: EXHALE MANIFESTO COPY (Layer 1 — Zero Jargon, Zero Root Echo) ──
-export const ZOOM_MANIFESTO_COPY = {
-  eyebrow: "04 · Партнёрство 4Life",
-  coordinateCenter: "Прямая модель · Россия и Евразия",
-  coordinateRight: "С 1998 года",
-  headlineLine1: "Когда личный результат",
-  headlineLine2Italic: "перерастает в своё дело",
-  lead: "Сильные рекомендации обходятся без продаж и уговоров. Вы делитесь тем, во что верите сами, а производство и доставку по России уже взяла на себя компания.",
-  scrollCue: "Листайте вниз · Войти в масштаб",
-} as const;
-
-// ── ACT II: PORTAL VEIL COPY (Reveals in static 1.0x sibling layer at progress 0.72 -> 1.0) ──
-export const ZOOM_PORTAL_VEIL_COPY = {
-  eyebrow: "От личного опыта к системе",
-  headline: "Три опоры, на которых строится спокойное дело",
-  caption: "Производство в США · Прямая выгода покупателя · Личное наставничество",
-} as const;
-
-// ── ACT II: 7 DESKTOP / 5 MOBILE PORTRAIT TILES (4 Visual + 3 Architectural Typo Markers) ──
-// Zero overlap at progress = 0 verified mathematically by `zoomPortalUtils.test.ts`.
-export const ZOOM_TILE_SPECS: readonly ZoomTileSpecBase[] = [
-  {
-    id: "center-portal",
-    kind: "portal-center",
-    alt: "Тёплый сумеречный архитектурный горизонт над тёмной зеркальной гладью",
-    focalPosition: "50% 50%",
-    desktop: { cx: 0, cy: 0, w: 25, h: 25, startScale: 0.25, endScale: 1.01 },
-    mobile: { cx: 0, cy: 0, w: 42, h: 42, startScale: 0.42, endScale: 1.01 },
-  },
-  {
-    id: "top-wide",
-    kind: "photo",
-    alt: "Научно-производственный комплекс 4Life в сумерках",
-    focalPosition: "50% 44%",
-    desktop: { cx: 4, cy: -29, w: 34, h: 26, startScale: 0.5, endScale: 2.5 },
-    mobile: { cx: 4, cy: -33.5, w: 56, h: 18, startScale: 0.5, endScale: 1.65 },
-  },
-  {
-    id: "left-tall",
-    kind: "typo",
-    typoEyebrow: "04 · Глава",
-    typoDisplay: "1998",
-    typoCaption: "Партнёрство 4Life",
-    typoMobileCaption: "РФ · ЕАЭС",
-    desktop: { cx: -27, cy: -8, w: 20, h: 42, startScale: 0.5, endScale: 3.0 },
-    mobile: { cx: -36, cy: -3, w: 24, h: 34, startScale: 0.5, endScale: 1.8 },
-  },
-  {
-    id: "right-mid",
-    kind: "photo",
-    alt: "Спокойный живой разговор и обмен личным опытом",
-    focalPosition: "50% 36%",
-    desktop: { cx: 28, cy: -1, w: 24, h: 25, startScale: 0.5, endScale: 2.5 },
-    mobile: { cx: 36, cy: 2, w: 24, h: 32, startScale: 0.5, endScale: 1.75 },
-  },
-  {
-    id: "bottom-center",
-    kind: "photo",
-    alt: "Камерное рабочее пространство для спокойного планирования",
-    focalPosition: "50% 46%",
-    desktop: { cx: 3.5, cy: 29.5, w: 21, h: 26, startScale: 0.5, endScale: 3.0 },
-    mobile: { cx: -3, cy: 33.5, w: 60, h: 18, startScale: 0.5, endScale: 1.85 },
-  },
-  {
-    id: "bottom-left",
-    kind: "typo",
-    typoEyebrow: "География",
-    typoDisplay: "РФ · ЕАЭС",
-    typoCaption: "Прямая модель без посредников",
-    desktop: { cx: -24, cy: 28.5, w: 27, h: 23, startScale: 0.5, endScale: 4.0 },
-    mobile: null,
-  },
-  {
-    id: "bottom-right-accent",
-    kind: "typo",
-    typoEyebrow: "Основа",
-    typoDisplay: "4LIFE",
-    typoCaption: "Единая платформа",
-    desktop: { cx: 26.5, cy: 25.5, w: 18, h: 18, startScale: 0.5, endScale: 4.5 },
-    mobile: null,
-  },
-] as const;
-
-// ── ACT III: UNBOXED 3-PILLAR SWISS LEDGER (Fresh First Reveal of 70+ / −25% / 1 на 1) ──
-export const SWISS_PILLAR_LEDGER: readonly [
-  PillarLedgerSpec,
-  PillarLedgerSpec,
-  PillarLedgerSpec,
-] = [
-  {
-    id: "infrastructure",
-    index: "01",
-    category: "Инфраструктура",
-    metric: "70+",
-    metricUnit: "стран с единым доступом",
-    title: "Завод и доставка уже работают за вас",
-    insight:
-      "Не нужны товарные запасы, закупки впрок и ручные отправки. Выпуск формул в США и доставка по России полностью на стороне 4Life.",
-    detailLabel: "Как устроена отгрузка по России",
-    detailText:
-      "Официальный склад в Москве выдаёт заказы в день обращения и отправляет посылки курьерской службой в 89 регионов с проверкой подлинности на каждой упаковке.",
-  },
-  {
-    id: "direct-model",
-    index: "02",
-    category: "Прямая модель",
-    metric: "−25%",
-    metricUnit: "от одной упаковки",
-    title: "Вознаграждения вместо бюджета на рекламу",
-    insight:
-      "Вместо торговых сетей и наружной рекламы 4Life платит людям, которые делятся опытом и открывают покупателям прямой доступ к цене склада.",
-    detailLabel: "Почему скидка действует сразу",
-    detailText:
-      "Партнёрский код сразу убирает розничную наценку без обязательных закупок, а единая облачная система автоматически закрепляет покупку за рекомендателем.",
-  },
-  {
-    id: "mentorship",
-    index: "03",
-    category: "Сопровождение",
-    metric: "1 на 1",
-    metricUnit: "личное наставничество",
-    title: "Спокойный ритм рядом с вашей профессией",
-    insight:
-      "Прямая поддержка Александра Тощева без давления и сложных анкет, с официальными рублёвыми выплатами в России с первого же месяца.",
-    detailLabel: "Как происходит официальный вывод",
-    detailText:
-      "С первых начислений бонусы оплачивают ваши собственные заказы, а при росте дохода переводятся официально на банковскую карту или расчётный счёт в РФ.",
-  },
-] as const;
-
-export const ZOOM_EXIT_COORDINATES: readonly [
-  ExitCoordinateSpec,
-  ExitCoordinateSpec,
-  ExitCoordinateSpec,
-] = [
-  {
-    index: "01",
-    label: "Свободный старт",
-    value: "От одной упаковки без обязательных закупок",
-  },
-  {
-    index: "02",
-    label: "Официально в РФ",
-    value: "Прозрачные перечисления на карту или счёт",
-  },
-  {
-    index: "03",
-    label: "Глубина масштаба",
-    value: "15 ступеней развития и премии первого года",
-  },
-] as const;
-
-export const ZOOM_EXIT_COPY = {
-  watermark: "LIFE REWARDS · 1998",
-  eyebrow: "Открытая модель · Россия и Евразия",
-  statement:
-    "Точная математика выплат, все 15 ступеней развития и порядок официального вывода в России собраны на отдельной странице.",
-  primaryCta: "Открыть модель партнёрства",
-  secondaryCta: "Обсудить с Александром",
-} as const;
-
-/**
- * Converts target visible coordinates at `progress = 0` into anti-blur CSS layout box
- * inside a `transform-origin: center center` layer starting at `placement.startScale`.
- * Because `rawOffset = visualCenter / startScale` and `rawSize = visualSize / startScale`,
- * applying `scale3d(startScale, startScale, 1)` lands on the exact desired visual rect
- * while rasterizing the layer at 2x–4x native pixel density.
- */
-export function computeAntiBlurCssBox(placement: VisualTilePlacement): ComputedCssBox {
-  const s = placement.startScale;
-  return {
-    rawLeftVw: Number((placement.cx / s).toFixed(3)),
-    rawTopSvh: Number((placement.cy / s).toFixed(3)),
-    rawWidthVw: Number((placement.w / s).toFixed(3)),
-    rawHeightSvh: Number((placement.h / s).toFixed(3)),
-    startScale: s,
-    endScale: placement.endScale,
-  };
-}
-
-/**
- * Evaluates a tile's exact visible bounding rectangle in viewport units relative to screen center
- * `(-50..+50)` at any normalized scroll progress `p ∈ [0..1]`.
- */
-export function computeVisualRectAtProgress(
-  placement: VisualTilePlacement,
-  rawProgress: number,
-): VisualRect {
-  const p = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
-  const box = computeAntiBlurCssBox(placement);
-  const currentScale = box.startScale + (box.endScale - box.startScale) * p;
-  const cx = box.rawLeftVw * currentScale;
-  const cy = box.rawTopSvh * currentScale;
-  const width = box.rawWidthVw * currentScale;
-  const height = box.rawHeightSvh * currentScale;
-  return {
-    left: Number((cx - width / 2).toFixed(3)),
-    right: Number((cx + width / 2).toFixed(3)),
-    top: Number((cy - height / 2).toFixed(3)),
-    bottom: Number((cy + height / 2).toFixed(3)),
-    width: Number(width.toFixed(3)),
-    height: Number(height.toFixed(3)),
-  };
-}
-
-/**
- * Returns the exact axis-aligned separation gap between two rectangles.
- * Positive value = clean Swiss gutter gap; `<= 0` = touching or overlapping.
- */
-export function computeRectSeparation(a: VisualRect, b: VisualRect): number {
-  const gapX = Math.max(b.left - a.right, a.left - b.right);
-  const gapY = Math.max(b.top - a.bottom, a.top - b.bottom);
-  return Number(Math.max(gapX, gapY).toFixed(3));
-}
-```
-
-## FILE: `src_components_sections_PartnershipSection_zoom-portal.css`
+## FILE: `src/components/sections/PartnershipSection/zoom-portal.css`
 
 ```css
 /**
@@ -11569,20 +11930,20 @@ export function computeRectSeparation(a: VisualRect, b: VisualRect): number {
  * («Editorial Gold Zoom-Parallax Portal»). Zero global selectors. Zero WebGL dependencies.
  */
 
-/* ── 1. Sticky Zoom Track Heights (vh fallback + svh precision) ── */
+/* ── 1. Sticky Zoom Track Heights (cinematic slow-motion travel, vh fallback + svh precision) ── */
 .s4-zoom-track[data-track-density="high"] {
-  height: 270vh;
-  height: 270svh;
+  height: 360vh;
+  height: 360svh;
 }
 
 .s4-zoom-track[data-track-density="medium"] {
-  height: 240vh;
-  height: 240svh;
+  height: 320vh;
+  height: 320svh;
 }
 
 .s4-zoom-track[data-track-density="mobile"] {
-  height: 185vh;
-  height: 185svh;
+  height: 225vh;
+  height: 225svh;
 }
 
 .s4-zoom-sticky {
@@ -11594,8 +11955,8 @@ export function computeRectSeparation(a: VisualRect, b: VisualRect): number {
   transform-origin: center center;
 }
 
-/* Promote composited layers strictly on desktop GSAP mode; let css-native auto-promote & keep touch-low at 0 VRAM */
-.s4-zoom-track[data-zoom-mode="gsap"] .s4-zoom-layer {
+/* Promote composited layers strictly on desktop High/Med GSAP mode; keep desktop-low & touch-low at minimal idle VRAM */
+.s4-zoom-track[data-zoom-mode="gsap"]:not([data-tier="low"]) .s4-zoom-layer {
   will-change: transform;
 }
 
@@ -11766,7 +12127,7 @@ export function computeRectSeparation(a: VisualRect, b: VisualRect): number {
     }
 
     .s4-zoom-track[data-zoom-mode="css-native"] .s4-zoom-layer {
-      animation: s4-zp-tile-dive 1ms linear both;
+      animation: s4-zp-tile-dive 1ms cubic-bezier(0.42, 0, 0.58, 1) both;
       animation-timeline: --s4-zoom-track;
       animation-range: contain 0% contain 100%;
     }
@@ -11829,5 +12190,1902 @@ export function computeRectSeparation(a: VisualRect, b: VisualRect): number {
     opacity: 1 !important;
     transform: none !important;
   }
+}
+```
+
+## FILE: `src/components/sections/PartnershipSection/ZoomParallaxPortal.tsx`
+
+```tsx
+/**
+ * @module src/components/sections/PartnershipSection/ZoomParallaxPortal.tsx
+ * @description Act II of Section 4 — Editorial Gold 2D Frontal Zoom-Parallax Portal.
+ * Implements anti-blur full-bleed center scaling (`0.25 -> 1.01` desktop / `0.42 -> 1.01` mobile),
+ * 2x-rasterized satellite tiles (4 visual + 3 atmospheric typographic markers on desktop;
+ * 3 visual + 2 typographic balanced 5-tile mosaic on portrait mobile), and 6-bucket adaptive parity:
+ * - `desktop-high` / `desktop-medium`: Hybrid OGL WebGL2 (4 photo plates with analytic `fwidth()` SDF
+ *   champagne-gold frames, render-on-scroll 0% idle GPU) + DOM/GSAP (3 obsidian typo monoliths) synced
+ *   1:1 to fractional `lenis.animatedScroll`.
+ * - `desktop-low`: 0 WebGL, 0 blur shadows, lightweight DOM/GSAP over CSS sticky (avoids Firefox
+ *   `css-native` scale(0.5) text raster pixelation while staying locked at 60 FPS).
+ * - `touch-high` / `touch-medium` / `touch-low`: 120Hz/60Hz native CSS `animation-timeline: view()`
+ *   with restored crisp champagne-gold frames (0 JS scroll, 0 WebGL; `touch-low` strips heavy blur shadows).
+ * - `static-editorial`: automatic fallback strictly for `prefers-reduced-motion`, `touch-low` + `Save-Data`,
+ *   or legacy browsers lacking CSS Scroll-Driven Animations.
+ */
+
+import { useMediaQuery } from "@/hooks";
+import { type DeviceProfile } from "@/hooks/usePerformanceTier";
+import { lenis } from "@/lib/lenis";
+import { type LenisScrollCallback } from "@/lib/lenis.types";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import React, { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  computeAntiBlurCssBox,
+  shapePortalDiveProgress,
+  STATIC_LOW_MEDIA,
+  ZOOM_PORTAL_VEIL_COPY,
+  ZOOM_TILES,
+  type ZoomTileAsset,
+} from "./zoomPortalData";
+import type {
+  ZoomPortalWebGLHandle,
+  ZoomPortalWebGLTileEntry,
+} from "./ZoomPortalWebGLStage";
+
+const ZoomPortalWebGLStage = lazy(() => import("./ZoomPortalWebGLStage"));
+
+gsap.registerPlugin(ScrollTrigger);
+
+export type ZoomPortalMode = "gsap" | "css-native" | "static-editorial";
+
+interface ZoomParallaxPortalProps {
+  profile: DeviceProfile;
+}
+
+function detectCssScrollDrivenSupport(): boolean {
+  if (
+    typeof window === "undefined" ||
+    typeof CSS === "undefined" ||
+    typeof CSS.supports !== "function"
+  ) {
+    return false;
+  }
+  return (
+    CSS.supports("animation-timeline", "view()") &&
+    CSS.supports("animation-range", "contain 0% contain 100%") &&
+    CSS.supports("view-timeline-name", "--s4-zoom-track")
+  );
+}
+
+/**
+ * Curated Static Editorial Spread for `touch-low`, `prefers-reduced-motion`,
+ * and legacy engines (iOS 17–18 / Firefox ESR) lacking CSS Scroll-Driven Animations.
+ * Zero sticky tracks, zero `will-change`, locked 60 FPS.
+ */
+const StaticEditorialSpread: React.FC<{ reducedMotion: boolean }> = memo(({ reducedMotion }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<boolean>(reducedMotion);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setVisible(true);
+      return undefined;
+    }
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.08 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reducedMotion]);
+
+  return (
+    <div
+      ref={rootRef}
+      data-testid="s4-zoom-static-editorial"
+      className={`mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 py-8 sm:py-12 space-y-4 sm:space-y-5 ${
+        reducedMotion ? "" : `s4-zp-low-enter ${visible ? "is-visible" : ""}`
+      }`}
+    >
+      {/* Primary Architectural Portal Frame with Embedded Manifesto */}
+      <div className="relative aspect-[16/10] sm:aspect-[21/9] w-full overflow-hidden rounded-[1.5rem] border border-[#C9A659]/30 bg-[#050811]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px"
+          style={{
+            backgroundImage:
+              "linear-gradient(90deg, transparent 8%, rgba(232,211,158,0.75) 50%, transparent 92%)",
+          }}
+        />
+        <img
+          src={STATIC_LOW_MEDIA.heroSrc}
+          alt={STATIC_LOW_MEDIA.heroAlt}
+          width={STATIC_LOW_MEDIA.heroWidth}
+          height={STATIC_LOW_MEDIA.heroHeight}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{
+            backgroundImage:
+              "linear-gradient(180deg, rgba(3,5,10,0.22) 0%, rgba(3,5,10,0.48) 54%, rgba(3,5,10,0.92) 100%)",
+          }}
+        />
+        <div className="absolute inset-x-5 sm:inset-x-8 bottom-5 sm:bottom-8 z-20 max-w-2xl space-y-2">
+          <span className="block typography-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.18em] text-[#C9A659]">
+            {ZOOM_PORTAL_VEIL_COPY.eyebrow}
+          </span>
+          <p className="font-sans text-xl sm:text-3xl font-semibold text-[#F0EDE8] leading-[1.15] tracking-[-0.022em] text-balance">
+            {ZOOM_PORTAL_VEIL_COPY.headline}
+          </p>
+        </div>
+      </div>
+
+      {/* Curated 2-Column Asymmetric Companion Frames */}
+      <div className="grid grid-cols-12 gap-3.5 sm:gap-5">
+        <div className="col-span-7 relative aspect-[4/3] overflow-hidden rounded-[1.25rem] border border-white/[0.1] bg-[#050811]">
+          <img
+            src={STATIC_LOW_MEDIA.secondary1Src}
+            alt={STATIC_LOW_MEDIA.secondary1Alt}
+            width={STATIC_LOW_MEDIA.tileWidth}
+            height={STATIC_LOW_MEDIA.tileHeight}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                "linear-gradient(180deg, transparent 45%, rgba(3,5,10,0.72) 100%)",
+            }}
+          />
+        </div>
+
+        <div className="col-span-5 relative aspect-[4/3] sm:aspect-auto overflow-hidden rounded-[1.25rem] border border-[#C9A659]/24 bg-[#060a14] p-4 sm:p-6 flex flex-col justify-between">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px"
+            style={{
+              backgroundImage:
+                "linear-gradient(90deg, transparent 10%, rgba(201,166,89,0.68) 50%, transparent 90%)",
+            }}
+          />
+          <span className="typography-mono text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.18em] text-[#C9A659]">
+            04 · Глава
+          </span>
+          <div className="space-y-1">
+            <span className="block font-sans text-2xl sm:text-4xl font-light tracking-[-0.04em] text-[#F0EDE8] tabular-nums">
+              1998
+            </span>
+            <span className="block typography-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.14em] text-slate-400">
+              РФ · ЕАЭС
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+StaticEditorialSpread.displayName = "StaticEditorialSpread";
+
+const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
+  const isPortraitMobile = useMediaQuery("(max-width: 767px)");
+  const [supportsCssSDA] = useState<boolean>(() => detectCssScrollDrivenSupport());
+
+  const isSaveData = useMemo(() => {
+    if (typeof navigator === "undefined") return false;
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    return Boolean(nav.connection?.saveData);
+  }, []);
+
+  const isTouchBucket = profile.inputClass === "touch" || isPortraitMobile;
+  const isLow = profile.tier === "low";
+
+  const zoomMode: ZoomPortalMode = useMemo(() => {
+    if (profile.prefersReducedMotion) {
+      return "static-editorial";
+    }
+    if (!isTouchBucket) {
+      return "gsap";
+    }
+    if (isLow && isSaveData) {
+      return "static-editorial";
+    }
+    return supportsCssSDA ? "css-native" : "static-editorial";
+  }, [profile.prefersReducedMotion, isTouchBucket, isLow, isSaveData, supportsCssSDA]);
+
+  const useWebGLPhotos = !isTouchBucket && !isLow && zoomMode === "gsap";
+  const webglSsaaDpr = profile.bucket === "desktop-high" ? 2.0 : 1.5;
+
+  const activeTiles = useMemo<
+    readonly {
+      readonly tile: ZoomTileAsset;
+      readonly box: ReturnType<typeof computeAntiBlurCssBox>;
+    }[]
+  >(() => {
+    const filtered: {
+      tile: ZoomTileAsset;
+      box: ReturnType<typeof computeAntiBlurCssBox>;
+    }[] = [];
+    for (const tile of ZOOM_TILES) {
+      const placement = isPortraitMobile ? tile.mobile : tile.desktop;
+      if (!placement) continue;
+      filtered.push({
+        tile,
+        box: computeAntiBlurCssBox(placement),
+      });
+    }
+    return filtered;
+  }, [isPortraitMobile]);
+
+  const webglTiles = useMemo<readonly ZoomPortalWebGLTileEntry[]>(
+    () => activeTiles,
+    [activeTiles],
+  );
+
+  const trackRef = useRef<HTMLDivElement>(null);
+  const layerRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const veilRef = useRef<HTMLDivElement>(null);
+  const centerBezelRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const webglRef = useRef<ZoomPortalWebGLHandle>(null);
+  const progressRef = useRef<number>(0);
+
+  const [isNearForWebGL, setIsNearForWebGL] = useState(false);
+  const [isWebGLReady, setIsWebGLReady] = useState(false);
+  const isWebGLActiveRef = useRef(false);
+  isWebGLActiveRef.current = useWebGLPhotos && isWebGLReady;
+
+  const handleWebGLReadyChange = useCallback((ready: boolean) => {
+    setIsWebGLReady(ready);
+  }, []);
+
+  useEffect(() => {
+    if (!useWebGLPhotos) {
+      setIsNearForWebGL(false);
+      setIsWebGLReady(false);
+      return undefined;
+    }
+
+    // Mount event-driven OGL WebGL2 stage (0.0% idle GPU) immediately under the preloader
+    // instead of firing a mid-scroll IntersectionObserver right on top of Section 3 (`#products`).
+    // This completely eliminates the 70-80ms D3D11 WebGL2 context + HLSL compile jank at Section 3.
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (!cancelled) setIsNearForWebGL(true);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [useWebGLPhotos]);
+
+  // Desktop High / Medium / Low: subpixel Lenis animatedScroll -> synchronous GSAP + OGL draw
+  // (eliminates integer window.scrollY ticks on Lenis's lerp: 0.07 tail & keeps OGL + DOM locked with 0 frames drift).
+  useLayoutEffect(() => {
+    if (zoomMode !== "gsap") return undefined;
+    const track = trackRef.current;
+    if (!track) return undefined;
+
+    let handleLenisScroll: LenisScrollCallback | null = null;
+
+    const ctx = gsap.context(() => {
+      const domTl = gsap.timeline({ paused: true });
+      const overlayTl = gsap.timeline({ paused: true });
+
+      activeTiles.forEach((entry, idx) => {
+        const layerEl = layerRefs.current[idx];
+        if (!layerEl) return;
+        domTl.fromTo(
+          layerEl,
+          { scale: entry.box.startScale, force3D: true },
+          { scale: entry.box.endScale, ease: "none", force3D: true, duration: 1 },
+          0,
+        );
+      });
+
+      // Fade central golden viewfinder bezel out gently as center approaches full-bleed
+      if (centerBezelRef.current) {
+        overlayTl.fromTo(
+          centerBezelRef.current,
+          { opacity: 1 },
+          { opacity: 0, ease: "none", duration: 0.25 },
+          0.62,
+        );
+      }
+
+      // Reveal static 1.0x obsidian veil & bridge manifesto in the final third of the dive
+      if (veilRef.current) {
+        overlayTl.fromTo(
+          veilRef.current,
+          { opacity: 0 },
+          { opacity: 1, ease: "none", duration: 0.26 },
+          0.7,
+        );
+      }
+
+      if (progressBarRef.current) {
+        overlayTl.fromTo(
+          progressBarRef.current,
+          { scaleX: 0.06, force3D: true },
+          { scaleX: 1, ease: "none", force3D: true, duration: 1 },
+          0,
+        );
+      }
+
+      let lastRawProgress = -1;
+
+      const syncFromScroll = (stInstance: ScrollTrigger, rawY: number, force = false) => {
+        const span = stInstance.end - stInstance.start;
+        const rawProgress =
+          span > 0 ? Math.min(1, Math.max(0, (rawY - stInstance.start) / span)) : 0;
+        if (force || Math.abs(rawProgress - lastRawProgress) > 1e-6) {
+          lastRawProgress = rawProgress;
+          const shapedProgress = shapePortalDiveProgress(rawProgress);
+          progressRef.current = shapedProgress;
+          overlayTl.progress(shapedProgress);
+          // Skip scrubbing the 7 visibility:hidden DOM layers while unified OGL WebGL2 owns rendering
+          if (!isWebGLActiveRef.current) {
+            domTl.progress(shapedProgress);
+          }
+          webglRef.current?.setProgress(shapedProgress);
+        }
+      };
+
+      const readSubpixelScrollY = (stInstance: ScrollTrigger): number => {
+        if (lenis && typeof lenis.animatedScroll === "number") {
+          return lenis.animatedScroll;
+        }
+        return stInstance.scroll();
+      };
+
+      // ScrollTrigger stays authoritative for st.start / st.end across pins, resizes & route restores
+      const st = ScrollTrigger.create({
+        trigger: track,
+        start: "top top",
+        end: "bottom bottom",
+        invalidateOnRefresh: true,
+        onRefresh: (self) => {
+          syncFromScroll(self, readSubpixelScrollY(self), true);
+        },
+        onUpdate: (self) => {
+          if (!lenis) {
+            syncFromScroll(self, self.scroll());
+          }
+        },
+      });
+
+      syncFromScroll(st, readSubpixelScrollY(st), true);
+
+      if (lenis) {
+        handleLenisScroll = (scrollInfo) => {
+          const rawY =
+            typeof scrollInfo.animatedScroll === "number"
+              ? scrollInfo.animatedScroll
+              : scrollInfo.scroll;
+          syncFromScroll(st, rawY);
+        };
+        lenis.on("scroll", handleLenisScroll);
+      }
+    }, track);
+
+    return () => {
+      if (lenis && handleLenisScroll) {
+        lenis.off("scroll", handleLenisScroll);
+      }
+      ctx.revert();
+    };
+  }, [zoomMode, activeTiles]);
+
+  if (zoomMode === "static-editorial") {
+    return <StaticEditorialSpread reducedMotion={profile.prefersReducedMotion} />;
+  }
+
+  const isWebGLActive = useWebGLPhotos && isNearForWebGL && isWebGLReady;
+  const trackDensity = isPortraitMobile
+    ? "mobile"
+    : profile.bucket === "desktop-high"
+      ? "high"
+      : "medium";
+
+  return (
+    <div
+      ref={trackRef}
+      data-testid="s4-zoom-track"
+      data-zoom-mode={zoomMode}
+      data-tier={profile.tier}
+      data-webgl-photos={isWebGLActive ? "active" : "off"}
+      data-track-density={trackDensity}
+      className="s4-zoom-track relative w-full bg-[#03050a]"
+    >
+      <div className="s4-zoom-sticky sticky top-0 w-full overflow-clip bg-[#03050a]">
+        {/* Restrained Radial Studio Warmth Behind Initial Mosaic */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(ellipse 62% 52% at 50% 50%, rgba(201,166,89,0.09) 0%, rgba(22,68,248,0.03) 48%, transparent 74%)",
+          }}
+        />
+
+        {/* Desktop High & Medium: Lazy Event-Driven OGL WebGL2 Stage (ALL 7 mipmapped tiles + Linear-RGB SDF gold frames, 2x/1.5x SSAA, 0% Idle GPU) */}
+        {useWebGLPhotos && isNearForWebGL && (
+          <Suspense fallback={null}>
+            <ZoomPortalWebGLStage
+              ref={webglRef}
+              tiles={webglTiles}
+              ssaaDpr={webglSsaaDpr}
+              initialProgressRef={progressRef}
+              onReadyChange={handleWebGLReadyChange}
+            />
+          </Suspense>
+        )}
+
+        {/* Semantic accessibility copy when all 7 tiles are rendered via WebGL2 mipmapped textures */}
+        {isWebGLActive && (
+          <div className="sr-only">
+            {activeTiles
+              .filter(({ tile }) => tile.kind === "typo")
+              .map(({ tile }) => (
+                <p key={tile.id}>
+                  {tile.typoEyebrow} {tile.typoDisplay} {tile.typoCaption}
+                </p>
+              ))}
+          </div>
+        )}
+
+        {/* 7 Desktop / 5 Portrait Mobile Anti-Blur Zoom Layers (hidden behind unified OGL stage on High/Med) */}
+        {activeTiles.map(({ tile, box }, idx) => {
+          const isCenter = tile.kind === "portal-center";
+          const isTypo = tile.kind === "typo";
+          const hiddenBehindWebGL = isWebGLActive;
+
+          const layerStyle = {
+            zIndex: isCenter ? 10 : 20,
+            transform: `scale3d(${box.startScale}, ${box.startScale}, 1)`,
+            "--zp-start-scale": String(box.startScale),
+            "--zp-end-scale": String(box.endScale),
+            ...(hiddenBehindWebGL ? { visibility: "hidden" as const, opacity: 0, willChange: "auto" as const } : {}),
+          } as React.CSSProperties;
+
+          const frameStyle: React.CSSProperties = {
+            left: `calc(50% + ${box.rawLeftVw}vw)`,
+            top: `calc(50% + ${box.rawTopSvh}svh)`,
+            width: `${box.rawWidthVw}vw`,
+            height: `${box.rawHeightSvh}svh`,
+            transform: "translate3d(-50%, -50%, 0)",
+          };
+
+          // Touch buckets restore full original crisp gold frames (2x-3x Retina has 0 Firefox 1x snapping);
+          // touch-low & desktop-low strip heavy blur drop shadows for locked 60 FPS.
+          // Desktop High/Med render ALL 7 tiles inside OGL WebGL2 (DOM remains ready as instant fallback).
+          const frameBoxClasses = isCenter
+            ? isLow
+              ? "rounded-[32px] bg-[#050811]"
+              : isTouchBucket && profile.tier === "medium"
+                ? "rounded-[32px] bg-[#050811] shadow-[0_24px_64px_rgba(0,0,0,0.78)]"
+                : "rounded-[32px] bg-[#050811] shadow-[0_40px_120px_rgba(0,0,0,0.88)]"
+            : isTouchBucket
+              ? isLow
+                ? "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/30"
+                : profile.tier === "medium"
+                  ? "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/28 shadow-[0_18px_48px_rgba(0,0,0,0.72)]"
+                  : "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/28 shadow-[0_28px_80px_rgba(0,0,0,0.82)]"
+              : isLow
+                ? "rounded-[24px] bg-[#050811]"
+                : "rounded-[24px] bg-[#050811] shadow-[0_28px_80px_rgba(0,0,0,0.84)]";
+
+          return (
+            <div
+              key={tile.id}
+              ref={(el) => {
+                layerRefs.current[idx] = el;
+              }}
+              data-s4-zoom-tile={tile.id}
+              className="s4-zoom-layer pointer-events-none absolute inset-0"
+              style={layerStyle}
+            >
+              <div
+                style={frameStyle}
+                className={`absolute overflow-hidden ${frameBoxClasses}`}
+              >
+                {isTypo ? (
+                  /* Sculpted Architectural Obsidian-Gold Typographic Marker (2x sized for crisp 0.5x start) */
+                  <div
+                    className={`relative flex h-full w-full flex-col justify-between p-7 md:p-10 select-none ${
+                      !isTouchBucket && isLow ? "bg-[#070c18]" : "bg-[#060a14]"
+                    }`}
+                  >
+                    {/* Omit thin 2px DOM hairline on desktop-low (prevents Firefox WebRender 144Hz strobe on slow scale);
+                        Touch buckets (2x-3x Retina) keep crisp hairline, Desktop High/Med render it via OGL Linear-RGB */}
+                    {isTouchBucket && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(90deg, transparent 8%, rgba(232,211,158,0.84) 50%, transparent 92%)",
+                        }}
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          !isTouchBucket && isLow
+                            ? "radial-gradient(ellipse 84% 62% at 32% 0%, rgba(201,166,89,0.16) 0%, transparent 74%)"
+                            : "radial-gradient(ellipse 80% 60% at 30% 0%, rgba(201,166,89,0.12) 0%, transparent 72%)",
+                      }}
+                    />
+
+                    <span className="relative z-10 typography-mono text-[18px] md:text-[21px] uppercase tracking-[0.2em] text-[#C9A659]">
+                      {tile.typoEyebrow}
+                    </span>
+
+                    <div className="relative z-10 space-y-2">
+                      <span className="block font-sans text-[2.5rem] sm:text-[3.1rem] md:text-[clamp(3.6rem,5.4vw,5.4rem)] font-light leading-none tracking-[-0.04em] text-[#F0EDE8] tabular-nums">
+                        {tile.typoDisplay}
+                      </span>
+                      <span className="block typography-mono text-[17px] md:text-[19px] uppercase tracking-[0.16em] text-slate-400">
+                        {isPortraitMobile
+                          ? (tile.typoMobileCaption ?? tile.typoCaption)
+                          : tile.typoCaption}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  /* Crisp WebP Visual Plate (clean obsidian vignette, zero yellow haze) */
+                  <div className="relative h-full w-full bg-[#04070e]">
+                    {tile.imageSrc && (
+                      <img
+                        src={tile.imageSrc}
+                        alt={tile.alt ?? ""}
+                        width={tile.imgWidth}
+                        height={tile.imgHeight}
+                        loading="eager"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                        style={{ objectPosition: tile.focalPosition ?? "50% 50%" }}
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        backgroundImage: isCenter
+                          ? "linear-gradient(180deg, rgba(3,5,10,0.28) 0%, rgba(3,5,10,0.06) 45%, rgba(3,5,10,0.45) 100%)"
+                          : "linear-gradient(180deg, rgba(3,5,10,0.18) 0%, rgba(3,5,10,0.05) 50%, rgba(3,5,10,0.52) 100%)",
+                      }}
+                    />
+                    {isCenter && isTouchBucket && (
+                      <div
+                        ref={centerBezelRef}
+                        aria-hidden="true"
+                        className="s4-portal-bezel pointer-events-none absolute inset-0 rounded-[32px]"
+                        style={{
+                          boxShadow: "inset 0 0 0 3px rgba(201, 166, 89, 0.58)",
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Static 1.0x Sibling Obsidian Veil & Manifesto Bridge (Zero Y-parallax -> 0 Firefox glyph jitter!) */}
+        <div
+          ref={veilRef}
+          data-testid="s4-portal-veil"
+          className="s4-portal-veil pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-6 sm:px-10 text-center"
+          style={{ opacity: 0 }}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse 74% 64% at 50% 50%, rgba(3,5,10,0.72) 0%, rgba(3,5,10,0.45) 58%, rgba(3,5,10,0.88) 100%), linear-gradient(180deg, rgba(3,5,10,0.75) 0%, transparent 22%, transparent 78%, #03050a 100%)",
+            }}
+          />
+
+          <div className="relative z-10 max-w-3xl space-y-4 sm:space-y-5">
+            <span className="block typography-mono text-[10.5px] sm:text-xs uppercase tracking-[0.22em] text-[#C9A659]">
+              {ZOOM_PORTAL_VEIL_COPY.eyebrow}
+            </span>
+            <h3 className="font-sans text-2xl sm:text-4xl lg:text-[3.1rem] font-semibold text-[#F0EDE8] leading-[1.1] tracking-[-0.028em] text-balance">
+              {ZOOM_PORTAL_VEIL_COPY.headline}
+            </h3>
+            <p className="typography-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-slate-300/85 pt-2">
+              {ZOOM_PORTAL_VEIL_COPY.caption}
+            </p>
+          </div>
+        </div>
+
+        {/* Quiet 1px Gold Dive Progress Hairline Along Bottom Edge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[2px] bg-white/[0.06]"
+        >
+          <div
+            ref={progressBarRef}
+            className="s4-portal-progress-bar h-full w-full origin-left"
+            style={{
+              transform: "scaleX(0.06)",
+              backgroundImage: "linear-gradient(90deg, #B9974A, #E8D39E, #F0EDE8)",
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default memo(ZoomParallaxPortal);
+```
+
+## FILE: `src/components/sections/PartnershipSection/ZoomPortalWebGLStage.tsx`
+
+```tsx
+/**
+ * @module src/components/sections/PartnershipSection/ZoomPortalWebGLStage.tsx
+ * @description Event-driven OGL WebGL2 renderer for Section 4 (`desktop-high` & `desktop-medium`).
+ *
+ * Optical & GPU Engineering (Dec 2026):
+ * - Renders ALL 7 tile plates (4 photos + 3 trilinear-mipmapped typography cards baked 1× offscreen
+ *   after `document.fonts.ready`) + ALL 7 brushed champagne-gold frames in 1 unified OGL pass.
+ * - Exact 1D pixel-box coverage + Linear-RGB (gamma 2.2) blending + 2x/1.5x SSAA supersampling on
+ *   1x DPR monitors -> mathematically constant photon energy across every 0.01px subpixel position
+ *   (eliminates half-pixel luminance dip & micro-shimmer in BOTH Firefox WebRender and Chrome Blink).
+ * - Trilinear mipmapping (`LINEAR_MIPMAP_LINEAR` + 4x anisotropy) on all 7 tiles eliminates Windows
+ *   ClearType / WebRender glyph-hinting jump on `1998`, `РФ · ЕАЭС`, and `4LIFE` during slow Lenis tails.
+ * - Strictly event-driven dirty render (`setProgress()` called inside `lenis.on("scroll")`) -> 0% idle GPU.
+ * - Fresh imperative `<canvas>` per mount + dynamic `dpr` updates -> zero `loseContext()` reuse crashes.
+ */
+
+import { getRetainedWarmupImage } from "@/utils/coldBootWarmup";
+import { Mesh, Plane, Program, Renderer, Texture } from "ogl";
+import React, {
+  forwardRef,
+  memo,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from "react";
+import { type ZoomTileAsset } from "./zoomPortalData";
+import {
+  computeWebGLTileFrame,
+  parseFocalPosition,
+  type ComputedCssBox,
+} from "./zoomPortalUtils";
+
+export interface ZoomPortalWebGLTileEntry {
+  readonly tile: ZoomTileAsset;
+  readonly box: ComputedCssBox;
+}
+
+export interface ZoomPortalWebGLHandle {
+  setProgress: (progress: number) => void;
+}
+
+interface ZoomPortalWebGLStageProps {
+  tiles: readonly ZoomPortalWebGLTileEntry[];
+  /** Target internal SSAA scale (`2.0` on High, `1.5` on Medium) for Retina-grade smoothness on 1x screens */
+  ssaaDpr: number;
+  initialProgressRef: React.MutableRefObject<number>;
+  onReadyChange: (ready: boolean) => void;
+}
+
+const SHADOW_PAD_PX = 56;
+
+const VERTEX_WEBGL2 = `#version 300 es
+precision highp float;
+in vec3 position;
+in vec2 uv;
+uniform vec2 uViewport;
+uniform vec2 uCenterPx;
+uniform vec2 uCardSize;
+uniform float uPad;
+out vec2 vUv;
+void main() {
+  vUv = uv;
+  vec2 paddedSize = uCardSize + vec2(uPad * 2.0);
+  vec2 localPx = position.xy * paddedSize;
+  vec2 screenPx = vec2(uCenterPx.x + localPx.x, -uCenterPx.y + localPx.y);
+  vec2 ndc = screenPx / max(uViewport * 0.5, vec2(1.0));
+  gl_Position = vec4(ndc, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT_WEBGL2 = `#version 300 es
+precision highp float;
+uniform sampler2D tMap;
+uniform vec2 uCardSize;
+uniform float uPad;
+uniform float uRadius;
+uniform float uImgAspect;
+uniform vec2 uFocal;
+uniform float uTexReady;
+uniform float uIsCenter;
+uniform float uIsTypo;
+uniform float uBorderPx;
+uniform float uBezelAlpha;
+in vec2 vUv;
+out vec4 fragColor;
+
+vec3 toLinear(vec3 srgb) {
+  return pow(max(srgb, vec3(0.0)), vec3(2.2));
+}
+
+vec3 toSrgb(vec3 lin) {
+  return pow(max(lin, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+vec2 getCoverUv(vec2 uv, float planeAspect, float imgAspect, vec2 focal) {
+  vec2 outUv = uv;
+  if (imgAspect > planeAspect) {
+    float scaleX = planeAspect / imgAspect;
+    outUv.x = (uv.x - focal.x) * scaleX + focal.x;
+  } else {
+    float scaleY = imgAspect / planeAspect;
+    float glFocalY = 1.0 - focal.y;
+    outUv.y = (uv.y - glFocalY) * scaleY + glFocalY;
+  }
+  return clamp(outUv, 0.0, 1.0);
+}
+
+void main() {
+  vec2 paddedSize = uCardSize + vec2(uPad * 2.0);
+  vec2 p = (vUv - 0.5) * paddedSize;
+  vec2 halfSize = uCardSize * 0.5;
+  float r = min(uRadius, min(halfSize.x, halfSize.y));
+
+  // Analytic rounded-rect SDF in CSS pixels (negative inside, 0 on outer edge, positive outside)
+  vec2 q = abs(p) - (halfSize - vec2(r));
+  float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+
+  // Soft downward-offset obsidian drop shadow outside the card
+  float shadowOffsetY = mix(10.0, 14.0, uIsCenter);
+  vec2 qS = abs(p + vec2(0.0, shadowOffsetY)) - (halfSize - vec2(r));
+  float distS = length(max(qS, 0.0)) + min(max(qS.x, qS.y), 0.0) - r;
+  float shadowSpread = mix(19.0, 24.0, uIsCenter);
+  float shadowStrength = mix(0.56, 0.64, uIsCenter) * mix(1.0, uBezelAlpha, uIsCenter);
+  float shadowFalloff = exp(-max(distS, 0.0) / shadowSpread) * smoothstep(uPad, uPad * 0.18, max(distS, 0.0));
+  float shadowAlpha = shadowFalloff * shadowStrength;
+
+  // Exact 1D pixel-box coverage integral (energy-conserving across every 0.01px subpixel offset)
+  float pxW = max(fwidth(dist), 0.5);
+  float cardAlpha = clamp(0.5 - dist / pxW, 0.0, 1.0);
+  if (cardAlpha <= 0.002 && shadowAlpha <= 0.002) discard;
+
+  vec2 cardUv = clamp((p + halfSize) / max(vec2(1.0), uCardSize), 0.0, 1.0);
+  vec3 obsidian = vec3(0.0118, 0.0196, 0.0392); // #03050a
+  vec3 champagne = vec3(0.7882, 0.6510, 0.3490); // #C9A659
+  vec3 warmIvory = vec3(0.9098, 0.8275, 0.6196); // #E8D39E
+
+  float planeAspect = uCardSize.x / max(1.0, uCardSize.y);
+  vec2 texUv = uIsTypo > 0.5
+    ? cardUv
+    : getCoverUv(cardUv, planeAspect, max(0.01, uImgAspect), uFocal);
+  vec3 texCol = texture(tMap, texUv).rgb;
+  vec3 baseCol = mix(vec3(0.0157, 0.0275, 0.0549), vec3(0.0235, 0.0392, 0.0784), uIsTypo);
+  vec3 col = mix(baseCol, texCol, uTexReady);
+
+  // Subtle dark editorial vignette strictly for photo tiles (typo canvas already carries studio lighting)
+  if (uIsTypo <= 0.5) {
+    float topDark = smoothstep(0.55, 1.0, cardUv.y) * mix(0.18, 0.28, uIsCenter);
+    float botDark = smoothstep(0.50, 0.0, cardUv.y) * mix(0.52, 0.45, uIsCenter);
+    float midDark = mix(0.05, 0.06, uIsCenter);
+    float vig = max(midDark, max(topDark, botDark));
+    col = mix(col, obsidian, vig);
+  }
+
+  // Exact 1D pixel-box coverage for the inner champagne-gold frame strictly inside [-uBorderPx .. 0]
+  // Blended in Linear Light (gamma 2.2) so thin hairline luminance NEVER dips on half-pixels!
+  float innerCut = clamp(0.5 - (dist + uBorderPx) / pxW, 0.0, 1.0);
+  float rimCov = max(0.0, cardAlpha - innerCut) / max(cardAlpha, 0.001);
+  float topSpec = smoothstep(0.56, 1.0, cardUv.y);
+  float topEdgeMask = smoothstep(0.94, 1.0, cardUv.y) * smoothstep(0.08, 0.48, cardUv.x) * smoothstep(0.92, 0.52, cardUv.x);
+  vec3 rimColor = mix(champagne, warmIvory, clamp(topSpec * 0.55 + uIsTypo * topEdgeMask * 0.42, 0.0, 1.0));
+  float satRimOpacity = mix(
+    0.34 + topSpec * 0.14,
+    0.30 + topSpec * 0.16 + topEdgeMask * 0.38,
+    uIsTypo
+  );
+  float rimOpacity = mix(satRimOpacity, 0.58 * uBezelAlpha, uIsCenter);
+  float rimBlend = clamp(rimCov * rimOpacity, 0.0, 1.0);
+  col = toSrgb(mix(toLinear(col), toLinear(rimColor), rimBlend));
+
+  // Premultiplied Porter-Duff Over: crisp card over soft obsidian drop shadow
+  vec4 fg = vec4(col * cardAlpha, cardAlpha);
+  vec4 sh = vec4(obsidian * shadowAlpha, shadowAlpha);
+  vec4 outCol = fg + sh * (1.0 - fg.a);
+  if (outCol.a <= 0.002) discard;
+  fragColor = outCol;
+}
+`;
+
+const VERTEX_WEBGL1 = `
+precision highp float;
+attribute vec3 position;
+attribute vec2 uv;
+uniform vec2 uViewport;
+uniform vec2 uCenterPx;
+uniform vec2 uCardSize;
+uniform float uPad;
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  vec2 paddedSize = uCardSize + vec2(uPad * 2.0);
+  vec2 localPx = position.xy * paddedSize;
+  vec2 screenPx = vec2(uCenterPx.x + localPx.x, -uCenterPx.y + localPx.y);
+  vec2 ndc = screenPx / max(uViewport * 0.5, vec2(1.0));
+  gl_Position = vec4(ndc, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT_WEBGL1 = `
+#extension GL_OES_standard_derivatives : enable
+precision highp float;
+uniform sampler2D tMap;
+uniform vec2 uCardSize;
+uniform float uPad;
+uniform float uRadius;
+uniform float uImgAspect;
+uniform vec2 uFocal;
+uniform float uTexReady;
+uniform float uIsCenter;
+uniform float uIsTypo;
+uniform float uBorderPx;
+uniform float uBezelAlpha;
+varying vec2 vUv;
+
+vec3 toLinear(vec3 srgb) {
+  return pow(max(srgb, vec3(0.0)), vec3(2.2));
+}
+
+vec3 toSrgb(vec3 lin) {
+  return pow(max(lin, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+vec2 getCoverUv(vec2 uv, float planeAspect, float imgAspect, vec2 focal) {
+  vec2 outUv = uv;
+  if (imgAspect > planeAspect) {
+    float scaleX = planeAspect / imgAspect;
+    outUv.x = (uv.x - focal.x) * scaleX + focal.x;
+  } else {
+    float scaleY = imgAspect / planeAspect;
+    float glFocalY = 1.0 - focal.y;
+    outUv.y = (uv.y - glFocalY) * scaleY + glFocalY;
+  }
+  return clamp(outUv, 0.0, 1.0);
+}
+
+void main() {
+  vec2 paddedSize = uCardSize + vec2(uPad * 2.0);
+  vec2 p = (vUv - 0.5) * paddedSize;
+  vec2 halfSize = uCardSize * 0.5;
+  float r = min(uRadius, min(halfSize.x, halfSize.y));
+
+  vec2 q = abs(p) - (halfSize - vec2(r));
+  float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+
+  float shadowOffsetY = mix(10.0, 14.0, uIsCenter);
+  vec2 qS = abs(p + vec2(0.0, shadowOffsetY)) - (halfSize - vec2(r));
+  float distS = length(max(qS, 0.0)) + min(max(qS.x, qS.y), 0.0) - r;
+  float shadowSpread = mix(19.0, 24.0, uIsCenter);
+  float shadowStrength = mix(0.56, 0.64, uIsCenter) * mix(1.0, uBezelAlpha, uIsCenter);
+  float shadowFalloff = exp(-max(distS, 0.0) / shadowSpread) * smoothstep(uPad, uPad * 0.18, max(distS, 0.0));
+  float shadowAlpha = shadowFalloff * shadowStrength;
+
+  #ifdef GL_OES_standard_derivatives
+    float pxW = max(fwidth(dist), 0.5);
+  #else
+    float pxW = 1.0;
+  #endif
+  float cardAlpha = clamp(0.5 - dist / pxW, 0.0, 1.0);
+  if (cardAlpha <= 0.002 && shadowAlpha <= 0.002) discard;
+
+  vec2 cardUv = clamp((p + halfSize) / max(vec2(1.0), uCardSize), 0.0, 1.0);
+  vec3 obsidian = vec3(0.0118, 0.0196, 0.0392);
+  vec3 champagne = vec3(0.7882, 0.6510, 0.3490);
+  vec3 warmIvory = vec3(0.9098, 0.8275, 0.6196);
+
+  float planeAspect = uCardSize.x / max(1.0, uCardSize.y);
+  vec2 texUv = uIsTypo > 0.5
+    ? cardUv
+    : getCoverUv(cardUv, planeAspect, max(0.01, uImgAspect), uFocal);
+  vec3 texCol = texture2D(tMap, texUv).rgb;
+  vec3 baseCol = mix(vec3(0.0157, 0.0275, 0.0549), vec3(0.0235, 0.0392, 0.0784), uIsTypo);
+  vec3 col = mix(baseCol, texCol, uTexReady);
+
+  if (uIsTypo <= 0.5) {
+    float topDark = smoothstep(0.55, 1.0, cardUv.y) * mix(0.18, 0.28, uIsCenter);
+    float botDark = smoothstep(0.50, 0.0, cardUv.y) * mix(0.52, 0.45, uIsCenter);
+    float midDark = mix(0.05, 0.06, uIsCenter);
+    float vig = max(midDark, max(topDark, botDark));
+    col = mix(col, obsidian, vig);
+  }
+
+  float innerCut = clamp(0.5 - (dist + uBorderPx) / pxW, 0.0, 1.0);
+  float rimCov = max(0.0, cardAlpha - innerCut) / max(cardAlpha, 0.001);
+  float topSpec = smoothstep(0.56, 1.0, cardUv.y);
+  float topEdgeMask = smoothstep(0.94, 1.0, cardUv.y) * smoothstep(0.08, 0.48, cardUv.x) * smoothstep(0.92, 0.52, cardUv.x);
+  vec3 rimColor = mix(champagne, warmIvory, clamp(topSpec * 0.55 + uIsTypo * topEdgeMask * 0.42, 0.0, 1.0));
+  float satRimOpacity = mix(
+    0.34 + topSpec * 0.14,
+    0.30 + topSpec * 0.16 + topEdgeMask * 0.38,
+    uIsTypo
+  );
+  float rimOpacity = mix(satRimOpacity, 0.58 * uBezelAlpha, uIsCenter);
+  float rimBlend = clamp(rimCov * rimOpacity, 0.0, 1.0);
+  col = toSrgb(mix(toLinear(col), toLinear(rimColor), rimBlend));
+
+  vec4 fg = vec4(col * cardAlpha, cardAlpha);
+  vec4 sh = vec4(obsidian * shadowAlpha, shadowAlpha);
+  vec4 outCol = fg + sh * (1.0 - fg.a);
+  if (outCol.a <= 0.002) discard;
+  gl_FragColor = outCol;
+}
+`;
+
+function drawTrackedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  trackingPx: number,
+): void {
+  if (Math.abs(trackingPx) < 0.01) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  let cursorX = x;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    ctx.fillText(ch, cursorX, y);
+    cursorX += ctx.measureText(ch).width + trackingPx;
+  }
+}
+
+/**
+ * Bakes a crisp high-resolution offscreen Canvas2D texture for an editorial obsidian typo card
+ * (`1998`, `РФ · ЕАЭС`, `4LIFE`). Uploaded into WebGL2 with `LINEAR_MIPMAP_LINEAR` + 4x anisotropy
+ * so typography scales with the exact same liquid cinema smoothness as mipmapped photographs.
+ */
+function bakeTypoCardCanvas(
+  tile: ZoomTileAsset,
+  box: ComputedCssBox,
+  viewportW: number,
+  viewportH: number,
+  existingCanvas?: HTMLCanvasElement,
+): HTMLCanvasElement {
+  const rawW = Math.max(160, (box.rawWidthVw / 100) * viewportW);
+  const rawH = Math.max(120, (box.rawHeightSvh / 100) * viewportH);
+
+  // Oversample 1.5x above the already-2x raw CSS box (capped at 1536px max side)
+  const maxSide = Math.max(rawW, rawH);
+  const bakeScale = Math.min(1.5, 1536 / maxSide);
+  const pxW = Math.max(64, Math.round(rawW * bakeScale));
+  const pxH = Math.max(64, Math.round(rawH * bakeScale));
+
+  const canvas = existingCanvas ?? document.createElement("canvas");
+  if (canvas.width !== pxW || canvas.height !== pxH) {
+    canvas.width = pxW;
+    canvas.height = pxH;
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+
+  ctx.save();
+  ctx.scale(pxW / rawW, pxH / rawH);
+
+  // 1. Matte obsidian base (#060a14)
+  ctx.fillStyle = "#060a14";
+  ctx.fillRect(0, 0, rawW, rawH);
+
+  // 2. Subtle top-left radial champagne studio sheen (matches CSS `ellipse 80% 60% at 30% 0%`)
+  ctx.save();
+  ctx.translate(rawW * 0.3, 0);
+  ctx.scale(rawW * 0.8, rawH * 0.6);
+  const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.72);
+  grad.addColorStop(0, "rgba(201, 166, 89, 0.13)");
+  grad.addColorStop(1, "rgba(201, 166, 89, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(-1.5, -0.5, 3, 2);
+  ctx.restore();
+
+  const isMd = viewportW >= 768;
+  const pad = isMd ? 40 : 28;
+  const monoFont = '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
+  const sansFont = '"Manrope Variable", "Manrope", system-ui, sans-serif';
+
+  // 3. Top eyebrow (`04 · ГЛАВА`, `ГЕОГРАФИЯ`, `ОСНОВА`)
+  if (tile.typoEyebrow) {
+    const eyebrowSize = isMd ? 21 : 18;
+    ctx.font = `400 ${eyebrowSize}px ${monoFont}`;
+    ctx.fillStyle = "#C9A659";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    drawTrackedText(ctx, tile.typoEyebrow.toUpperCase(), pad, pad, eyebrowSize * 0.2);
+  }
+
+  // 4. Bottom caption (`ПАРТНЁРСТВО 4LIFE`, `ПРЯМАЯ МОДЕЛЬ БЕЗ ПОСРЕДНИКОВ`, `ЕДИНАЯ ПЛАТФОРМА`)
+  const captionSize = isMd ? 19 : 17;
+  const captionText = (tile.typoCaption ?? "").toUpperCase();
+  const captionLineH = captionSize * 1.35;
+  const captionY = rawH - pad - captionLineH;
+
+  if (captionText) {
+    ctx.font = `400 ${captionSize}px ${monoFont}`;
+    ctx.fillStyle = "#94a3b8";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    drawTrackedText(ctx, captionText, pad, captionY, captionSize * 0.16);
+  }
+
+  // 5. Monumental display numeral/title (`1998`, `РФ · ЕАЭС`, `4LIFE`)
+  if (tile.typoDisplay) {
+    const displaySize = isMd
+      ? Math.min(86.4, Math.max(57.6, viewportW * 0.054))
+      : 49.6;
+    ctx.font = `300 ${displaySize}px ${sansFont}`;
+    ctx.fillStyle = "#F0EDE8";
+    ctx.textBaseline = "bottom";
+    ctx.textAlign = "left";
+    const gapBetween = 10;
+    const displayBottomY = captionText ? captionY - gapBetween : rawH - pad;
+    drawTrackedText(ctx, tile.typoDisplay, pad, displayBottomY, -displaySize * 0.04);
+  }
+
+  ctx.restore();
+  return canvas;
+}
+
+interface TileDrawRecord {
+  readonly entry: ZoomPortalWebGLTileEntry;
+  readonly isCenter: boolean;
+  readonly isTypo: boolean;
+  readonly focal: readonly [number, number];
+  readonly texture: Texture;
+  typoCanvas?: HTMLCanvasElement;
+  aspect: number;
+  ready: boolean;
+}
+
+const ZoomPortalWebGLStage = forwardRef<ZoomPortalWebGLHandle, ZoomPortalWebGLStageProps>(
+  ({ tiles, ssaaDpr, initialProgressRef, onReadyChange }, ref) => {
+    const hostRef = useRef<HTMLDivElement>(null);
+    const drawRef = useRef<((progress: number) => void) | null>(null);
+    const updateDprRef = useRef<((nextSsaaDpr: number) => void) | null>(null);
+    const ssaaDprRef = useRef(ssaaDpr);
+    ssaaDprRef.current = ssaaDpr;
+    const onReadyChangeRef = useRef(onReadyChange);
+    onReadyChangeRef.current = onReadyChange;
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        setProgress: (progress: number) => {
+          drawRef.current?.(progress);
+        },
+      }),
+      [],
+    );
+
+    // Update renderer SSAA DPR dynamically without destroying/recreating WebGL context on High <-> Mid toggles
+    useEffect(() => {
+      updateDprRef.current?.(ssaaDpr);
+    }, [ssaaDpr]);
+
+    useEffect(() => {
+      const host = hostRef.current;
+      if (!host || tiles.length === 0) return undefined;
+
+      // Fresh <canvas> per mount guarantees prior `WEBGL_lose_context` cleanup can never poison a reused DOM node
+      const canvas = document.createElement("canvas");
+      canvas.setAttribute("data-testid", "s4-zoom-webgl-stage");
+      canvas.className = "block h-full w-full";
+      host.appendChild(canvas);
+
+      let disposed = false;
+      let contextLost = false;
+      let readyNotified = false;
+      let viewportW = Math.max(1, host.clientWidth || window.innerWidth);
+      let viewportH = Math.max(1, host.clientHeight || window.innerHeight);
+      let lastBakedW = viewportW;
+      let lastBakedH = viewportH;
+      let rebakeTimer: number | null = null;
+
+      const computeEffectiveDpr = (targetSsaa: number): number => {
+        const nativeDpr = window.devicePixelRatio || 1;
+        return Math.min(2.0, Math.max(nativeDpr, targetSsaa));
+      };
+
+      let renderer: Renderer;
+      try {
+        renderer = new Renderer({
+          canvas,
+          alpha: true,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          premultipliedAlpha: true,
+          powerPreference: "high-performance",
+          dpr: computeEffectiveDpr(ssaaDprRef.current),
+        });
+      } catch {
+        canvas.remove();
+        onReadyChangeRef.current(false);
+        return undefined;
+      }
+
+      const gl = renderer.gl;
+      if (!gl || gl.isContextLost()) {
+        canvas.remove();
+        onReadyChangeRef.current(false);
+        return undefined;
+      }
+
+      const isWebGL2 = renderer.isWebgl2;
+      if (!isWebGL2) {
+        gl.getExtension("OES_standard_derivatives");
+      }
+
+      renderer.setSize(viewportW, viewportH);
+      gl.clearColor(0, 0, 0, 0);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+      const geometry = new Plane(gl, { width: 1, height: 1 });
+      const placeholder = new Uint8Array([4, 7, 14, 255]);
+
+      // Order strictly: center-portal drawn FIRST (background), 6 satellites drawn ON TOP
+      const orderedTiles = [...tiles].sort((a, b) => {
+        const aCenter = a.tile.kind === "portal-center" ? 0 : 1;
+        const bCenter = b.tile.kind === "portal-center" ? 0 : 1;
+        return aCenter - bCenter;
+      });
+
+      const anisoExt = isWebGL2
+        ? gl.getExtension("EXT_texture_filter_anisotropic") ||
+          gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic")
+        : null;
+      const maxAniso = anisoExt
+        ? Math.min(4, Number(gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1))
+        : 1;
+
+      const records: TileDrawRecord[] = orderedTiles.map((entry) => {
+        const isTypo = entry.tile.kind === "typo";
+        const texture = new Texture(gl, {
+          image: placeholder,
+          width: 1,
+          height: 1,
+          generateMipmaps: isWebGL2,
+          minFilter: isWebGL2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+          magFilter: gl.LINEAR,
+          wrapS: gl.CLAMP_TO_EDGE,
+          wrapT: gl.CLAMP_TO_EDGE,
+          flipY: true,
+          anisotropy: maxAniso,
+        });
+        return {
+          entry,
+          isCenter: entry.tile.kind === "portal-center",
+          isTypo,
+          focal: parseFocalPosition(entry.tile.focalPosition),
+          texture,
+          aspect:
+            entry.tile.imgWidth && entry.tile.imgHeight
+              ? entry.tile.imgWidth / entry.tile.imgHeight
+              : 16 / 9,
+          ready: false,
+        };
+      });
+
+      const program = new Program(gl, {
+        vertex: isWebGL2 ? VERTEX_WEBGL2 : VERTEX_WEBGL1,
+        fragment: isWebGL2 ? FRAGMENT_WEBGL2 : FRAGMENT_WEBGL1,
+        transparent: true,
+        cullFace: false,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+          tMap: { value: records[0]!.texture },
+          uViewport: { value: [viewportW, viewportH] },
+          uCenterPx: { value: [0, 0] },
+          uCardSize: { value: [100, 100] },
+          uPad: { value: SHADOW_PAD_PX },
+          uRadius: { value: 12 },
+          uImgAspect: { value: 16 / 9 },
+          uFocal: { value: [0.5, 0.5] },
+          uTexReady: { value: 0 },
+          uIsCenter: { value: 0 },
+          uIsTypo: { value: 0 },
+          uBorderPx: { value: 1.5 },
+          uBezelAlpha: { value: 1 },
+        },
+      });
+
+      if (!program.uniformLocations) {
+        for (const rec of records) {
+          if (rec.texture.texture) gl.deleteTexture(rec.texture.texture);
+        }
+        geometry.remove();
+        program.remove();
+        canvas.remove();
+        onReadyChangeRef.current(false);
+        return undefined;
+      }
+
+      const mesh = new Mesh(gl, { geometry, program });
+
+      const drawFrame = (progress: number) => {
+        if (disposed || contextLost || gl.isContextLost() || !program.uniformLocations) return;
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        const uViewport = program.uniforms.uViewport.value as number[];
+        uViewport[0] = viewportW;
+        uViewport[1] = viewportH;
+
+        for (let i = 0; i < records.length; i++) {
+          const rec = records[i]!;
+          const frame = computeWebGLTileFrame(
+            rec.entry.box,
+            rec.isCenter,
+            progress,
+            viewportW,
+            viewportH,
+            SHADOW_PAD_PX,
+          );
+          if (!frame.visible) continue;
+
+          program.uniforms.tMap.value = rec.texture;
+          const uCenterPx = program.uniforms.uCenterPx.value as number[];
+          uCenterPx[0] = frame.centerXPx;
+          uCenterPx[1] = frame.centerYPx;
+          const uCardSize = program.uniforms.uCardSize.value as number[];
+          uCardSize[0] = frame.widthPx;
+          uCardSize[1] = frame.heightPx;
+          const uFocal = program.uniforms.uFocal.value as number[];
+          uFocal[0] = rec.focal[0];
+          uFocal[1] = rec.focal[1];
+
+          program.uniforms.uRadius.value = frame.radiusPx;
+          program.uniforms.uImgAspect.value = rec.aspect;
+          program.uniforms.uTexReady.value = rec.ready ? 1 : 0;
+          program.uniforms.uIsCenter.value = rec.isCenter ? 1 : 0;
+          program.uniforms.uIsTypo.value = rec.isTypo ? 1 : 0;
+          program.uniforms.uBorderPx.value = frame.borderPx;
+          program.uniforms.uBezelAlpha.value = frame.bezelAlpha;
+
+          renderer.render({ scene: mesh, clear: false });
+        }
+      };
+
+      drawRef.current = drawFrame;
+      updateDprRef.current = (nextSsaa: number) => {
+        if (disposed || contextLost || gl.isContextLost()) return;
+        renderer.dpr = computeEffectiveDpr(nextSsaa);
+        renderer.setSize(viewportW, viewportH);
+        drawFrame(initialProgressRef.current);
+      };
+
+      let prepRafId: number | null = null;
+      const cancelPrepRaf = () => {
+        if (prepRafId !== null) {
+          cancelAnimationFrame(prepRafId);
+          prepRafId = null;
+        }
+      };
+
+      const maybeNotifyReady = () => {
+        if (disposed || contextLost || readyNotified) return;
+        if (records.every((r) => r.ready)) {
+          readyNotified = true;
+          drawFrame(initialProgressRef.current);
+          onReadyChangeRef.current(true);
+        }
+      };
+
+      // Time-sliced progressive baking (1 Canvas2D card per frame) eliminates the 71.9ms synchronous
+      // main-thread jank spike when entering Section 3 (`#products`) 1500px above Section 4.
+      const bakeTypoCardsProgressively = (forceRedrawAfterEach = false) => {
+        if (disposed || contextLost || gl.isContextLost()) return;
+        cancelPrepRaf();
+        lastBakedW = viewportW;
+        lastBakedH = viewportH;
+
+        const typoRecords = records.filter((r) => r.isTypo);
+        let idx = 0;
+
+        const stepBake = () => {
+          prepRafId = null;
+          if (disposed || contextLost || gl.isContextLost()) return;
+          const rec = typoRecords[idx];
+          if (!rec) {
+            if (readyNotified) {
+              drawFrame(initialProgressRef.current);
+            } else {
+              maybeNotifyReady();
+            }
+            return;
+          }
+
+          const baked = bakeTypoCardCanvas(
+            rec.entry.tile,
+            rec.entry.box,
+            viewportW,
+            viewportH,
+            rec.typoCanvas,
+          );
+          rec.typoCanvas = baked;
+          rec.aspect = baked.width / Math.max(1, baked.height);
+          rec.texture.image = baked;
+          rec.texture.needsUpdate = true;
+          rec.ready = true;
+          idx += 1;
+
+          if (forceRedrawAfterEach && readyNotified) {
+            drawFrame(initialProgressRef.current);
+          }
+
+          if (idx < typoRecords.length) {
+            prepRafId = requestAnimationFrame(stepBake);
+          } else {
+            if (readyNotified) {
+              drawFrame(initialProgressRef.current);
+            } else {
+              maybeNotifyReady();
+            }
+          }
+        };
+
+        prepRafId = requestAnimationFrame(stepBake);
+      };
+
+      const bindImageToRecord = (rec: TileDrawRecord, img: HTMLImageElement) => {
+        if (disposed || contextLost || gl.isContextLost()) return;
+        rec.aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+        rec.texture.image = img;
+        rec.texture.needsUpdate = true;
+        rec.ready = true;
+        if (readyNotified) {
+          drawFrame(initialProgressRef.current);
+        } else {
+          maybeNotifyReady();
+        }
+      };
+
+      // Stagger cached photo uploads 1 per frame, then progressively bake the 3 typo cards (0ms jank on Section 3)
+      const cachedPhotoQueue: Array<{ rec: TileDrawRecord; img: HTMLImageElement }> = [];
+      for (const rec of records) {
+        if (rec.isTypo) continue;
+        const src = rec.entry.tile.imageSrc;
+        if (!src) {
+          rec.ready = true;
+          continue;
+        }
+        const cached = getRetainedWarmupImage(src);
+        if (cached) {
+          cachedPhotoQueue.push({ rec, img: cached });
+          continue;
+        }
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => bindImageToRecord(rec, img);
+        img.onerror = () => {
+          rec.ready = true;
+          maybeNotifyReady();
+        };
+        img.src = src;
+        if (img.complete && img.naturalWidth > 0) {
+          cachedPhotoQueue.push({ rec, img });
+        }
+      }
+
+      const startTypoBakeWhenFontsReady = () => {
+        if (disposed || contextLost || gl.isContextLost()) return;
+        // Fast-path avoids synchronous FontFaceSet::GetReady layout flush when fonts are already loaded
+        if (typeof document !== "undefined" && document.fonts && document.fonts.status !== "loaded") {
+          void document.fonts.ready.then(() => {
+            bakeTypoCardsProgressively(false);
+          });
+        } else {
+          bakeTypoCardsProgressively(false);
+        }
+      };
+
+      let photoIdx = 0;
+      const pumpCachedPhotos = () => {
+        prepRafId = null;
+        if (disposed || contextLost || gl.isContextLost()) return;
+        const item = cachedPhotoQueue[photoIdx];
+        if (item) {
+          bindImageToRecord(item.rec, item.img);
+          photoIdx += 1;
+          prepRafId = requestAnimationFrame(pumpCachedPhotos);
+        } else {
+          startTypoBakeWhenFontsReady();
+        }
+      };
+
+      prepRafId = requestAnimationFrame(pumpCachedPhotos);
+
+      const resizeObserver = new ResizeObserver((entries) => {
+        if (disposed || contextLost || gl.isContextLost()) return;
+        const rect = entries[0]?.contentRect;
+        if (!rect || rect.width < 2 || rect.height < 2) return;
+        viewportW = Math.round(rect.width);
+        viewportH = Math.round(rect.height);
+        renderer.dpr = computeEffectiveDpr(ssaaDprRef.current);
+        renderer.setSize(viewportW, viewportH);
+        if (readyNotified) {
+          drawFrame(initialProgressRef.current);
+        }
+
+        // Debounced progressive rebake of the 3 typo cards only when viewport geometry shifts noticeably
+        if (Math.abs(viewportW - lastBakedW) > 32 || Math.abs(viewportH - lastBakedH) > 32) {
+          if (rebakeTimer !== null) window.clearTimeout(rebakeTimer);
+          rebakeTimer = window.setTimeout(() => {
+            rebakeTimer = null;
+            bakeTypoCardsProgressively(true);
+          }, 180);
+        }
+      });
+      resizeObserver.observe(host);
+
+      const handleContextLost = (e: Event) => {
+        e.preventDefault();
+        cancelPrepRaf();
+        contextLost = true;
+        readyNotified = false;
+        onReadyChangeRef.current(false);
+      };
+
+      canvas.addEventListener("webglcontextlost", handleContextLost, false);
+
+      return () => {
+        disposed = true;
+        cancelPrepRaf();
+        drawRef.current = null;
+        updateDprRef.current = null;
+        if (rebakeTimer !== null) window.clearTimeout(rebakeTimer);
+        resizeObserver.disconnect();
+        canvas.removeEventListener("webglcontextlost", handleContextLost);
+        for (const rec of records) {
+          if (rec.texture.texture) {
+            gl.deleteTexture(rec.texture.texture);
+          }
+          rec.typoCanvas = undefined;
+        }
+        geometry.remove();
+        program.remove();
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+        canvas.remove();
+        onReadyChangeRef.current(false);
+      };
+    }, [tiles, initialProgressRef]);
+
+    return (
+      <div
+        ref={hostRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+      />
+    );
+  },
+);
+
+ZoomPortalWebGLStage.displayName = "ZoomPortalWebGLStage";
+
+export default memo(ZoomPortalWebGLStage);
+```
+
+## FILE: `src/components/sections/PartnershipSection/zoomPortalUtils.ts`
+
+```ts
+/**
+ * @module src/components/sections/PartnershipSection/zoomPortalUtils.ts
+ * @description Asset-free pure domain copy (Layer-1 Russian Copywriting Constitution),
+ * anti-blur 2D Zoom-Parallax geometry engine (Desktop 7-tile / Mobile Portrait 5-tile),
+ * and deterministic overlap/coverage evaluators for Node unit testing.
+ */
+
+export type ZoomTileKind = "portal-center" | "photo" | "typo";
+export type ZoomTileId =
+  | "center-portal"
+  | "top-wide"
+  | "left-tall"
+  | "right-mid"
+  | "bottom-center"
+  | "bottom-left"
+  | "bottom-right-accent";
+
+export interface VisualTilePlacement {
+  /** Desired visible center X offset from viewport center in `vw` at progress = 0 */
+  readonly cx: number;
+  /** Desired visible center Y offset from viewport center in `svh` at progress = 0 */
+  readonly cy: number;
+  /** Desired visible width in `vw` at progress = 0 */
+  readonly w: number;
+  /** Desired visible height in `svh` at progress = 0 */
+  readonly h: number;
+  /** Layer scale at progress = 0 (0.25/0.42 for full-bleed center; 0.5 for 2x-rasterized satellites) */
+  readonly startScale: number;
+  /** Layer scale at progress = 1 */
+  readonly endScale: number;
+}
+
+export interface ComputedCssBox {
+  readonly rawLeftVw: number;
+  readonly rawTopSvh: number;
+  readonly rawWidthVw: number;
+  readonly rawHeightSvh: number;
+  readonly startScale: number;
+  readonly endScale: number;
+}
+
+export interface VisualRect {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface ZoomTileSpecBase {
+  readonly id: ZoomTileId;
+  readonly kind: ZoomTileKind;
+  readonly desktop: VisualTilePlacement;
+  /** `null` hides the tile on portrait viewports (<768px) to keep 5 balanced non-overlapping frames */
+  readonly mobile: VisualTilePlacement | null;
+  readonly alt?: string;
+  readonly focalPosition?: string;
+  /** Atmospheric editorial markers strictly for typo tiles (zero duplication of Act III pillars) */
+  readonly typoEyebrow?: string;
+  readonly typoDisplay?: string;
+  readonly typoCaption?: string;
+  /** Compact mobile caption for narrow portrait columns (guaranteed fit at 360px) */
+  readonly typoMobileCaption?: string;
+}
+
+export interface PillarLedgerSpec {
+  readonly id: "infrastructure" | "direct-model" | "mentorship";
+  readonly index: "01" | "02" | "03";
+  readonly category: string;
+  readonly metric: string;
+  readonly metricUnit: string;
+  readonly title: string;
+  readonly insight: string;
+  readonly detailLabel: string;
+  readonly detailText: string;
+}
+
+export interface ExitCoordinateSpec {
+  readonly index: "01" | "02" | "03";
+  readonly label: string;
+  readonly value: string;
+}
+
+// ── ACT I: EXHALE MANIFESTO COPY (Layer 1 — Zero Jargon, Zero Root Echo) ──
+export const ZOOM_MANIFESTO_COPY = {
+  eyebrow: "04 · Партнёрство 4Life",
+  coordinateCenter: "Прямая модель · Россия и Евразия",
+  coordinateRight: "С 1998 года",
+  headlineLine1: "Когда личный результат",
+  headlineLine2Italic: "перерастает в своё дело",
+  lead: "Сильные рекомендации обходятся без продаж и уговоров. Вы делитесь тем, во что верите сами, а производство и доставку по России уже взяла на себя компания.",
+  scrollCue: "Листайте вниз · Войти в масштаб",
+} as const;
+
+// ── ACT II: PORTAL VEIL COPY (Reveals in static 1.0x sibling layer at progress 0.72 -> 1.0) ──
+export const ZOOM_PORTAL_VEIL_COPY = {
+  eyebrow: "От личного опыта к системе",
+  headline: "Три опоры, на которых строится спокойное дело",
+  caption: "Производство в США · Прямая выгода покупателя · Личное наставничество",
+} as const;
+
+// ── ACT II: 7 DESKTOP / 5 MOBILE PORTRAIT TILES (4 Visual + 3 Architectural Typo Markers) ──
+// Zero overlap at progress = 0 verified mathematically by `zoomPortalUtils.test.ts`.
+export const ZOOM_TILE_SPECS: readonly ZoomTileSpecBase[] = [
+  {
+    id: "center-portal",
+    kind: "portal-center",
+    alt: "Тёплый сумеречный архитектурный горизонт над тёмной зеркальной гладью",
+    focalPosition: "50% 50%",
+    desktop: { cx: 0, cy: 0, w: 25, h: 25, startScale: 0.25, endScale: 1.01 },
+    mobile: { cx: 0, cy: 0, w: 42, h: 42, startScale: 0.42, endScale: 1.01 },
+  },
+  {
+    id: "top-wide",
+    kind: "photo",
+    alt: "Научно-производственный комплекс 4Life в сумерках",
+    focalPosition: "50% 44%",
+    desktop: { cx: 4, cy: -29, w: 34, h: 26, startScale: 0.5, endScale: 2.45 },
+    mobile: { cx: 4, cy: -33.5, w: 56, h: 18, startScale: 0.5, endScale: 1.7 },
+  },
+  {
+    id: "left-tall",
+    kind: "typo",
+    typoEyebrow: "04 · Глава",
+    typoDisplay: "1998",
+    typoCaption: "Партнёрство 4Life",
+    typoMobileCaption: "РФ · ЕАЭС",
+    desktop: { cx: -27, cy: -8, w: 20, h: 42, startScale: 0.5, endScale: 3.35 },
+    mobile: { cx: -36, cy: -3, w: 24, h: 34, startScale: 0.5, endScale: 2.15 },
+  },
+  {
+    id: "right-mid",
+    kind: "photo",
+    alt: "Спокойный живой разговор и обмен личным опытом",
+    focalPosition: "50% 36%",
+    desktop: { cx: 28, cy: -1, w: 24, h: 25, startScale: 0.5, endScale: 3.15 },
+    mobile: { cx: 36, cy: 2, w: 24, h: 32, startScale: 0.5, endScale: 2.3 },
+  },
+  {
+    id: "bottom-center",
+    kind: "photo",
+    alt: "Камерное рабочее пространство для спокойного планирования",
+    focalPosition: "50% 46%",
+    desktop: { cx: 3.5, cy: 29.5, w: 21, h: 26, startScale: 0.5, endScale: 2.75 },
+    mobile: { cx: -3, cy: 33.5, w: 60, h: 18, startScale: 0.5, endScale: 1.95 },
+  },
+  {
+    id: "bottom-left",
+    kind: "typo",
+    typoEyebrow: "География",
+    typoDisplay: "РФ · ЕАЭС",
+    typoCaption: "Прямая модель без посредников",
+    desktop: { cx: -24, cy: 28.5, w: 27, h: 23, startScale: 0.5, endScale: 3.85 },
+    mobile: null,
+  },
+  {
+    id: "bottom-right-accent",
+    kind: "typo",
+    typoEyebrow: "Основа",
+    typoDisplay: "4LIFE",
+    typoCaption: "Единая платформа",
+    desktop: { cx: 26.5, cy: 25.5, w: 18, h: 18, startScale: 0.5, endScale: 4.25 },
+    mobile: null,
+  },
+] as const;
+
+// ── ACT III: UNBOXED 3-PILLAR SWISS LEDGER (Fresh First Reveal of 70+ / −25% / 1 на 1) ──
+export const SWISS_PILLAR_LEDGER: readonly [
+  PillarLedgerSpec,
+  PillarLedgerSpec,
+  PillarLedgerSpec,
+] = [
+  {
+    id: "infrastructure",
+    index: "01",
+    category: "Инфраструктура",
+    metric: "70+",
+    metricUnit: "стран с единым доступом",
+    title: "Завод и доставка уже работают за вас",
+    insight:
+      "Не нужны товарные запасы, закупки впрок и ручные отправки. Выпуск формул в США и доставка по России полностью на стороне 4Life.",
+    detailLabel: "Как устроена отгрузка по России",
+    detailText:
+      "Официальный склад в Москве выдаёт заказы в день обращения и отправляет посылки курьерской службой в 89 регионов с проверкой подлинности на каждой упаковке.",
+  },
+  {
+    id: "direct-model",
+    index: "02",
+    category: "Прямая модель",
+    metric: "−25%",
+    metricUnit: "от одной упаковки",
+    title: "Вознаграждения вместо бюджета на рекламу",
+    insight:
+      "Вместо торговых сетей и наружной рекламы 4Life платит людям, которые делятся опытом и открывают покупателям прямой доступ к цене склада.",
+    detailLabel: "Почему скидка действует сразу",
+    detailText:
+      "Партнёрский код сразу убирает розничную наценку без обязательных закупок, а единая облачная система автоматически закрепляет покупку за рекомендателем.",
+  },
+  {
+    id: "mentorship",
+    index: "03",
+    category: "Сопровождение",
+    metric: "1 на 1",
+    metricUnit: "личное наставничество",
+    title: "Спокойный ритм рядом с вашей профессией",
+    insight:
+      "Прямая поддержка Александра Тощева без давления и сложных анкет, с официальными рублёвыми выплатами в России с первого же месяца.",
+    detailLabel: "Как происходит официальный вывод",
+    detailText:
+      "С первых начислений бонусы оплачивают ваши собственные заказы, а при росте дохода переводятся официально на банковскую карту или расчётный счёт в РФ.",
+  },
+] as const;
+
+export const ZOOM_EXIT_COORDINATES: readonly [
+  ExitCoordinateSpec,
+  ExitCoordinateSpec,
+  ExitCoordinateSpec,
+] = [
+  {
+    index: "01",
+    label: "Свободный старт",
+    value: "От одной упаковки без обязательных закупок",
+  },
+  {
+    index: "02",
+    label: "Официально в РФ",
+    value: "Прозрачные перечисления на карту или счёт",
+  },
+  {
+    index: "03",
+    label: "Глубина масштаба",
+    value: "15 ступеней развития и премии первого года",
+  },
+] as const;
+
+export const ZOOM_EXIT_COPY = {
+  watermark: "LIFE REWARDS · 1998",
+  eyebrow: "Открытая модель · Россия и Евразия",
+  statement:
+    "Точная математика выплат, все 15 ступеней развития и порядок официального вывода в России собраны на отдельной странице.",
+  primaryCta: "Открыть модель партнёрства",
+  secondaryCta: "Обсудить с Александром",
+} as const;
+
+/**
+ * Converts target visible coordinates at `progress = 0` into anti-blur CSS layout box
+ * inside a `transform-origin: center center` layer starting at `placement.startScale`.
+ * Because `rawOffset = visualCenter / startScale` and `rawSize = visualSize / startScale`,
+ * applying `scale3d(startScale, startScale, 1)` lands on the exact desired visual rect
+ * while rasterizing the layer at 2x–4x native pixel density.
+ */
+export function computeAntiBlurCssBox(placement: VisualTilePlacement): ComputedCssBox {
+  const s = placement.startScale;
+  return {
+    rawLeftVw: Number((placement.cx / s).toFixed(3)),
+    rawTopSvh: Number((placement.cy / s).toFixed(3)),
+    rawWidthVw: Number((placement.w / s).toFixed(3)),
+    rawHeightSvh: Number((placement.h / s).toFixed(3)),
+    startScale: s,
+    endScale: placement.endScale,
+  };
+}
+
+/**
+ * Evaluates a tile's exact visible bounding rectangle in viewport units relative to screen center
+ * `(-50..+50)` at any normalized scroll progress `p ∈ [0..1]`.
+ */
+export function computeVisualRectAtProgress(
+  placement: VisualTilePlacement,
+  rawProgress: number,
+): VisualRect {
+  const p = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
+  const box = computeAntiBlurCssBox(placement);
+  const currentScale = box.startScale + (box.endScale - box.startScale) * p;
+  const cx = box.rawLeftVw * currentScale;
+  const cy = box.rawTopSvh * currentScale;
+  const width = box.rawWidthVw * currentScale;
+  const height = box.rawHeightSvh * currentScale;
+  return {
+    left: Number((cx - width / 2).toFixed(3)),
+    right: Number((cx + width / 2).toFixed(3)),
+    top: Number((cy - height / 2).toFixed(3)),
+    bottom: Number((cy + height / 2).toFixed(3)),
+    width: Number(width.toFixed(3)),
+    height: Number(height.toFixed(3)),
+  };
+}
+
+/**
+ * Returns the exact axis-aligned separation gap between two rectangles.
+ * Positive value = clean Swiss gutter gap; `<= 0` = touching or overlapping.
+ */
+export function computeRectSeparation(a: VisualRect, b: VisualRect): number {
+  const gapX = Math.max(b.left - a.right, a.left - b.right);
+  const gapY = Math.max(b.top - a.bottom, a.top - b.bottom);
+  return Number(Math.max(gapX, gapY).toFixed(3));
+}
+
+export interface WebGLTileFrame {
+  readonly centerXPx: number;
+  readonly centerYPx: number;
+  readonly widthPx: number;
+  readonly heightPx: number;
+  readonly radiusPx: number;
+  readonly borderPx: number;
+  readonly bezelAlpha: number;
+  readonly visible: boolean;
+}
+
+/**
+ * C² smooth cinema crane dive curve (`f(0)=0`, `f(1)=1`, `f'(0)=0`, `f'(1)=0`).
+ * Blends 65% cubic smoothstep + 35% quintic smootherstep so crossing the sticky entry
+ * threshold accelerates smoothly from zero velocity (no abrupt "falling into a pit" shock),
+ * glides steadily through the slow-motion dive, and settles softly into the exit veil.
+ */
+export function shapePortalDiveProgress(rawProgress: number): number {
+  const p = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
+  const cubic = p * p * (3 - 2 * p);
+  const quintic = p * p * p * (p * (6 * p - 15) + 10);
+  return 0.65 * cubic + 0.35 * quintic;
+}
+
+/**
+ * Parses CSS `object-position` percentages (e.g. `"50% 36%"`) into normalized `[0..1, 0..1]`
+ * top-down coordinates for 1:1 parity between DOM `object-cover` and OGL fragment UVs.
+ */
+export function parseFocalPosition(focalPosition?: string): readonly [number, number] {
+  if (!focalPosition) return [0.5, 0.5];
+  const parts = focalPosition.trim().split(/\s+/);
+  const parsePart = (raw?: string): number => {
+    if (!raw) return 0.5;
+    const num = Number.parseFloat(raw);
+    if (!Number.isFinite(num)) return 0.5;
+    return Math.min(1, Math.max(0, raw.endsWith("%") ? num / 100 : num));
+  };
+  return [parsePart(parts[0]), parsePart(parts[1])];
+}
+
+/**
+ * Computes exact viewport-space CSS pixel geometry for a photo tile in the OGL WebGL2 stage
+ * at normalized scroll progress `p ∈ [0..1]`, matching DOM `computeAntiBlurCssBox` 1:1.
+ */
+export function computeWebGLTileFrame(
+  box: ComputedCssBox,
+  isCenter: boolean,
+  rawProgress: number,
+  viewportW: number,
+  viewportH: number,
+  shadowPadPx = 56,
+): WebGLTileFrame {
+  const p = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
+  const scale = box.startScale + (box.endScale - box.startScale) * p;
+  const centerXPx = ((box.rawLeftVw * scale) / 100) * viewportW;
+  const centerYPx = ((box.rawTopSvh * scale) / 100) * viewportH;
+  const widthPx = ((box.rawWidthVw * scale) / 100) * viewportW;
+  const heightPx = ((box.rawHeightSvh * scale) / 100) * viewportH;
+  const radiusPx = (isCenter ? 32 : 24) * scale;
+  const borderPx = isCenter
+    ? Math.min(2.7, Math.max(1.35, 3.2 * scale))
+    : Math.min(2.2, Math.max(1.25, 2.2 * scale));
+  // Matches centerBezelRef fade window [0.62 .. 0.87]
+  const bezelAlpha = isCenter ? Math.max(0, Math.min(1, 1 - (p - 0.62) / 0.25)) : 1;
+
+  const halfW = widthPx * 0.5 + shadowPadPx;
+  const halfH = heightPx * 0.5 + shadowPadPx;
+  const visible =
+    isCenter ||
+    (Math.abs(centerXPx) - halfW <= viewportW * 0.52 &&
+      Math.abs(centerYPx) - halfH <= viewportH * 0.52);
+
+  return {
+    centerXPx,
+    centerYPx,
+    widthPx,
+    heightPx,
+    radiusPx,
+    borderPx,
+    bezelAlpha,
+    visible,
+  };
 }
 ```

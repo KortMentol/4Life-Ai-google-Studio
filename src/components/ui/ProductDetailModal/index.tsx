@@ -112,10 +112,10 @@ const ProductDetailModal = forwardRef<ProductDetailModalHandle, ProductDetailMod
     }, [currentProduct?.id]);
 
     useEffect(() => {
-      if (isOpen) {
-        dragY.set(0);
-        setTimeout(() => closeButtonRef.current?.focus(), 300);
-      }
+      if (!isOpen) return;
+      dragY.set(0);
+      const timer = window.setTimeout(() => closeButtonRef.current?.focus(), 300);
+      return () => window.clearTimeout(timer);
     }, [isOpen, dragY]);
 
     useEffect(() => {

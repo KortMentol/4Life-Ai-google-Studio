@@ -267,7 +267,7 @@ const PerformanceDebug: React.FC = () => {
     const element = dragRef.current;
     if (element) {
       element.style.position = "fixed";
-      element.style.top = "16px";
+      element.style.top = "84px";
       element.style.right = "16px";
     }
   }, []);
@@ -386,6 +386,8 @@ const PerformanceDebug: React.FC = () => {
         >
           {!isCompact && (
             <button
+              type="button"
+              aria-label="Show performance metrics info"
               className={styles.iconBtn}
               onClick={(e) => {
                 e.stopPropagation();
@@ -397,6 +399,8 @@ const PerformanceDebug: React.FC = () => {
             </button>
           )}
           <button
+            type="button"
+            aria-label={isCompact ? "Expand Performance Debug" : "Collapse Performance Debug"}
             className={styles.iconBtn}
             onClick={(e) => {
               e.stopPropagation();
@@ -407,6 +411,8 @@ const PerformanceDebug: React.FC = () => {
             {isCompact ? <Icons.ChevronDown size={14} /> : <Icons.ChevronUp size={14} />}
           </button>
           <button
+            type="button"
+            aria-label="Close Performance Debug"
             className={styles.iconBtn}
             onClick={(e) => {
               e.stopPropagation();

@@ -135,7 +135,7 @@ export const FLAGSHIP_SPOTLIGHT_SPECS: readonly FlagshipSpotlightSpec[] = [
     headline: "Трай-Фактор Формула",
     mechanism:
       "Тройной концентрат пептидов молозива, желтка и нанофракций обучает иммунные клетки распознавать угрозы и вовремя возвращаться в спокойное равновесие.",
-    protocol: "2 капсулы в день · курс 30 дней",
+    protocol: "2 капсулы в день · курс 60 дней",
     metricLabel: "Концентрация ТФ",
     metricValue: "300 мг",
     accentGlow: "rgba(34, 211, 238, 0.24)",
@@ -159,7 +159,7 @@ export const FLAGSHIP_SPOTLIGHT_SPECS: readonly FlagshipSpotlightSpec[] = [
     headline: "Трансфер Фактор Ренуво",
     mechanism:
       "Адаптогенная формула с экстрактами зелёного чая, куркумы, брокколи, винограда, цинком, витамином D и Трай-Фактором. Помогает организму адаптироваться к ежедневному стрессу и быстрее восстанавливать ресурс.",
-    protocol: "2 капсулы в день · курс 30 дней",
+    protocol: "2 капсулы в день · курс 60 дней",
     metricLabel: "Адаптогенный фокус",
     metricValue: "120 капс.",
     accentGlow: "rgba(245, 158, 11, 0.22)",
@@ -504,7 +504,7 @@ export function getLoyaltyProgress(totalLp: number): LoyaltyProgress {
     remainingLp: 0,
     nextTargetLp: 125,
     shortLabel: "125+ LP · Продукт месяца ✓",
-    detailLabel: "Достигнут порог 125 LP — кэшбэк 15% баллами + бесплатный «Продукт месяца»",
+    detailLabel: "Достигнут порог 125 LP — кэшбэк 10–15% баллами + бесплатный «Продукт месяца»",
   };
 }
 

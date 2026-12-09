@@ -13,7 +13,13 @@ export const useEffectsDebug = (): EffectsDebugFlags => {
   if (import.meta.env.DEV && !flags.globalPower) {
     const bypassedFlags = { ...flags };
     (Object.keys(bypassedFlags) as (keyof EffectsDebugFlags)[]).forEach((key) => {
-      if (key !== "globalPower" && key !== "tierOverride") {
+      if (
+        key !== "globalPower" &&
+        key !== "tierOverride" &&
+        key !== "inputOverride" &&
+        key !== "lenisLerp" &&
+        key !== "lenisWheelMultiplier"
+      ) {
         (bypassedFlags as Record<string, unknown>)[key] = false;
       }
     });

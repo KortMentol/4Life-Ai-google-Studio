@@ -24,7 +24,7 @@ import heroBgPC from "@/assets/images/backgrounds/HomePage/bg-hero-PC.webp";
 import { why4LifeVideo } from "@/assets/mediaAssets";
 import { PageEntrance } from "@/components/transitions/PageEntrance";
 import { Button } from "@/components/ui";
-import { useEffectsDebug, useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useEffectsDebug, useIsMobile } from "@/hooks";
 import { scrollTo as lenisScrollTo } from "@/lib/lenis";
 import { damp } from "@/utils/homeExperienceData";
 import { markHomeWarmupReady } from "@/utils/homeWarmupBarrier";
@@ -36,22 +36,8 @@ import BioFieldCanvas from "./BioFieldCanvas";
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface NetworkInformationLike {
-  readonly saveData?: boolean;
-}
-
-const IS_TOUCH_ENV =
-  typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
-
-const getInitialReducedMotion = (): boolean =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const getInitialSaveData = (): boolean =>
-  typeof navigator !== "undefined" &&
-  Boolean((navigator as Navigator & { connection?: NetworkInformationLike }).connection?.saveData);
-
 const HomeHeroSection: React.FC = () => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass, prefersReducedMotion, saveData: saveDataEnabled } = useDeviceProfile();
   const isMobile = useIsMobile();
   const efxFlags = useEffectsDebug();
 
@@ -66,11 +52,10 @@ const HomeHeroSection: React.FC = () => {
   const [isHeroInView, setIsHeroInView] = useState(true);
 
   const isLow = tier === "low";
-  const prefersReducedMotion = getInitialReducedMotion();
-  const saveDataEnabled = getInitialSaveData();
-  const shouldPlayVideo = !isMobile && !isLow && !prefersReducedMotion && !saveDataEnabled;
-  const isHighDesktop = tier === "high" && !isMobile && !IS_TOUCH_ENV && !prefersReducedMotion;
-  const shouldScrollParallax = !isLow && !prefersReducedMotion && efxFlags.heroScrollAnimation;
+  const isTouchEnv = inputClass === "touch";
+  const shouldPlayVideo = !isMobile && !isTouchEnv && !isLow && !prefersReducedMotion && !saveDataEnabled;
+  const isHighDesktop = tier === "high" && !isMobile && !isTouchEnv && !prefersReducedMotion;
+  const shouldScrollParallax = !isLow && !isTouchEnv && !prefersReducedMotion && efxFlags.heroScrollAnimation;
   const shouldDriftPoster = !isLow && !prefersReducedMotion && isHeroInView && (!shouldPlayVideo || !isVideoReady);
 
   // Sync hero scroll parallax 1:1 with Lenis via GSAP ScrollTrigger (0 frames phase lag in Firefox & Chrome)
@@ -207,6 +192,10 @@ const HomeHeroSection: React.FC = () => {
     };
 
     const tick = (now: number) => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -242,7 +231,7 @@ const HomeHeroSection: React.FC = () => {
     };
 
     const kick = () => {
-      if (rafId === 0) {
+      if (rafId === 0 && !document.hidden) {
         lastTime = performance.now();
         rafId = requestAnimationFrame(tick);
       }
@@ -272,11 +261,19 @@ const HomeHeroSection: React.FC = () => {
       kick();
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden && rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const ro = new ResizeObserver(updateRect);
     ro.observe(section);
     section.addEventListener("pointerenter", onPointerEnter, { passive: true });
     section.addEventListener("pointermove", onPointerMove, { passive: true });
     section.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       if (rafId !== 0) cancelAnimationFrame(rafId);
@@ -284,6 +281,7 @@ const HomeHeroSection: React.FC = () => {
       section.removeEventListener("pointerenter", onPointerEnter);
       section.removeEventListener("pointermove", onPointerMove);
       section.removeEventListener("pointerleave", onPointerLeave);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [isHighDesktop]);
 
@@ -333,9 +331,12 @@ const HomeHeroSection: React.FC = () => {
               <img
                 src={heroBgPC}
                 alt=""
+                width={1920}
+                height={1080}
+                loading="eager"
                 decoding="async"
                 {...({ fetchpriority: "high" } as React.ImgHTMLAttributes<HTMLImageElement>)}
-                className={`h-full w-full object-cover object-center brightness-[0.94] contrast-[1.06] ${
+                className={`h-full w-full object-cover object-center ${
                   shouldDriftPoster ? "cinema-poster-drift" : ""
                 }`}
               />
@@ -368,7 +369,7 @@ const HomeHeroSection: React.FC = () => {
           className="absolute inset-0 z-[1]"
           style={{
             backgroundImage:
-              "linear-gradient(180deg, rgba(3,5,10,0.48) 0%, rgba(3,5,10,0.05) 24%, rgba(3,5,10,0.16) 48%, rgba(3,5,10,0.84) 76%, #03050a 100%), radial-gradient(ellipse 76% 54% at 50% 34%, transparent 28%, rgba(3,5,10,0.72) 100%)",
+              "linear-gradient(180deg, rgba(3,5,10,0.52) 0%, rgba(3,5,10,0.08) 24%, rgba(3,5,10,0.22) 48%, rgba(3,5,10,0.86) 75%, #03050a 100%), radial-gradient(ellipse 68% 48% at 18% 72%, rgba(3,5,10,0.68) 0%, transparent 72%), radial-gradient(ellipse 76% 54% at 50% 34%, transparent 28%, rgba(3,5,10,0.74) 100%)",
           }}
         />
 

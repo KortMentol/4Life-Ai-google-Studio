@@ -16,12 +16,12 @@
 import { FluidInstance } from "@/context/FluidContext.types";
 import { useFeatureFlag } from "@/hooks/useEffectsDebug";
 import { useFluid } from "@/hooks/useFluid";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { rafLoop } from "@/lib/rafLoop";
 import WebGLFluidEnhanced from "@/lib/webgl-fluid/index";
 import { getStickyProofDocTop } from "@/utils/documentGeometry";
 import { markHomeWarmupReady } from "@/utils/homeWarmupBarrier";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 const TRANSITION_COVERED = "menu-transition-covered";
 
@@ -30,13 +30,10 @@ interface SectionFluidEffectProps {
 }
 
 const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const { setFluidInstance, resetKey } = useFluid();
 
-  const isTouchDevice = useMemo(
-    () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
-    [],
-  );
+  const isTouchDevice = inputClass === "touch";
 
   const isFluidEnabled = useFeatureFlag("webglFluid", tier !== "low");
   const isPressureHigh = useFeatureFlag("webglFluidPressureHigh", tier === "high");
@@ -272,7 +269,7 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
       }
     };
 
-    const unsub = rafLoop.subscribe(updateScissor);
+    const unsub = rafLoop.subscribe(updateScissor, { idleSleep: true });
     return () => {
       unsub();
       window.removeEventListener("resize", updateGeometryCache);
@@ -419,6 +416,11 @@ const SectionFluidEffect: React.FC<SectionFluidEffectProps> = ({ sectionRef }) =
         if (stopTimerRef.current) {
           clearTimeout(stopTimerRef.current);
           stopTimerRef.current = null;
+        }
+        // Immediately halt Navier-Stokes WebGL simulation while tab is hidden (0% background GPU leak)
+        if (simulationRef.current && isRunningRef.current) {
+          simulationRef.current.stop();
+          isRunningRef.current = false;
         }
       } else {
         const timeAway = (Date.now() - tabHiddenTimeRef.current) / 1000;

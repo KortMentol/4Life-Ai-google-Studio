@@ -39,9 +39,11 @@
   }
 }
 
+/* One-shot entrance only: class is removed onAnimationEnd so Gecko/WebRender NEVER keeps
+ * 17 permanent nsDisplayOpacity + nsDisplayTransform compositor layers alive after reveal. */
 .specimen-cell-enter {
   opacity: 0;
-  animation: specimen-reveal 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: specimen-reveal 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: var(--cell-delay, 0ms);
 }
 
@@ -51,10 +53,9 @@
   background-size: 32px 32px;
 }
 
-/* 1px Outer Hairline Shell — Zero-Paint Perimeter Beam Architecture
+/* 1px Outer Hairline Shell — Single Rounded Clip Boundary (eliminates 3-deep nested DefineRoundedRectClip)
  * NOTE: Deliberately omits `content-visibility: auto` on this compact 17-item grid:
- * skipping/unsleeping cards on scroll forces Firefox WebRender D3D11 VRAM reallocations
- * (`ZwGdiDdDDICreateAllocation`, 35–42ms stalls) and triggers ResizeObserver churn on sticky <main>. */
+ * skipping/unsleeping cards on scroll forces Firefox WebRender D3D11 VRAM reallocations. */
 .apothecary-card {
   position: relative;
   border-radius: 1.5rem;
@@ -64,7 +65,8 @@
   contain: layout style paint;
 }
 
-/* Pre-baked static 280px radial orb moved purely via GPU transform: translate3d() behind the opaque inner surface */
+/* Pre-baked static 280px radial orb moved purely via GPU transform: translate3d() behind the opaque inner surface.
+ * Kept `visibility: hidden` at rest so Gecko skips all 34 idle orb nodes completely during scroll DisplayList builds. */
 .apothecary-beam-orb {
   position: absolute;
   top: -140px;
@@ -74,6 +76,7 @@
   border-radius: 9999px;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   z-index: 0;
   background-image: radial-gradient(
     circle,
@@ -81,17 +84,19 @@
     rgba(34, 211, 238, 0.42) 38%,
     transparent 70%
   );
-  transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.28s;
 }
 
-/* Opaque Clinical-Obsidian Inner Monolith (masks everything except the 1px outer shell edge) */
+/* Opaque Clinical-Obsidian Inner Monolith (masks everything except the 1px outer shell edge;
+ * relies on parent .apothecary-card's single rounded clip instead of nesting a redundant overflow: hidden) */
 .apothecary-card-inner {
   position: relative;
   z-index: 1;
   width: 100%;
   height: 100%;
   border-radius: calc(1.5rem - 1px);
-  overflow: hidden;
   background-color: #060b15;
   background-image: linear-gradient(174deg, #0b1324 0%, #070d19 46%, #040811 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
@@ -103,7 +108,7 @@
   background-color: #070d1a;
 }
 
-/* Pre-baked static 340px interior specular orb (High Tier Desktop only, pure GPU transform) */
+/* Pre-baked static 340px interior specular orb (High Tier Desktop only, pure GPU transform, skipped at rest) */
 .apothecary-glow-orb {
   position: absolute;
   top: -170px;
@@ -113,6 +118,7 @@
   border-radius: 9999px;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   z-index: 2;
   background-image: radial-gradient(
     circle,
@@ -120,7 +126,9 @@
     rgba(34, 211, 238, 0.03) 44%,
     transparent 70%
   );
-  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.32s;
 }
 
 /* Top-rim optical pulse when item is added to order list */
@@ -144,10 +152,11 @@
   z-index: 25;
 }
 
-/* Seamless full-bleed architectural studio chamber (already isolated by parent .apothecary-card containment) */
+/* Seamless full-bleed architectural studio chamber (clipped cleanly by single parent .apothecary-card) */
 .apothecary-vitrine {
   position: relative;
-  overflow: hidden;
+  border-top-left-radius: calc(1.5rem - 1px);
+  border-top-right-radius: calc(1.5rem - 1px);
 }
 
 /* Zero idle 3D layer promotion: avoids allocating 51 static GPU surfaces across 17 cards (especially on Low tier) */
@@ -195,6 +204,10 @@
   .apothecary-card:not([data-tier="low"]):hover .apothecary-beam-orb,
   .apothecary-card:not([data-tier="low"]):hover .apothecary-glow-orb {
     opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s linear 0s;
   }
 
   .apothecary-card:not([data-tier="low"]):hover .apothecary-bottle {

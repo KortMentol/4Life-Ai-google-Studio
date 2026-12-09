@@ -140,8 +140,8 @@ class Simulation {
     this.canvas.removeEventListener("mousedown", this.handleMouseDown);
     this.canvas.removeEventListener("mousemove", this.handleMouseMove);
     window.removeEventListener("mouseup", this.handleMouseUp);
-    this.canvas.removeEventListener("touchstart", this.handleTouchStart);
-    this.canvas.removeEventListener("touchmove", this.handleTouchMove);
+    this.canvas.removeEventListener("touchstart", this.handleTouchStart, { capture: true });
+    this.canvas.removeEventListener("touchmove", this.handleTouchMove, { capture: true });
     window.removeEventListener("touchend", this.handleTouchEnd);
 
     this.hasStarted = false;
@@ -732,6 +732,10 @@ class Simulation {
   }
 
   private update() {
+    if (typeof document !== "undefined" && document.hidden) {
+      this.hasStarted = false;
+      return;
+    }
     const dt = this.calcDeltaTime();
     if (this.resizeCanvas()) this.initFramebuffers();
 

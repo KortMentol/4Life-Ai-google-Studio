@@ -74,7 +74,7 @@ const SCALE_PRESETS: readonly PresetModel[] = [
     id: "presidential",
     index: "03",
     rankTitle: "Presidential Diamond",
-    subtitle: "8 партнёров L1 • L3V ≥ 10 000 LP • $800 + Gen 4 (12%)",
+    subtitle: "8 партнёров L1 • L3V ≥ 10 000 LP • Gen 4 (12%) + Gen 5–6 (3%)",
     rangeRub: "~340 000 – 450 000 ₽",
     duplicationRatio: { l2PerL1: 3, l3PerL2: 2, l4PerL3: 2.5 },
     values: {
@@ -574,49 +574,48 @@ export const GrowthModelSimulator: React.FC<GrowthModelSimulatorProps> = ({ pale
               <span>{showAdvanced ? "Скрыть точную настройку LP" : "Точная настройка всех 6 параметров LP"}</span>
             </button>
 
-            <AnimatePresence initial={false}>
-              {showAdvanced && (
-                <motion.div
-                  initial={isLow ? false : { opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={isLow ? undefined : { opacity: 0, height: 0 }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    {[
-                      { key: "personalLp" as const, label: "Личный объём (>100 LP = 20%)", unit: "LP", min: 100, max: 500, step: 25 },
-                      { key: "newOrdersLp" as const, label: "Новые первые заказы (25%)", unit: "LP", min: 0, max: 6000, step: 100 },
-                      { key: "level1Partners" as const, label: "Партнёры L1 (2%)", unit: "чел.", min: 0, max: 15, step: 1 },
-                      { key: "level2Partners" as const, label: "Партнёры L2 (12%)", unit: "чел.", min: 0, max: 60, step: 2 },
-                      { key: "level3Partners" as const, label: "Партнёры L3 (5%)", unit: "чел.", min: 0, max: 150, step: 3 },
-                      { key: "level4PlusPartners" as const, label: "Глубина Gen 4–10 (6–14%)", unit: "чел.", min: 0, max: 1200, step: 10 },
-                    ].map((ctrl) => (
-                      <div key={ctrl.key} className="space-y-2">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <label htmlFor={`adv-${ctrl.key}`} className="text-xs text-slate-300">
-                            {ctrl.label}
-                          </label>
-                          <span className="typography-mono text-sm font-semibold text-[#C9A659]">
-                            {scenario[ctrl.key] ?? 0} {ctrl.unit}
-                          </span>
-                        </div>
-                        <input
-                          id={`adv-${ctrl.key}`}
-                          type="range"
-                          min={ctrl.min}
-                          max={ctrl.max}
-                          step={ctrl.step}
-                          value={scenario[ctrl.key] ?? 0}
-                          onChange={(e) => updateField(ctrl.key, Number(e.target.value))}
-                          className="w-full h-1.5 rounded-full bg-white/10 accent-[#C9A659] cursor-pointer"
-                        />
+            {/* Zero-JS-reflow CSS Grid 0fr -> 1fr accordion (replaces Framer height: "auto" thrashing) */}
+            <div
+              className={`grid ${isLow ? "" : "transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"} ${
+                showAdvanced ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 pointer-events-none"
+              }`}
+              aria-hidden={!showAdvanced}
+            >
+              <div className="overflow-hidden">
+                <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {[
+                    { key: "personalLp" as const, label: "Личный объём (>100 LP = 20%)", unit: "LP", min: 100, max: 500, step: 25 },
+                    { key: "newOrdersLp" as const, label: "Новые первые заказы (25%)", unit: "LP", min: 0, max: 6000, step: 100 },
+                    { key: "level1Partners" as const, label: "Партнёры L1 (2%)", unit: "чел.", min: 0, max: 15, step: 1 },
+                    { key: "level2Partners" as const, label: "Партнёры L2 (12%)", unit: "чел.", min: 0, max: 60, step: 2 },
+                    { key: "level3Partners" as const, label: "Партнёры L3 (5%)", unit: "чел.", min: 0, max: 150, step: 3 },
+                    { key: "level4PlusPartners" as const, label: "Глубина Gen 4–10 (6–14%)", unit: "чел.", min: 0, max: 1200, step: 10 },
+                  ].map((ctrl) => (
+                    <div key={ctrl.key} className="space-y-2">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <label htmlFor={`adv-${ctrl.key}`} className="text-xs text-slate-300">
+                          {ctrl.label}
+                        </label>
+                        <span className="typography-mono text-sm font-semibold text-[#C9A659]">
+                          {scenario[ctrl.key] ?? 0} {ctrl.unit}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                      <input
+                        id={`adv-${ctrl.key}`}
+                        type="range"
+                        tabIndex={showAdvanced ? 0 : -1}
+                        min={ctrl.min}
+                        max={ctrl.max}
+                        step={ctrl.step}
+                        value={scenario[ctrl.key] ?? 0}
+                        onChange={(e) => updateField(ctrl.key, Number(e.target.value))}
+                        className="w-full h-1.5 rounded-full bg-white/10 accent-[#C9A659] cursor-pointer"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

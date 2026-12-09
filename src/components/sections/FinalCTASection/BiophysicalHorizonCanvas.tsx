@@ -14,7 +14,8 @@
  * - Strict IntersectionObserver pause (0% idle GPU) + explicit `WEBGL_lose_context` cleanup.
  */
 
-import { useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useIsMobile } from "@/hooks";
+import { getScrollState } from "@/lib/lenis";
 import { damp, type HomeGoalId } from "@/utils/homeExperienceData";
 import { getGoalShaderSignature } from "@/utils/spatialPortalMath";
 import { Mesh, Program, Renderer, Triangle } from "ogl";
@@ -23,9 +24,6 @@ import React, { memo, useEffect, useRef, useState } from "react";
 interface BiophysicalHorizonCanvasProps {
   activeGoalId: HomeGoalId;
 }
-
-const IS_TOUCH_ENV =
-  typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
 
 const VERTEX_SHADER = /* glsl */ `
   attribute vec2 position;
@@ -98,38 +96,86 @@ const FRAGMENT_SHADER = /* glsl */ `
 `;
 
 const BiophysicalHorizonCanvas: React.FC<BiophysicalHorizonCanvasProps> = ({ activeGoalId }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass, prefersReducedMotion } = useDeviceProfile();
   const isMobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
+  const wakeBurstRef = useRef<(() => void) | null>(null);
 
   const targetSigRef = useRef(getGoalShaderSignature(activeGoalId));
   useEffect(() => {
     targetSigRef.current = getGoalShaderSignature(activeGoalId);
+    wakeBurstRef.current?.();
   }, [activeGoalId]);
 
-  const prefersReduced =
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const shouldMount = !IS_TOUCH_ENV && !isMobile && tier !== "low" && !prefersReduced;
+  const shouldMount = inputClass !== "touch" && !isMobile && tier !== "low" && !prefersReducedMotion;
   const isHigh = tier === "high";
   const [isNearViewport, setIsNearViewport] = useState(false);
 
-  // Defer WebGL2 context + FBM shader compilation until user approaches Section 5 (~1400px ahead),
-  // saving an entire off-screen GPU context during HomePage Hero mount & Wave transitions.
+  // Initialize OGL WebGL2 horizon strictly under the fullscreen preloader OR during genuine non-scrolling idle
+  // (NEVER via a forced `timeout: 2200` that detonates mid-scroll right on top of Section 3!).
   useEffect(() => {
     if (!shouldMount || isNearViewport) return;
     const host = containerRef.current;
     if (!host) return;
+
+    let idleHandle: number | null = null;
+    let pollTimer: number | null = null;
+    let disposed = false;
+
+    const activate = () => {
+      if (disposed) return;
+      setIsNearViewport(true);
+    };
+
+    // Only force-mount by proximity once within 750px of Section 5 itself (well below Section 3 & Section 4)
     const nearObserver = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setIsNearViewport(true);
+          activate();
           nearObserver.disconnect();
         }
       },
-      { rootMargin: "1400px 0px" },
+      { rootMargin: "750px 0px" },
     );
     nearObserver.observe(host);
-    return () => nearObserver.disconnect();
+
+    const tryIdleActivate = () => {
+      if (disposed) return;
+      // Never compile WebGL2 shaders while the user is actively scrolling down the page
+      if (getScrollState().isScrolling) {
+        pollTimer = window.setTimeout(scheduleGenuineIdle, 600);
+        return;
+      }
+      activate();
+    };
+
+    const scheduleGenuineIdle = () => {
+      if (disposed) return;
+      if (typeof window.requestIdleCallback === "function") {
+        idleHandle = window.requestIdleCallback(tryIdleActivate);
+      } else {
+        pollTimer = window.setTimeout(tryIdleActivate, 900);
+      }
+    };
+
+    const preloaderEl = document.getElementById("preloader");
+    if (preloaderEl) {
+      // Preloader curtain is covering the viewport -> compile silently right now (0% idle GPU afterwards)
+      pollTimer = window.setTimeout(activate, 80);
+    } else {
+      scheduleGenuineIdle();
+    }
+
+    return () => {
+      disposed = true;
+      nearObserver.disconnect();
+      if (idleHandle !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (pollTimer !== null) {
+        window.clearTimeout(pollTimer);
+      }
+    };
   }, [shouldMount, isNearViewport]);
 
   useEffect(() => {
@@ -190,6 +236,10 @@ const BiophysicalHorizonCanvas: React.FC<BiophysicalHorizonCanvasProps> = ({ act
     };
     resize();
 
+    // Render 1 silent warmup frame so ANGLE/D3D11 compiles & caches the pipeline before Section 5 enters view,
+    // then immediately remain asleep at 0% idle GPU until IntersectionObserver fires.
+    renderer.render({ scene: mesh });
+
     const ro = new ResizeObserver(resize);
     ro.observe(host);
 
@@ -197,13 +247,13 @@ const BiophysicalHorizonCanvas: React.FC<BiophysicalHorizonCanvasProps> = ({ act
     let rafId = 0;
     let lastNow = performance.now();
     let elapsed = 0;
+    let burstUntil = isHigh ? Infinity : performance.now() + 2200;
 
     const renderLoop = (now: number) => {
-      if (!isVisible) {
+      if (!isVisible || document.hidden) {
         rafId = 0;
         return;
       }
-      rafId = requestAnimationFrame(renderLoop);
 
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
@@ -217,6 +267,37 @@ const BiophysicalHorizonCanvas: React.FC<BiophysicalHorizonCanvasProps> = ({ act
       uniforms.uIntensity.value = damp(uniforms.uIntensity.value, target.intensity, 4.2, dt);
 
       renderer?.render({ scene: mesh });
+
+      // Medium desktop burst-mode: settle smoothly after 2.2s so idle GPU stays at 0%
+      if (!isHigh && now >= burstUntil) {
+        rafId = 0;
+        return;
+      }
+
+      rafId = requestAnimationFrame(renderLoop);
+    };
+
+    const startOrWake = () => {
+      if (!isHigh) {
+        burstUntil = performance.now() + 2200;
+      }
+      if (isVisible && !document.hidden && rafId === 0) {
+        lastNow = performance.now();
+        rafId = requestAnimationFrame(renderLoop);
+      }
+    };
+
+    wakeBurstRef.current = startOrWake;
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (isVisible) {
+        startOrWake();
+      }
     };
 
     const io = new IntersectionObserver(
@@ -224,17 +305,22 @@ const BiophysicalHorizonCanvas: React.FC<BiophysicalHorizonCanvasProps> = ({ act
         const entry = entries[0];
         if (!entry) return;
         isVisible = entry.isIntersecting;
-        if (isVisible && rafId === 0) {
-          lastNow = performance.now();
-          rafId = requestAnimationFrame(renderLoop);
+        if (isVisible) {
+          startOrWake();
+        } else if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
         }
       },
       { threshold: 0.01, rootMargin: "120px 0px" },
     );
     io.observe(host);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
+      wakeBurstRef.current = null;
       if (rafId !== 0) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       io.disconnect();
       ro.disconnect();
       gl.getExtension("WEBGL_lose_context")?.loseContext();

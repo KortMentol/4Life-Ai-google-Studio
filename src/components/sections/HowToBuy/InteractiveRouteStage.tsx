@@ -11,13 +11,13 @@
 
 import moscowConciergeImg from "@/assets/images/moscow_rc67_concierge_1795234146619.jpg";
 import { OpticalSurface } from "@/components/ui";
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { siteConfig } from "@/site-config/site";
 import { POPULAR_RUSSIAN_CITIES, resolveRussianCityEta } from "@/utils/catalogHelpers";
 import { Icons } from "@/utils/icons";
 import { OfficeStatus } from "@/utils/officeHours";
-import { AnimatePresence, motion } from "framer-motion";
-import React, { useCallback, useMemo, useState } from "react";
+import { AnimatePresence, motion, useInView } from "framer-motion";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export type FulfillmentMode = "moscow" | "russia";
 
@@ -120,13 +120,24 @@ interface InteractiveRouteStageProps {
 }
 
 export const InteractiveRouteStage: React.FC<InteractiveRouteStageProps> = ({ officeStatus }) => {
-  const tier = usePerformanceTier();
+  const { tier } = useDeviceProfile();
   const isLow = tier === "low";
+  const radarWrapRef = useRef<HTMLDivElement>(null);
+  const isRadarInView = useInView(radarWrapRef, { margin: "120px" });
   const [mode, setMode] = useState<FulfillmentMode>("moscow");
   const [moscowModeId, setMoscowModeId] = useState<(typeof MOSCOW_MODES)[number]["id"]>("pickup");
   const [cityQuery, setCityQuery] = useState<string>("Омск");
   const [activeRadarStep, setActiveRadarStep] = useState<number>(3);
   const [copiedAddr, setCopiedAddr] = useState(false);
+  const copyAddrTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyAddrTimerRef.current !== null) {
+        window.clearTimeout(copyAddrTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeContent = ROUTE_CONTENT[mode];
   const activeMoscowMode = MOSCOW_MODES.find((m) => m.id === moscowModeId) ?? MOSCOW_MODES[0]!;
@@ -185,13 +196,30 @@ export const InteractiveRouteStage: React.FC<InteractiveRouteStageProps> = ({ of
   const selectedNode = supplyNodes[activeRadarStep] ?? supplyNodes[3]!;
 
   const handleCopyAddress = useCallback(async () => {
+    let copied = false;
     try {
       await navigator.clipboard.writeText(siteConfig.office.address);
+      copied = true;
     } catch {
-      // Clipboard fallback ignored silently
+      try {
+        const temp = document.createElement("textarea");
+        temp.value = siteConfig.office.address;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(temp);
+      } catch {
+        copied = false;
+      }
     }
+    if (!copied) return;
     setCopiedAddr(true);
-    window.setTimeout(() => setCopiedAddr(false), 2200);
+    if (copyAddrTimerRef.current !== null) {
+      window.clearTimeout(copyAddrTimerRef.current);
+    }
+    copyAddrTimerRef.current = window.setTimeout(() => setCopiedAddr(false), 2200);
   }, []);
 
   const filteredChips = useMemo(() => {
@@ -551,7 +579,7 @@ export const InteractiveRouteStage: React.FC<InteractiveRouteStageProps> = ({ of
                   </div>
 
                   {/* Interactive 4-Node Supply Chain Optical Radar SVG */}
-                  <div className="py-2">
+                  <div ref={radarWrapRef} className="py-2">
                     <svg
                       viewBox="0 0 680 126"
                       className="w-full h-auto overflow-visible"
@@ -594,14 +622,15 @@ export const InteractiveRouteStage: React.FC<InteractiveRouteStageProps> = ({ of
                         style={{ transition: isLow ? "none" : "all 320ms cubic-bezier(0.16,1,0.3,1)" }}
                       />
 
-                      {/* Traveling optical telemetry pulse (High & Medium tiers only) */}
-                      {!isLow && (
+                      {/* Traveling optical telemetry pulse (High & Medium tiers only, strictly paused off-screen) */}
+                      {!isLow && isRadarInView && (
                         <motion.circle
-                          cx={64}
+                          cx={0}
                           cy={52}
                           r={3.5}
                           fill="#a5f3fc"
-                          animate={{ cx: [64, 616], opacity: [0, 1, 1, 0] }}
+                          initial={{ x: 64, opacity: 0 }}
+                          animate={{ x: [64, 616], opacity: [0, 1, 1, 0] }}
                           transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
                         />
                       )}
@@ -614,8 +643,17 @@ export const InteractiveRouteStage: React.FC<InteractiveRouteStageProps> = ({ of
                         return (
                           <g
                             key={node.id}
-                            className="cursor-pointer"
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Этап ${node.index}: ${node.shortLabel}`}
+                            className="cursor-pointer focus:outline-none"
                             onClick={() => setActiveRadarStep(idx)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setActiveRadarStep(idx);
+                              }
+                            }}
                           >
                             <circle cx={x} cy={52} r="24" fill="transparent" />
                             {isSelected && (

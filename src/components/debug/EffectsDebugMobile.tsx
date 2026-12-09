@@ -9,7 +9,9 @@
 import {
   EffectsDebugFlags,
   FLAGS_METADATA,
+  InputClassOverride,
   PerformanceTierOverride,
+  RoutePath,
   effectsDebugStore,
 } from "@/utils/effectsDebug/effectsDebugStore";
 import { Icons } from "@/utils/icons";
@@ -104,6 +106,10 @@ const EffectsDebugMobile: React.FC = () => {
     effectsDebugStore.applyTierPreset(tier);
   }, []);
 
+  const handleInputOverride = useCallback((mode: InputClassOverride) => {
+    effectsDebugStore.setInputOverride(mode);
+  }, []);
+
   const handleRestoreLastPreset = useCallback(() => {
     effectsDebugStore.restoreLastPreset();
   }, []);
@@ -125,7 +131,7 @@ const EffectsDebugMobile: React.FC = () => {
       const meta = FLAGS_METADATA[key];
       if (!meta) return;
 
-      const routeMatch = meta.routes.includes("all") || meta.routes.includes(currentPath as any);
+      const routeMatch = meta.routes.includes("all") || meta.routes.includes(currentPath as RoutePath);
       const deviceMatch = meta.device === "all" || meta.device === "mobile";
 
       if (routeMatch && deviceMatch) {
@@ -154,9 +160,21 @@ const EffectsDebugMobile: React.FC = () => {
     { label: "High", value: "high" },
   ];
 
+  const inputBtns: { label: string; value: InputClassOverride }[] = [
+    { label: "Auto", value: "auto" },
+    { label: "PC", value: "desktop" },
+    { label: "Touch", value: "touch" },
+  ];
+  const activeInput = flags.inputOverride ?? "auto";
+  const headerBadge =
+    activeInput === "auto"
+      ? flags.tierOverride
+      : `${activeInput === "desktop" ? "pc" : "touch"} · ${flags.tierOverride}`;
+
   return (
     <div
-      className={`${styles.container} ${isCompact ? styles.containerCompact : ""}`}
+      translate="no"
+      className={`notranslate ${styles.container} ${isCompact ? styles.containerCompact : ""}`}
       style={{
         transform: isCompact ? `translateY(calc(100% - ${offsetY + 45}px))` : "translateY(0)",
         zIndex: isCompact ? 99997 : 99999,
@@ -169,10 +187,12 @@ const EffectsDebugMobile: React.FC = () => {
       <div className={styles.header} onClick={toggleCompact}>
         <div className={styles.headerLeft}>
           <Icons.Sliders size={13} />
-          <span>Effects Debug ({flags.tierOverride})</span>
+          <span key={headerBadge} translate="no">{`Effects Debug (${headerBadge})`}</span>
         </div>
         <div className={styles.headerActions}>
           <button
+            type="button"
+            aria-label={isCompact ? "Expand Effects Debug" : "Collapse Effects Debug"}
             onClick={(e) => {
               e.stopPropagation();
               toggleCompact();
@@ -181,6 +201,8 @@ const EffectsDebugMobile: React.FC = () => {
             {isCompact ? <Icons.ChevronUp size={16} /> : <Icons.ChevronDown size={16} />}
           </button>
           <button
+            type="button"
+            aria-label="Close Effects Debug"
             onClick={(e) => {
               e.stopPropagation();
               setIsVisible(false);
@@ -201,6 +223,21 @@ const EffectsDebugMobile: React.FC = () => {
                 key={value}
                 className={`${styles.tierBtn} ${flags.tierOverride === value ? styles.tierBtnActive : ""}`}
                 onClick={() => handleTier(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.sectionLabel} style={{ marginTop: "0.45rem" }}>
+            Device Bucket (6-Tier QA)
+          </div>
+          <div className={styles.tierRow}>
+            {inputBtns.map(({ label, value }) => (
+              <button
+                key={value}
+                className={`${styles.tierBtn} ${activeInput === value ? styles.tierBtnActive : ""}`}
+                onClick={() => handleInputOverride(value)}
               >
                 {label}
               </button>

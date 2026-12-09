@@ -14,7 +14,12 @@ import {
   startRuntimeGovernor,
   subscribeDeviceProfile,
 } from "@/utils/devicePerformance/devicePerformance";
-import { effectsDebugStore, getTierOverride } from "@/utils/effectsDebug/effectsDebugStore";
+import {
+  effectsDebugStore,
+  getInputOverride,
+  getTierOverride,
+  type InputClassOverride,
+} from "@/utils/effectsDebug/effectsDebugStore";
 import { useEffect, useState } from "react";
 
 let bootInitStarted = false;
@@ -35,7 +40,9 @@ function ensureRuntimeBoot(): DeviceProfile {
   if (typeof window !== "undefined" && !bootInitStarted) {
     bootInitStarted = true;
     const activeTier = import.meta.env.DEV ? effectsDebugStore.activeTier : initial.tier;
-    syncHtmlPerfAttributes(activeTier, initial.inputClass);
+    const devInput = import.meta.env.DEV ? getInputOverride() : "auto";
+    const activeInput: InputClass = devInput === "auto" ? initial.inputClass : devInput;
+    syncHtmlPerfAttributes(activeTier, activeInput);
 
     void refineProfileWithWebGPU();
 
@@ -67,6 +74,9 @@ export const useDeviceProfile = (): DeviceProfile => {
       ? effectsDebugStore.activeTier
       : profile.tier,
   );
+  const [devInputOverride, setDevInputOverride] = useState<InputClassOverride>(() =>
+    import.meta.env.DEV && typeof window !== "undefined" ? getInputOverride() : "auto",
+  );
 
   useEffect(() => {
     const unsubProfile = subscribeDeviceProfile((next) => {
@@ -77,31 +87,37 @@ export const useDeviceProfile = (): DeviceProfile => {
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const unsub = effectsDebugStore.subscribe(() => {
+    const unsub = effectsDebugStore.subscribe((nextFlags) => {
       setDevTier(effectsDebugStore.activeTier);
+      const nextInput = nextFlags.inputOverride;
+      setDevInputOverride(nextInput === "desktop" || nextInput === "touch" ? nextInput : "auto");
     });
     return unsub;
   }, []);
 
   const effectiveTier = import.meta.env.DEV ? devTier : profile.tier;
-  const effectiveBucket: DeviceBucket = `${profile.inputClass}-${effectiveTier}`;
+  const effectiveInputClass: InputClass =
+    import.meta.env.DEV && devInputOverride !== "auto" ? devInputOverride : profile.inputClass;
+  const effectiveBucket: DeviceBucket = `${effectiveInputClass}-${effectiveTier}`;
 
   useEffect(() => {
-    syncHtmlPerfAttributes(effectiveTier, profile.inputClass);
-  }, [effectiveTier, profile.inputClass]);
+    syncHtmlPerfAttributes(effectiveTier, effectiveInputClass);
+  }, [effectiveTier, effectiveInputClass]);
 
-  if (effectiveTier === profile.tier) {
+  if (effectiveTier === profile.tier && effectiveInputClass === profile.inputClass) {
     return profile;
   }
 
   return {
     ...profile,
     tier: effectiveTier,
+    inputClass: effectiveInputClass,
+    canHover: effectiveInputClass === "desktop",
     bucket: effectiveBucket,
     maxCanvasDpr:
       effectiveTier === "low"
         ? 0
-        : profile.inputClass === "touch"
+        : effectiveInputClass === "touch"
           ? effectiveTier === "high"
             ? Math.min(profile.pixelRatio, 1.5)
             : 1

@@ -13,7 +13,7 @@
  *   with smooth 280ms expo-out opacity/color transitions and full pointer-drag scrubbing.
  */
 
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { rafLoop } from "@/lib/rafLoop";
 import { useIsPresent } from "framer-motion";
 import Lenis from "lenis";
@@ -38,14 +38,6 @@ interface SmoothModalScrollProps {
 const MIN_THUMB_HEIGHT_PX = 36;
 const TRACK_INSET_PX = 12;
 
-function isCoarseTouchDevice(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(hover: none) and (pointer: coarse)").matches ||
-    (window.innerWidth <= 767 && "ontouchstart" in window)
-  );
-}
-
 export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
   children,
   className = "",
@@ -56,7 +48,8 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
   fadeColor = "#060b14",
   dataScrollAttr,
 }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouch = inputClass === "touch";
   const isPresent = useIsPresent();
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -79,7 +72,6 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
   });
   const suppressTrackClickUntilRef = useRef<number>(0);
 
-  const [isTouch] = useState<boolean>(() => isCoarseTouchDevice());
   const [canScrollUp, setCanScrollUp] = useState<boolean>(false);
   const canScrollUpRef = useRef<boolean>(false);
   const [canScrollDown, setCanScrollDown] = useState<boolean>(false);
@@ -168,7 +160,6 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
         wrapper: viewport,
         content,
         lerp: 0.11,
-        duration: 1.0,
         smoothWheel: true,
         syncTouch: false,
         wheelMultiplier: 1,
@@ -176,13 +167,17 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
       localLenisRef.current = localLenis;
 
       localLenis.on("scroll", () => {
+        rafLoop.wake();
         markScrollActive();
         syncThumbAndFade();
       });
 
-      unsubRaf = rafLoop.subscribe(() => {
-        localLenis?.raf(performance.now());
-      });
+      unsubRaf = rafLoop.subscribe(
+        () => {
+          localLenis?.raf(performance.now());
+        },
+        { idleSleep: true },
+      );
     }
 
     const onNativeScroll = () => {
@@ -190,7 +185,9 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
       syncThumbAndFade();
     };
 
-    viewport.addEventListener("scroll", onNativeScroll, { passive: true });
+    if (!enableLocalLenis) {
+      viewport.addEventListener("scroll", onNativeScroll, { passive: true });
+    }
 
     const ro = new ResizeObserver(() => {
       localLenis?.resize();

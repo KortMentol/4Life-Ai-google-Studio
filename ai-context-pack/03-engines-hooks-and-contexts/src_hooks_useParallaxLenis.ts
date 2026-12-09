@@ -76,7 +76,7 @@ export function useParallaxLenis(
       applyTransform(scroll);
     };
 
-    const unsub = rafLoop.subscribe(onTick);
+    const unsub = rafLoop.subscribe(onTick, { idleSleep: true });
 
     return () => {
       unsub();

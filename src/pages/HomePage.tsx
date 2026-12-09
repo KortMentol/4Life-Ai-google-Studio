@@ -4,7 +4,7 @@
  *  1. HomeHeroSection: Living Biophysical Optical Stage + BioFieldCanvas + RF trust horizon.
  *  2. MorphingVideoSection: Live WebGL Fluid + 3D Gallery Choreography + Anodized Frosted Glass chapters.
  *  3. Flagship Showcase (#products): Architectural Breath opening + Clinical Apothecary Optical Monoliths.
- *  4. PartnershipSection: Editorial Gold 2D Zoom-Parallax Portal (0 WebGL) + Swiss 3-Pillar Ledger + Engraved Exit Monolith.
+ *  4. PartnershipSection: Editorial Gold Zoom-Parallax Portal (event-driven OGL WebGL2 on desktop High/Med, 0-WebGL DOM/CSS on Low/Touch) + Swiss 3-Pillar Ledger + Engraved Exit Monolith.
  *  5. FinalCTASection: Biophysical Horizon Portal + Live 4-Goal Formula Workbench wired to Order List.
  */
 
@@ -45,7 +45,7 @@ const HomePage: React.FC = () => {
           backgroundImage={showcaseOpticsImg}
           backgroundImagePC={showcaseOpticsImg}
           backgroundImageMobile={showcaseOpticsMobileImg}
-          lazyLoad={true}
+          lazyLoad={false}
           altText="Горизонт Земли на рассвете — фон флагманской линейки 4Life"
           height="auto"
           imageBrightness="opacity-75"

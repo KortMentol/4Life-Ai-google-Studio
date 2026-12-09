@@ -16,6 +16,8 @@ import { BLOCK_CONFIG } from "../config";
 interface VideoBlockProps {
   blockRef: React.RefObject<HTMLDivElement | null>;
   videoSrc: string;
+  /** Optional H.264 MP4 fallback paired with VP9 WebM `videoSrc` per MEDIA_SPEC_2026 */
+  videoMp4Src?: string;
   posterImage: string;
   chapterLabel: string;
   chapterTitle: string;
@@ -28,6 +30,7 @@ interface VideoBlockProps {
 export const VideoBlock: React.FC<VideoBlockProps> = ({
   blockRef,
   videoSrc,
+  videoMp4Src,
   posterImage,
   chapterLabel,
   chapterTitle,
@@ -55,6 +58,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const progressCircleRef = useRef<SVGCircleElement>(null);
   const playPromiseRef = useRef<Promise<void> | null>(null);
+  const loadedSourceKeyRef = useRef<string>("");
   const isInWindowRef = useRef(false);
   const isHoveredRef = useRef(false);
 
@@ -139,18 +143,41 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
     };
   }, [blockRef, isTouchDevice]);
 
-  useEffect(() => {
-    if (isTouchDevice || videoFailed || !videoSrc || isSaveData) return;
-
-    const video = videoRef.current;
-    if (!video || (!isPrebufferZone && !isPlaybackInView)) return;
-
-    if (!video.src || !video.src.includes(videoSrc)) {
-      video.preload = "auto";
-      video.src = videoSrc;
-      video.load();
+  const videoSources = useMemo(() => {
+    const list: { src: string; type?: string }[] = [];
+    if (videoSrc) {
+      const clean = videoSrc.split("?")[0]?.toLowerCase() ?? "";
+      const type = clean.endsWith(".webm")
+        ? "video/webm"
+        : clean.endsWith(".mp4")
+          ? "video/mp4"
+          : undefined;
+      list.push({ src: videoSrc, type });
     }
-  }, [isPrebufferZone, isPlaybackInView, videoSrc, isTouchDevice, videoFailed, isSaveData]);
+    if (videoMp4Src && videoMp4Src !== videoSrc) {
+      list.push({ src: videoMp4Src, type: "video/mp4" });
+    }
+    return list;
+  }, [videoSrc, videoMp4Src]);
+
+  const shouldAttachSources =
+    !isTouchDevice &&
+    !videoFailed &&
+    !isSaveData &&
+    videoSources.length > 0 &&
+    (isPrebufferZone || isPlaybackInView);
+  const sourceKey = videoSources.map((s) => s.src).join("|");
+
+  // Trigger native `<source>` selection via `video.load()` (never assign `video.src`,
+  // which would ignore child `<source>` WebM + MP4 elements per HTMLMediaElement spec).
+  useEffect(() => {
+    if (!shouldAttachSources) return;
+    const video = videoRef.current;
+    if (!video || loadedSourceKeyRef.current === sourceKey) return;
+    loadedSourceKeyRef.current = sourceKey;
+    video.preload = "auto";
+    video.load();
+  }, [shouldAttachSources, sourceKey]);
 
   useEffect(() => {
     if (isTouchDevice || videoFailed) return;
@@ -223,6 +250,10 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
     let lastTime = 0;
 
     const updateProgressRAF = (time: number) => {
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
       if (time - lastTime >= 33) {
         lastTime = time;
         if (!video.paused && video.duration && !isNaN(video.duration)) {
@@ -251,7 +282,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
       circle.style.opacity = "1";
       if (isLow) {
         video.addEventListener("timeupdate", updateProgressLow);
-      } else if (rafId === null) {
+      } else if (rafId === null && !document.hidden) {
         rafId = requestAnimationFrame(updateProgressRAF);
       }
     };
@@ -265,13 +296,26 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
       }
     };
 
+    const handleVisibilityChange = () => {
+      if (isLow) return;
+      if (document.hidden) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (!video.paused && rafId === null) {
+        rafId = requestAnimationFrame(updateProgressRAF);
+      }
+    };
+
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     if (!video.paused) {
       if (isLow) {
         video.addEventListener("timeupdate", updateProgressLow);
-      } else {
+      } else if (!document.hidden) {
         rafId = requestAnimationFrame(updateProgressRAF);
       }
     }
@@ -281,6 +325,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
       video.removeEventListener("timeupdate", updateProgressLow);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [isActiveStage, isVideoLoaded, isLow, isTouchDevice]);
 
@@ -297,7 +342,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
   );
 
   const tzHigh = import.meta.env.DEV ? efxFlags.blockVideoTranslateZHigh : true;
-  const tzVal = tier === "high" && tzHigh ? -360 : -180;
+  const tzVal = isLow ? 0 : tier === "high" && tzHigh ? -360 : -180;
   const desktopTranslateZ = useTransform(
     scrollYProgress,
     [t.fadeInStart, t.fadeInEnd, t.stickStart, t.stickEnd, t.fadeOutStart, t.fadeOutEnd],
@@ -311,7 +356,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
     return null;
   }
 
-  const shouldBlurOrb = efxFlags.playButtonBlur;
+  const shouldBlurOrb = !isLow && efxFlags.playButtonBlur;
 
   return (
     <div
@@ -337,9 +382,13 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           className="relative block w-full aspect-video overflow-hidden rounded-2xl gpu-mask-radius bg-[#050811] border border-cyan-300/25 shadow-[0_32px_90px_rgba(0,0,0,0.75)] cursor-pointer group video-cursor-target text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           onClick={onClick}
-          onMouseEnter={() => {
+          onMouseEnter={(e) => {
             isHoveredRef.current = true;
-            window.dispatchEvent(new CustomEvent("video-cursor-hover", { detail: { active: true } }));
+            window.dispatchEvent(
+              new CustomEvent("video-cursor-hover", {
+                detail: { active: true, x: e.clientX, y: e.clientY },
+              }),
+            );
           }}
           onMouseLeave={() => {
             isHoveredRef.current = false;
@@ -355,7 +404,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
           <img
             src={posterImage}
             alt={chapterTitle}
-            loading="eager"
+            loading="lazy"
             decoding="async"
             className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
               !isLow && isActiveStage && !isVideoLoaded ? "cinema-poster-drift" : ""
@@ -366,21 +415,38 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
           />
 
           {/* Optional local preview stream seamlessly crossfades over poster when present */}
-          {!videoFailed && Boolean(videoSrc) && (
+          {!videoFailed && videoSources.length > 0 && (
             <video
               ref={videoRef}
               className="relative z-10 h-full w-full object-cover transition-opacity duration-700"
               muted
               playsInline
               loop
-              preload="none"
+              preload={shouldAttachSources ? "auto" : "none"}
               disablePictureInPicture
               disableRemotePlayback
               style={{
                 opacity: isTransitioning || !isVideoLoaded ? 0 : 1,
                 transform: "translateZ(0)",
               }}
-            />
+            >
+              {shouldAttachSources &&
+                videoSources.map((source, idx) => (
+                  <source
+                    key={source.src}
+                    src={source.src}
+                    type={source.type}
+                    onError={
+                      idx === videoSources.length - 1
+                        ? () => {
+                            setVideoFailed(true);
+                            setIsVideoReady(false);
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
+            </video>
           )}
 
           {/* Editorial dark vignette & top/bottom cinema framing */}
@@ -411,7 +477,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
                 className={[
                   "w-16 md:w-20 h-16 md:h-20 rounded-full flex items-center justify-center transition-transform duration-300 group-hover:scale-105 relative overflow-visible",
                   shouldBlurOrb
-                    ? "bg-[#03050a]/45 backdrop-blur-md border border-white/20 shadow-[0_12px_40px_rgba(0,0,0,0.65)]"
+                    ? "bg-[#050a16]/78 border border-white/25 shadow-[0_12px_32px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.2)]"
                     : "bg-[#0b1324]/90 border border-cyan-400/35 shadow-lg",
                 ].join(" ")}
                 style={{ transform: "translateZ(0)" }}

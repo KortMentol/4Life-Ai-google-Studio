@@ -1,34 +1,7 @@
+/* Clean default media rendering (legacy [style*="transform"] / [class*="bg-"] invalidation selectors removed) */
 img,
 canvas,
 svg,
-[style*="background-image"] {
-  image-rendering: auto;
-  -webkit-image-rendering: auto;
-  -moz-image-rendering: auto;
-  -ms-image-rendering: auto;
-  image-rendering: smooth;
-  -webkit-image-rendering: smooth;
-}
-
-[class*="bg-"] {
-  image-rendering: auto;
-  -webkit-image-rendering: auto;
-  -moz-image-rendering: auto;
-  -ms-image-rendering: auto;
-  image-rendering: smooth;
-  -webkit-image-rendering: smooth;
-}
-
-.will-change-transform img,
-.will-change-transform [style*="background-image"],
-[style*="transform"] img,
-[style*="transform"] [style*="background-image"] {
-  image-rendering: smooth;
-  -webkit-image-rendering: smooth;
-  -moz-image-rendering: auto;
-}
-
 video {
   image-rendering: auto;
-  -webkit-image-rendering: auto;
 }

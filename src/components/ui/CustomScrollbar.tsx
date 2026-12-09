@@ -11,7 +11,7 @@
  * 1. src/components/layout/Layout.tsx - Глобальный скроллбар для всего сайта
  */
 
-import { useIsMobile } from "@/hooks";
+import { useDeviceProfile, useIsMobile } from "@/hooks";
 import { lenis } from "@/lib/lenis";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -22,6 +22,8 @@ interface LenisScrollEvent {
 
 const CustomScrollbar: React.FC = () => {
   const isMobile = useIsMobile();
+  const { inputClass } = useDeviceProfile();
+  const isTouchLike = isMobile || inputClass === "touch" || !lenis;
   const location = useLocation();
 
   const [isVisible, setIsVisible] = useState(false);
@@ -314,28 +316,28 @@ const CustomScrollbar: React.FC = () => {
 
     const checkPreloaderRemoval = () => {
       const preloader = document.getElementById("preloader");
-      if (!preloader && isInitialLoadRef.current) {
-        isInitialLoadRef.current = false;
-
-        const checkCursorPosition = (e: MouseEvent) => {
-          const isInScrollbarArea = e.clientX >= window.innerWidth - 24;
-          if (isInScrollbarArea) {
-            setIsHovering(true);
-            showScrollbar();
-          }
-          document.removeEventListener("mousemove", checkCursorPosition);
-        };
-
-        document.addEventListener("mousemove", checkCursorPosition, {
-          once: true,
-        });
-
-        setTimeout(() => {
-          document.removeEventListener("mousemove", checkCursorPosition);
-        }, 100);
-
-        // КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Очистка таймера после выполнения
+      if (!preloader) {
         clearInterval(intervalId);
+        if (isInitialLoadRef.current) {
+          isInitialLoadRef.current = false;
+
+          const checkCursorPosition = (e: MouseEvent) => {
+            const isInScrollbarArea = e.clientX >= window.innerWidth - 24;
+            if (isInScrollbarArea) {
+              setIsHovering(true);
+              showScrollbar();
+            }
+            document.removeEventListener("mousemove", checkCursorPosition);
+          };
+
+          document.addEventListener("mousemove", checkCursorPosition, {
+            once: true,
+          });
+
+          setTimeout(() => {
+            document.removeEventListener("mousemove", checkCursorPosition);
+          }, 100);
+        }
       }
     };
 
@@ -348,7 +350,7 @@ const CustomScrollbar: React.FC = () => {
   const containerWidth = 16;
   const hitAreaWidth = 24;
 
-  if (isMobile) return null;
+  if (isTouchLike) return null;
 
   return (
     <>

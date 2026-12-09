@@ -1,16 +1,15 @@
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { rafLoop } from "@/lib/rafLoop";
 import { Icons } from "@/utils/icons";
 import { scrollToTop } from "@/utils/navigationUtils";
 import React, { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
-const IS_TOUCH = typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
-
 const ScrollToTopButton: React.FC = () => {
   const isMobile = useIsMobile();
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
   const location = useLocation();
 
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -98,7 +97,7 @@ const ScrollToTopButton: React.FC = () => {
       stateRef.current.lastScrollY = scrollY;
     };
 
-    const unsub = rafLoop.subscribe(checkScroll);
+    const unsub = rafLoop.subscribe(checkScroll, { idleSleep: true });
     return () => {
       unsub();
       ro.disconnect();
@@ -166,7 +165,7 @@ const ScrollToTopButton: React.FC = () => {
   return (
     <div
       ref={wrapperRef}
-      className={`fixed z-50 ${!IS_TOUCH ? "hover:!opacity-100" : ""} ${isMobile ? "bottom-4 right-4" : "bottom-6 right-6"}`}
+      className={`fixed z-50 ${!isTouchEnv ? "hover:!opacity-100" : ""} ${isMobile ? "bottom-4 right-4" : "bottom-6 right-6"}`}
       style={{
         opacity: "var(--btn-opacity, 0)",
         visibility: "hidden",
@@ -189,7 +188,7 @@ const ScrollToTopButton: React.FC = () => {
             cy="50"
             r="49.5"
             stroke="#06b6d4"
-            className={`opacity-25 transition-opacity duration-300 ${!IS_TOUCH ? "group-hover:opacity-65" : ""}`}
+            className={`opacity-25 transition-opacity duration-300 ${!isTouchEnv ? "group-hover:opacity-65" : ""}`}
             strokeWidth="1"
             fill="none"
             vectorEffect="non-scaling-stroke"
@@ -207,7 +206,7 @@ const ScrollToTopButton: React.FC = () => {
           />
         )}
 
-        {!IS_TOUCH && (
+        {!isTouchEnv && (
           <div
             className="absolute inset-[0.5px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-[50%] z-10"
             style={{ background: "radial-gradient(circle at 50% 50%, rgba(0, 212, 255, 0.12) 0%, transparent 70%)" }}
@@ -218,10 +217,10 @@ const ScrollToTopButton: React.FC = () => {
           size={isMobile ? 20 : 22}
           strokeWidth={2}
           className={`text-cyan-400 relative z-10 transition-transform duration-300 ease-out ${
-            !IS_TOUCH ? "group-hover:-translate-y-1" : ""
+            !isTouchEnv ? "group-hover:-translate-y-1" : ""
           }`}
           style={
-            isLowTier
+            isLowTier || isTouchEnv
               ? undefined
               : {
                   filter: "drop-shadow(0 2px 8px rgba(0, 212, 255, 0.5))",

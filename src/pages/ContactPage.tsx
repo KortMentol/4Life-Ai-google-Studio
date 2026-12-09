@@ -15,7 +15,7 @@ import { SEO } from "@/seo/SEO";
 import { siteConfig } from "@/site-config/site";
 import { Icons } from "@/utils/icons";
 import { getRc67OfficeStatus } from "@/utils/officeHours";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 const CONTACT_TOPICS = [
   {
@@ -64,6 +64,7 @@ const ContactPage: React.FC = () => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [officeStatus, setOfficeStatus] = useState(() => getRc67OfficeStatus());
   const [selectedTopicId, setSelectedTopicId] = useState<(typeof CONTACT_TOPICS)[number]["id"]>(CONTACT_TOPICS[0].id);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -72,14 +73,39 @@ const ContactPage: React.FC = () => {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopy = useCallback(async (text: string, key: string) => {
+    let copied = false;
     try {
       await navigator.clipboard.writeText(text);
+      copied = true;
     } catch {
-      // Clipboard fallback ignored silently
+      try {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(temp);
+      } catch {
+        copied = false;
+      }
     }
+    if (!copied) return;
     setCopiedKey(key);
-    window.setTimeout(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
       setCopiedKey((curr) => (curr === key ? null : curr));
     }, 2400);
   }, []);
@@ -117,14 +143,14 @@ const ContactPage: React.FC = () => {
 
           <div data-entrance="title" className="max-w-4xl">
             <h1 className="typography-h1 text-white leading-[1.04]">
-              Личная линия и <span className="text-cyan-300">официальный склад РЦ 67</span>
+              Личная линия и <span className="text-cyan-300">официальный склад в Москве</span>
             </h1>
           </div>
 
           <div data-entrance="lead" className="max-w-2xl">
             <p className="typography-lead text-slate-300">
               Два прямых канала связи: по подбору формул, курсу и партнёрству пишите лично Александру; готовые
-              списки на самовывоз и доставку СДЭК оформляет менеджер склада РЦ 67.
+              списки на самовывоз и доставку СДЭК оформляет менеджер московского склада.
             </p>
           </div>
         </PageEntrance>

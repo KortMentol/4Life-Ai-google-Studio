@@ -1,9 +1,13 @@
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { rafLoop } from "@/lib/rafLoop";
 import { useCallback, useEffect, useRef } from "react";
-import { useIsMobile } from "./useIsMobile";
 
 const HEADER_HEIGHT = 110;
 const DAMP_LAMBDA_DESKTOP = 7.5;
+const TOP_PIN_ZONE_PX = 90;
+const HIDE_ACCUM_PX = 14;
+const SHOW_ACCUM_PX = 18;
+const TELEPORT_JUMP_GUARD_PX = 900;
 
 const snapToDevicePixel = (value: number): number => {
   const dpr = typeof window !== "undefined" ? Math.max(1, window.devicePixelRatio || 1) : 1;
@@ -11,12 +15,14 @@ const snapToDevicePixel = (value: number): number => {
 };
 
 export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
-  const isMobile = useIsMobile();
+  const { inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
   const headerRef = useRef<HTMLElement | null>(null);
 
   const targetYRef = useRef(0);
   const displayYRef = useRef(0);
   const lastSnappedYRef = useRef<number | null>(null);
+  const isHeaderHiddenRef = useRef<boolean | null>(null);
   const prevScrollRef = useRef(0);
 
   const isPreloaderActiveRef = useRef(true);
@@ -37,6 +43,14 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
     if (h) {
       h.style.transition = "none";
       h.style.transform = `translate3d(0, ${snapped}px, 0)`;
+
+      // Toggle data-header-hidden strictly on threshold crossing (0 per-frame attribute churn)
+      // so TextShineEffect pauses cleanly via pure CSS when the header slides off-screen.
+      const nextHidden = snapped <= -(HEADER_HEIGHT - 2);
+      if (isHeaderHiddenRef.current !== nextHidden) {
+        isHeaderHiddenRef.current = nextHidden;
+        h.dataset.headerHidden = nextHidden ? "true" : "false";
+      }
     }
   }, []);
 
@@ -45,6 +59,7 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
     displayYRef.current = 0;
     prevScrollRef.current = window.scrollY;
     applyHeaderY(0, true);
+    rafLoop.wake();
   }, [applyHeaderY]);
 
   const hideHeader = useCallback(() => {
@@ -52,11 +67,13 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
     displayYRef.current = -HEADER_HEIGHT;
     prevScrollRef.current = window.scrollY;
     applyHeaderY(-HEADER_HEIGHT, true);
+    rafLoop.wake();
   }, [applyHeaderY]);
 
   useEffect(() => {
     headerRef.current = null;
     lastSnappedYRef.current = null;
+    isHeaderHiddenRef.current = null;
 
     let attempts = 0;
     const maxAttempts = 10;
@@ -80,7 +97,7 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
   }, [showHeader]);
 
   useEffect(() => {
-    if (isMobile) return;
+    if (isTouchEnv) return;
 
     const handlePopComplete = () => {
       const currentScrollY = window.scrollY;
@@ -93,7 +110,7 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
 
     window.addEventListener("pop-transition-complete", handlePopComplete);
     return () => window.removeEventListener("pop-transition-complete", handlePopComplete);
-  }, [isMobile, showHeader, hideHeader]);
+  }, [isTouchEnv, showHeader, hideHeader]);
 
   useEffect(() => {
     isPreloaderActiveRef.current = document.getElementById("preloader") !== null;
@@ -118,13 +135,14 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
 
     prevScrollRef.current = window.scrollY;
 
-    if (isMobile) {
+    if (isTouchEnv) {
       applyHeaderY(0, true);
       return () => {};
     }
 
     let isFirstTick = true;
     let lastTs = performance.now();
+    let dirAccum = 0;
 
     const unsub = rafLoop.subscribe((scroll) => {
       const now = performance.now();
@@ -144,16 +162,31 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
         isPreloaderActiveRef.current
       ) {
         prevScrollRef.current = scroll;
+        dirAccum = 0;
         return;
       }
 
       const delta = scroll - prevScrollRef.current;
       prevScrollRef.current = scroll;
 
-      if (Math.abs(delta) > 150) {
-        // Skip large scroll jumps
-      } else if (Math.abs(delta) > 1) {
-        targetYRef.current = delta > 0 ? -HEADER_HEIGHT : 0;
+      if (scroll <= TOP_PIN_ZONE_PX) {
+        // Always keep header anchored gracefully in the top Hero band
+        targetYRef.current = 0;
+        dirAccum = 0;
+      } else if (Math.abs(delta) > TELEPORT_JUMP_GUARD_PX) {
+        // Ignore non-scroll instant teleports only (fast mouse-wheel flicks still trigger reliably)
+        dirAccum = 0;
+      } else if (Math.abs(delta) > 0.25) {
+        // Reset directional accumulator on sign flip so tiny wheel bounce never twitches the header
+        if ((delta > 0 && dirAccum < 0) || (delta < 0 && dirAccum > 0)) {
+          dirAccum = 0;
+        }
+        dirAccum += delta;
+        if (dirAccum >= HIDE_ACCUM_PX) {
+          targetYRef.current = -HEADER_HEIGHT;
+        } else if (dirAccum <= -SHOW_ACCUM_PX) {
+          targetYRef.current = 0;
+        }
       }
 
       const diff = targetYRef.current - displayYRef.current;
@@ -165,10 +198,10 @@ export function useNativeScroll({ disabled = false }: { disabled?: boolean }) {
         displayYRef.current = targetYRef.current;
         applyHeaderY(displayYRef.current, true);
       }
-    });
+    }, { idleSleep: true });
 
     return unsub;
-  }, [disabled, isMobile, applyHeaderY]);
+  }, [disabled, isTouchEnv, applyHeaderY]);
 
   return { showHeader };
 }

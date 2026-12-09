@@ -47,8 +47,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 30 дней · утро и день во время еды",
     productIds: ["tf-trifactor", "tf-plus"],
     bottleDetails: [
-      { roleLabel: "01 · Базовое обучение", coreSpec: "300 мг пептидов молозива и желтка" },
-      { roleLabel: "02 · Усиление отклика", coreSpec: "Трай-Фактор + цинк и грибные экстракты" },
+      { roleLabel: "01 · База", coreSpec: "300 мг пептидов молозива и желтка" },
+      { roleLabel: "02 · Усиление", coreSpec: "Трай-Фактор + цинк и грибные экстракты" },
     ],
   },
   {
@@ -61,8 +61,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 30 дней · адаптация утром и тонус днём",
     productIds: ["renuvo", "energy-go-stix"],
     bottleDetails: [
-      { roleLabel: "01 · Клеточная адаптация", coreSpec: "Трай-Фактор + зелёный чай, куркума и цинк" },
-      { roleLabel: "02 · Ровный тонус", coreSpec: "Йерба мате, гуарана, таурин и L-аргинин" },
+      { roleLabel: "01 · Адаптация", coreSpec: "Трай-Фактор + зелёный чай, куркума и цинк" },
+      { roleLabel: "02 · Тонус", coreSpec: "Йерба мате, гуарана, таурин и L-аргинин" },
     ],
   },
   {
@@ -75,8 +75,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 15–30 дней · защита сосудов и антиоксиданты",
     productIds: ["cardio", "riovida-burst"],
     bottleDetails: [
-      { roleLabel: "01 · Сосуды и сердце", coreSpec: "ОвоФактор + коэнзим Q10, магний и ресвератрол" },
-      { roleLabel: "02 · Антиоксиданты", coreSpec: "Трай-Фактор + экстракты асаи, граната и бузины" },
+      { roleLabel: "01 · Сердце", coreSpec: "ОвоФактор + коэнзим Q10, магний и ресвератрол" },
+      { roleLabel: "02 · Ягоды", coreSpec: "Трай-Фактор + экстракты асаи, граната и бузины" },
     ],
   },
   {
@@ -89,8 +89,8 @@ export const HOME_GOAL_SPECS: readonly HomeGoalSpec[] = [
     dailyRhythm: "Курс на 30 дней · после тренировок и для восстановления",
     productIds: ["protf-vanilla", "renuvo"],
     bottleDetails: [
-      { roleLabel: "01 · Синтез и аминокислоты", coreSpec: "Гидролизованный протеин + 600 мг Трай-Фактор" },
-      { roleLabel: "02 · Глубокое восстановление", coreSpec: "Трай-Фактор + куркума, брокколи и цинк" },
+      { roleLabel: "01 · Протеин", coreSpec: "Гидролизованный протеин + 600 мг Трай-Фактор" },
+      { roleLabel: "02 · Ресурс", coreSpec: "Трай-Фактор + куркума, брокколи и цинк" },
     ],
   },
 ] as const;

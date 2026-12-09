@@ -46,7 +46,7 @@
 | **5. Мелкие карточки / 3D-сетка (`grid3dAssets.ts`)** | 3D-лента Секции 2 / декоративные плитки | **1 копия:**<br>`640px` по ширине | **WebP Lossy**<br>`q = 75–80`, `effort = 6` | **18–40 КБ** | Нет |
 | **6. Логотипы, иконки, схемы** | Хедер, футер, UI-иконки | **1 копия (вектор)** | **SVG** (оптимизирован через SVGO, без растра внутри) | **1–15 КБ** | Да |
 | **7. OpenGraph / соцсети (Telegram, VK, WhatsApp)** | Превью ссылки (`public/og-image.jpg`) | **1 копия:**<br>`1200×630` | **JPG** (`q = 85`, progressive) *(Telegram/VK надёжнее читают JPG/PNG для `og:image`)* | **80–180 КБ** | Нет |
-| **8. Фоновые / секционные видео-лупы** | Hero, Секция 2, медиа-окна Секции 4 (`src/assets/mediaAssets.ts`) | **PC:** `1080p` (`24–30fps`, 4–8с)<br>**Mobile:** `720p` | **2-pass VP9 WebM + H.264 MP4** (`-movflags +faststart`, без аудио-дорожки для лупов) + WebP-постер | **400 КБ – 1.8 МБ** (луп 4–6с) | Подложка `#03050a`, ноль CSS `filter` на `<video>` |
+| **8. Фоновые видео-лупы и превью-трейлеры (4–25 с)** | Hero, Секция 2 (`VideoBlock` / `MobileChapterStage`), медиа-окна Секции 4 (`src/assets/mediaAssets.ts`) | **PC:** `1080p` (`24–30fps`)<br>**Mobile:** `720p` | **2-pass VP9 WebM + H.264 MP4** (`8-bit yuv420p`, `-movflags +faststart`, без аудио-дорожки для немых лупов) + WebP-постер | Луп 4–6 с: **400 КБ – 1.8 МБ**<br>Трейлер 20–25 с: **2.5 – 4.5 МБ** (стриминг по `HTTP 206` Byte-Range) | Подложка `#03050a`, ноль CSS `filter` на `<video>`, аппаратный VPU-декод |
 
 ---
 
@@ -166,22 +166,35 @@ for (const file of files) {
 ```
 **Жёсткое правило для Hero:** НИКОГДА не ставить `loading="lazy"` на LCP-картинку.
 
-### Паттерн C: Аппаратный видео-луп (пауза вне экрана, WebP-постер, ноль CSS `filter`)
+### Паттерн C: Отложенный аппаратный `<video>` с двумя `<source>` (`VP9 WebM + H.264 MP4`, ноль `video.src = ...`)
 ```tsx
+// ВАЖНО: никогда не присваивай `video.src = ...` при использовании дочерних `<source>` —
+// по спецификации HTMLMediaElement свойство `video.src` полностью игнорирует `<source>`!
+// Вместо этого рендери `<source>` условно при входе в pre-buffer зону (~850–1100px до экрана)
+// и вызывай `video.preload = "auto"; video.load();` ровно один раз.
 <video
   ref={videoRef}
   muted
   loop
   playsInline
-  preload="metadata"
+  preload="none"
   poster={posterWebp}
   disablePictureInPicture
   className="w-full h-full object-cover bg-[#03050a]"
 >
-  <source src={loopWebm} type="video/webm" />
-  <source src={loopMp4} type="video/mp4" />
+  {isPrebufferZone && (
+    <>
+      <source src={loopWebm} type="video/webm" />
+      <source src={loopMp4} type="video/mp4" onError={handleVideoError} />
+    </>
+  )}
 </video>
 ```
+*(Для 20–25 с трейлеров на 3–4 МБ обязателен `-movflags +faststart` в MP4 и `8-bit yuv420p` для аппаратного VPU-декода без CPU-скачков. Учитывай, что `preload="auto"` на быстром Wi-Fi может догружать ролик дальше стартового порога 300–600 КБ — поэтому всегда гейть рендер `<source>` через `IntersectionObserver` и отключай автопревью при `navigator.connection?.saveData`.)*
+
+### Паттерн D: Защита прогретых картинок от сборщика мусора (`coldBootWarmup.ts`)
+- Если картинка декодируется под прелоадером (`img.decode()`), **обязательно удерживай ссылку на `HTMLImageElement` в ограниченном модульном `Map`** (например, до 24 ключей) — иначе GC в Chrome может сбросить декодированный буфер до того, как пользователь доскроллит до Секции 3–4.
+- В DOM-разметке уже прогретых фонов и плиток главной (`ParallaxSection` S3, плитки `ZoomParallaxPortal` S4) **обязательно ставь `loading="eager"` (`lazyLoad={false}`)**, иначе браузер отложит привязку текстуры до момента попадания в кадр.
 
 ---
 
@@ -192,6 +205,8 @@ for (const file of files) {
 3. **ЗАПРЕЩЕНО вешать CSS `filter: drop-shadow(...)` или `filter: blur(...)` на картинки внутри сетки и на `<video>`.** Используй статическую радиальную тень (`radial-gradient`) под банкой.
 4. **ЗАПРЕЩЕНО сохранять фотографии и упаковки в `WebP Lossless (VP8L)` или сырой `PNG`.** Только `WebP Lossy` с `sharp_yuv`.
 5. **ЗАПРЕЩЕНО оставлять `<img>` без `width` и `height` (или `aspect-ratio` у контейнера)** — защита от CLS и лишних `ResizeObserver`.
+6. **ЗАПРЕЩЕНО присваивать `video.src = ...` в JS поверх `<video>` с дочерними `<source>` (`WebM + MP4`)** — браузер полностью проигнорирует `<source>` и сломает кроссбраузерный фолбэк. Используй условный рендер `<source>` + однократный `video.load()`.
+7. **ЗАПРЕЩЕНО ставить `loading="lazy"` на изображения главной страницы, которые уже прогреты в `coldBootWarmup.ts`, и бросать временные `new Image()` без сохранения ссылки** — это сводит пользу прогрева к нулю и вызывает микроджанк первого скролла в Chrome.
 
 ---
 
@@ -199,7 +214,8 @@ for (const file of files) {
 
 ```text
 [MEDIA STANDARD 2026+ — STRICT RULES FOR 4LIFE BIOPHYSICS]
-1. Format: WebP Lossy (sRGB, EXIF stripped, effort 6). NEVER use lossless VP8L WebP or heavy PNG for photos/bottles. Product bottles: q=88 + sharp_yuv (smartSubsample: true) + Lanczos3 + gentle unsharp mask. Dark backdrops: q=76–80, 1600–1920px. OG preview: public/og-image.jpg (1200x630 JPG q=85). Videos: 2-pass VP9 WebM + H.264 MP4 (+faststart), #03050a underlay, zero CSS filter on <video>.
+1. Format: WebP Lossy (sRGB, EXIF stripped, effort 6). NEVER use lossless VP8L WebP or heavy PNG for photos/bottles. Product bottles: q=88 + sharp_yuv (smartSubsample: true) + Lanczos3 + gentle unsharp mask. Dark backdrops: q=76–80, 1600–1920px. OG preview: public/og-image.jpg (1200x630 JPG q=85). Videos: 2-pass VP9 WebM + H.264 MP4 (8-bit yuv420p, -movflags +faststart), #03050a underlay, zero CSS filter on <video>.
 2. Placement: ALL content media (bottles, backdrops, gallery tiles, videos) live inside `src/assets/` (Vite content-hashed imports). `public/` holds ONLY fixed-URL service files (favicon, robots, sitemap, og-image, preloader assets).
 3. Zero-Jank Rendering: ALWAYS set explicit `width`/`height` and `decoding="async"`. Hero LCP image uses `<picture>` (PC 1920x1080 + Mobile 900x1400) with `fetchPriority="high"` and `loading="eager"`. NEVER put `content-visibility: auto` on product grids <=40 items (Firefox WebRender D3D11 stalls). NEVER apply idle `will-change`, `translate3d(0,0,0)`, or `filter: drop-shadow()` to grid images.
+4. Lazy Video & Warmup Retention: NEVER assign `video.src = ...` when using `<source>` (WebM + MP4) — conditionally mount `<source>` inside the IntersectionObserver pre-buffer zone and call `video.load()` once. Retain pre-decoded `coldBootWarmup` `Image` instances in a bounded module `Map` (prevents Chrome GC eviction) and render warmed HomePage backdrops/tiles with `loading="eager"`.
 ```

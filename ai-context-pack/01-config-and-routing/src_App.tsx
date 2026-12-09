@@ -1,20 +1,24 @@
 import Header from "@/components/layout/Header";
 import Layout from "@/components/layout/Layout";
-import TheodoreMenu from "@/components/layout/TheodoreMenu";
 import RouteChangeHandler from "@/components/RouteChangeHandler";
 import PopTransitionOverlay from "@/components/transitions/PopTransitionOverlay";
 import Button from "@/components/ui/Button";
 import ProductListModal from "@/components/ui/ProductListModal";
 import { ProductListProvider } from "@/context/ProductListProvider";
-import { useEffectsDebug } from "@/hooks/useEffectsDebug"; // <--- Импорт хука флагов
+import { useEffectsDebug } from "@/hooks/useEffectsDebug";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTheodoreMenu } from "@/hooks/useTheodoreMenu";
 import { lenis, updateScroll } from "@/lib/lenis";
+import { SEO } from "@/seo/SEO";
+import { acquireScrollLock } from "@/utils/scrollLock";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { createContext, Suspense, useContext, useEffect, useRef, useState } from "react";
 import { Route, Routes } from "react-router-dom";
+
+// Lazy-loaded mobile/tablet full-screen menu (0 bytes downloaded on desktop viewports >= 1024px)
+const TheodoreMenu = React.lazy(() => import("@/components/layout/TheodoreMenu"));
 
 // DEV-only lazy bundles: completely eliminated (0 bytes JS + CSS) in production builds
 const DevDebugPanels = import.meta.env.DEV
@@ -61,54 +65,31 @@ const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
 function App() {
   const isMobile = useIsMobile();
-  const tier = usePerformanceTier();
-  const efxFlags = useEffectsDebug(); // <--- Подписка на стор флагов
+  const isCompactNav = useMediaQuery("(max-width: 1023px)");
+  const efxFlags = useEffectsDebug();
 
   const { isMenuOpen, toggleMenu, closeMenu, isMenuActionRef, wasMenuOpenRef } = useTheodoreMenu();
 
   const scrollYBeforeMenuRef = useRef(0);
   const pathBeforeMenuRef = useRef(window.location.pathname);
 
-  // Sync hardware tier class on <html> so tier-aware CSS rules (e.g. perf-low) stay active
+  // Ref-counted global scroll-lock when TheodoreMenu is open (safe with ProductListModal & Lenis)
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove("perf-low", "perf-medium", "perf-high");
-    root.classList.add(`perf-${tier}`);
+    if (!isMenuOpen) return;
+
+    scrollYBeforeMenuRef.current = window.scrollY;
+    pathBeforeMenuRef.current = window.location.pathname;
+    document.body.style.touchAction = "none";
+    const releaseLock = acquireScrollLock({ audioMode: "none" });
+
     return () => {
-      root.classList.remove("perf-low", "perf-medium", "perf-high");
-    };
-  }, [tier]);
-
-  // Скролл-лок при открытом меню с fail-safe cleanup
-  useEffect(() => {
-    const body = document.body;
-
-    if (isMenuOpen) {
-      const scrollY = window.scrollY;
-      scrollYBeforeMenuRef.current = scrollY;
-      pathBeforeMenuRef.current = window.location.pathname;
-
-      // Блокировка без уничтожения скролл-контейнера
-      body.style.overflow = "hidden";
-      body.style.touchAction = "none";
-      if (!isMobile) lenis?.stop();
-    } else {
-      body.style.overflow = "";
-      body.style.touchAction = "";
-
-      // Восстанавливаем скролл, ТОЛЬКО если мы закрыли меню на ТОЙ ЖЕ странице
+      document.body.style.touchAction = "";
+      releaseLock();
       if (window.location.pathname === pathBeforeMenuRef.current) {
         window.scrollTo(0, scrollYBeforeMenuRef.current);
       }
-      if (!isMobile) lenis?.start();
-    }
-
-    return () => {
-      body.style.overflow = "";
-      body.style.touchAction = "";
-      if (!isMobile) lenis?.start();
     };
-  }, [isMenuOpen, isMobile]);
+  }, [isMenuOpen]);
 
   useEffect(() => {
     window.addEventListener("load", updateScroll);
@@ -128,7 +109,9 @@ function App() {
     l.on("scroll", ScrollTrigger.update);
 
     const ticker = (time: number) => l.raf(time * 1000);
-    gsap.ticker.add(ticker);
+    // Prioritize Lenis (3rd arg = true) so window.scrollTo() executes BEFORE GSAP transform writes,
+    // eliminating Firefox synchronous FlushPendingNotifications(Layout) inside FrameRequestCallback.
+    gsap.ticker.add(ticker, false, true);
     gsap.ticker.lagSmoothing(0);
 
     return () => {
@@ -143,7 +126,11 @@ function App() {
         <RouteChangeHandler isMenuActionRef={isMenuActionRef} wasMenuOpenRef={wasMenuOpenRef} />
         {/* ИСПРАВЛЕНИЕ: Хедер рендерится физически только если включен тумблер renderHeader */}
         {efxFlags.renderHeader && <Header isMenuOpen={isMenuOpen} setIsMenuOpen={toggleMenu} />}
-        <TheodoreMenu isOpen={isMenuOpen} onClose={closeMenu} />
+        {(isCompactNav || isMenuOpen) && (
+          <Suspense fallback={null}>
+            <TheodoreMenu isOpen={isMenuOpen} onClose={closeMenu} />
+          </Suspense>
+        )}
         <ProductListModal />
         <Suspense fallback={null}>
           <Routes>
@@ -158,26 +145,27 @@ function App() {
               {import.meta.env.DEV && TestSandboxPage && (
                 <Route path="test" element={<TestSandboxPage />} />
               )}
-            </Route>
-            <Route
-              path="*"
-              element={
-                <div className="flex flex-col items-center justify-center min-h-[100svh] bg-[#03050a] px-6 text-slate-200">
-                  <div className="max-w-lg w-full border-y border-white/[0.1] py-12 text-center space-y-6">
-                    <span className="typography-label text-cyan-400 block">Ошибка навигации</span>
-                    <h1 className="typography-display text-white leading-none tabular-nums">404</h1>
-                    <p className="typography-lead text-slate-400">
-                      Страница не найдена. Возможно, ссылка устарела или в адресе допущена опечатка.
-                    </p>
-                    <div className="pt-2">
-                      <Button to="/" variant="primary" size="md">
-                        Вернуться на главную
-                      </Button>
+              <Route
+                path="*"
+                element={
+                  <div className="flex flex-col items-center justify-center min-h-[100svh] bg-[#03050a] px-6 text-slate-200">
+                    <SEO title="Страница не найдена" path="/404" noIndex />
+                    <div className="max-w-lg w-full border-y border-white/[0.1] py-12 text-center space-y-6">
+                      <span className="typography-label text-cyan-400 block">Ошибка навигации</span>
+                      <h1 className="typography-display text-white leading-none tabular-nums">404</h1>
+                      <p className="typography-lead text-slate-400">
+                        Страница не найдена. Возможно, ссылка устарела или в адресе допущена опечатка.
+                      </p>
+                      <div className="pt-2">
+                        <Button to="/" variant="primary" size="md">
+                          Вернуться на главную
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              }
-            />
+                }
+              />
+            </Route>
           </Routes>
         </Suspense>
         {DevDebugPanels && (

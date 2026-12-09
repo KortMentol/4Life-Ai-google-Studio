@@ -41,9 +41,9 @@ const PAGE_CHAPTERS: readonly NavChapterItem[] = [
 
 const HORIZON_COORDINATES = [
   { value: "70+ стран", label: "Единый ID и глобальный учёт оборота" },
-  { value: "До 64% LP", label: "Возвращается партнёрам в выплаты" },
-  { value: "НПД / ИП 6%", label: "Вывод на карту РФ с 1-го месяца" },
-  { value: "2 012 500 ₽", label: "Премия ускорения Fast Start (12 мес.)" },
+  { value: "До 64%", label: "Фонд выплат участникам с оборота" },
+  { value: "РФ · 6%", label: "Официальный вывод на карту с 1-го месяца" },
+  { value: "2 012 500 ₽", label: "Премия ускорения за первые 12 месяцев" },
 ] as const;
 
 const INCOME_STREAMS = [
@@ -114,9 +114,9 @@ const RANK_ECHELONS: readonly RankEchelonGroup[] = [
         name: "Ассошиэйт",
         l3v: "Личный ≥ 100 LP",
         ov: "Без порога OV",
-        personalL1: "1 активный (≥ 100 LP)",
+        personalL1: "1 на 1-м ур. (≥ 100 LP)",
         legsRule: "Личная рекомендация",
-        depthRates: "L1 2% · L2 12% (повторные) · Rapid 25%",
+        depthRates: "Уровни 1–2 (2% · 12% повторные) · Быстрый бонус 25%",
         fastStartBonus: "Базовый вход в план Life Rewards",
       },
       {
@@ -124,128 +124,128 @@ const RANK_ECHELONS: readonly RankEchelonGroup[] = [
         name: "Билдер",
         l3v: "Личный ≥ 100 LP",
         ov: "Без порога OV",
-        personalL1: "3 активных (≥ 100 LP)",
+        personalL1: "3 на 1-м ур. (≥ 100 LP)",
         legsRule: "3 активных в 1-й линии",
-        depthRates: "L1 2% · L2 12% · L3 5% + Бонус Строителя $50 (при TV ≥ 600 LP)",
-        fastStartBonus: "12 500 ₽ (при достижении в 1–2 мес.)",
+        depthRates: "+ Уровень 3 (5%) · Бонус Строителя $50 / $200 (при TV ≥ 600 LP)",
+        fastStartBonus: "Открытие 3-го уровня и Бонуса Строителя",
       },
       {
         code: "03",
         name: "Билдер Элит",
-        l3v: "L3V ≥ 1 500 LP",
+        l3v: "L3V ≥ 1 000 LP",
         ov: "Без порога OV",
-        personalL1: "3 активных (≥ 100 LP)",
+        personalL1: "3 на 1-м ур. (≥ 100 LP)",
         legsRule: "Устойчивый объём трёх уровней",
-        depthRates: "L1 2% · L2 12% · L3 5% + Бонус Строителя до $200",
-        fastStartBonus: "25 000 ₽ (при достижении в 1–3 мес.)",
+        depthRates: "L1 2% · L2 12% · L3 5% · Бонус Строителя до $800 / мес",
+        fastStartBonus: "Полная 3-я ступень Бонуса Строителя ($800 / мес)",
       },
     ],
   },
   {
     id: "diamond",
     tabLabel: "04–05 · Даймонд",
-    subtitle: "Открытие 4-го поколения (Gen 4 Infinity) и системного лидерского дохода",
+    subtitle: "Открытие 4-го поколения (Gen 4 Infinity) и премии Fast Start",
     ranks: [
       {
         code: "04",
         name: "Даймонд",
         l3v: "L3V ≥ 3 000 LP",
         ov: "Без порога OV",
-        personalL1: "6 активных (≥ 100 LP)",
+        personalL1: "6 личных (мин. 3 на L1)",
         legsRule: "Личная ширина от 6 активных",
-        depthRates: "L1 2% · L2 12% · L3 5% · Gen 4 = 6%",
-        fastStartBonus: "50 000 ₽ (в 1–4 мес.)",
+        depthRates: "+ 4-е поколение 6% (Бесконечность) · Leadership Pool · Great Escape",
+        fastStartBonus: "10 000 ₽ (Fast Start в первые 12 мес.)",
       },
       {
         code: "05",
         name: "Даймонд Элит",
         l3v: "L3V ≥ 5 000 LP",
         ov: "Без порога OV",
-        personalL1: "6 активных (≥ 100 LP)",
-        legsRule: "2 ветки от ранга Билдер Элит",
-        depthRates: "L1 2% · L2 12% · L3 5% · Gen 4 = 8%",
-        fastStartBonus: "75 000 ₽ (в 1–5 мес.)",
+        personalL1: "6 личных (мин. 3 на L1)",
+        legsRule: "2 ветки Билдер Элит",
+        depthRates: "4-е поколение вырастает до 8% · Бонус Строителя до $800 / мес",
+        fastStartBonus: "15 000 ₽ (Fast Start в первые 12 мес.)",
       },
     ],
   },
   {
     id: "presidential",
     tabLabel: "06–07 · Президент",
-    subtitle: "Полная ставка 12% в 4-м поколении, выход на Gen 5–6 и пулы лидерства",
+    subtitle: "Полная ставка 12% в 4-м поколении и выход на 5–6 поколения (3%)",
     ranks: [
       {
         code: "06",
         name: "Президент",
         l3v: "L3V ≥ 10 000 LP",
         ov: "Без порога OV",
-        personalL1: "8 активных (≥ 100 LP)",
-        legsRule: "2 ветки от ранга Даймонд",
-        depthRates: "Gen 4 = 12% · Gen 5 = 3% · Leadership Pool (1 доля)",
-        fastStartBonus: "150 000 ₽ (в 1–6 мес.)",
+        personalL1: "8 личных (мин. 4 на L1)",
+        legsRule: "2 ветки Даймонд",
+        depthRates: "4-е поколение 12% · 5-е и 6-е поколения по 3%",
+        fastStartBonus: "25 000 ₽ (Fast Start в первые 12 мес.)",
       },
       {
         code: "07",
         name: "Президент Элит",
         l3v: "L3V ≥ 15 000 LP",
         ov: "Без порога OV",
-        personalL1: "8 активных (≥ 100 LP)",
-        legsRule: "2 ветки от ранга Даймонд Элит",
-        depthRates: "Gen 4 = 12% · Gen 5 = 3% · Leadership Pool (2 доли)",
-        fastStartBonus: "200 000 ₽ (в 1–7 мес.)",
+        personalL1: "8 личных (мин. 4 на L1)",
+        legsRule: "2 ветки Даймонд Элит",
+        depthRates: "4-е поколение 12% · 5-е и 6-е поколения по 3%",
+        fastStartBonus: "37 500 ₽ (Fast Start в первые 12 мес.)",
       },
     ],
   },
   {
     id: "bronze",
     tabLabel: "08–09 · Бронза",
-    subtitle: "Международный уровень: учёт всего организационного объёма (OV) и Premier Pool",
+    subtitle: "Международный уровень (International Diamond): Gen 7–8 (2%) и Premier Pool",
     ranks: [
       {
         code: "08",
         name: "Бронза",
         l3v: "L3V ≥ 20 000 LP",
-        ov: "OV ≥ 50 000 LP",
-        personalL1: "10 активных (≥ 100 LP)",
-        legsRule: "2 ветки Президент (макс. 60% OV в одной)",
-        depthRates: "Gen 4 = 12% · Gen 5–6 = 3% · Premier Pool (1 доля) + Leadership Pool",
-        fastStartBonus: "300 000 ₽ (в 1–9 мес.)",
+        ov: "Без порога OV",
+        personalL1: "10 личных (мин. 5 на L1)",
+        legsRule: "2 ветки Президент",
+        depthRates: "+ 7–8 поколения по 2% · Premier Pool (1 доля от 2% мировых LP)",
+        fastStartBonus: "50 000 ₽ (Fast Start в первые 12 мес.)",
       },
       {
         code: "09",
         name: "Бронза Элит",
         l3v: "L3V ≥ 20 000 LP",
-        ov: "OV ≥ 75 000 LP",
-        personalL1: "10 активных (≥ 100 LP)",
-        legsRule: "2 ветки Президент Элит",
-        depthRates: "Gen 4 = 12% · Gen 5–6 = 3% · Premier Pool (2 доли) + Leadership Pool",
-        fastStartBonus: "400 000 ₽ (в 1–10 мес.)",
+        ov: "OV ≥ 50 000 LP",
+        personalL1: "10 личных (мин. 5 на L1)",
+        legsRule: "3 ветки Президент",
+        depthRates: "Gen 4–8 · Premier Pool (2 доли) · President's Club",
+        fastStartBonus: "125 000 ₽ (Fast Start в первые 12 мес.)",
       },
     ],
   },
   {
     id: "silver",
     tabLabel: "10–11 · Сильвер",
-    subtitle: "Открытие 7–8 поколений глубины (Gen 7–8 = 2%) и кратных долей Premier Pool",
+    subtitle: "Масштабирование долей Premier Pool (4 → 8 долей) и лидерских веток",
     ranks: [
       {
         code: "10",
         name: "Сильвер",
         l3v: "L3V ≥ 20 000 LP",
-        ov: "OV ≥ 125 000 LP",
-        personalL1: "10 активных (≥ 100 LP)",
-        legsRule: "3 ветки Президент",
-        depthRates: "Gen 4 = 12% · Gen 5–6 = 3% · Gen 7 = 2% · Premier Pool (4 доли)",
-        fastStartBonus: "800 000 ₽ (суммарно Fast Start до 2 012 500 ₽ за 12 мес.)",
+        ov: "OV ≥ 100 000 LP",
+        personalL1: "10 личных (мин. 5 на L1)",
+        legsRule: "3 ветки Президент Элит",
+        depthRates: "Gen 4 (12%) · Gen 5–6 (3%) · Gen 7–8 (2%) · Premier Pool (4 доли)",
+        fastStartBonus: "250 000 ₽ (Fast Start в первые 12 мес.)",
       },
       {
         code: "11",
         name: "Сильвер Элит",
         l3v: "L3V ≥ 20 000 LP",
         ov: "OV ≥ 175 000 LP",
-        personalL1: "10 активных (≥ 100 LP)",
+        personalL1: "10 личных (мин. 5 на L1)",
         legsRule: "3 ветки Бронза",
-        depthRates: "Gen 4 = 12% · Gen 5–6 = 3% · Gen 7–8 = 2% · Premier Pool (6 долей)",
-        fastStartBonus: "Участие в международных президентских советах",
+        depthRates: "Gen 4 (12%) · Gen 5–6 (3%) · Gen 7–8 (2%) · Premier Pool (8 долей)",
+        fastStartBonus: "500 000 ₽ (Fast Start в первые 12 мес.)",
       },
     ],
   },
@@ -259,29 +259,29 @@ const RANK_ECHELONS: readonly RankEchelonGroup[] = [
         name: "Голд",
         l3v: "L3V ≥ 20 000 LP",
         ov: "OV ≥ 250 000 LP",
-        personalL1: "12 активных (≥ 100 LP)",
-        legsRule: "3 ветки Бронза Элит",
-        depthRates: "Gen 4 = 12% · Gen 5–6 = 3% · Gen 7–9 = 2% · Premier Pool (8 долей)",
-        fastStartBonus: "Международное участие в распределении 2% мирового LP",
+        personalL1: "12 личных (мин. 6 на L1)",
+        legsRule: "3 ветки Бронза (по ≥ 50 000 OV)",
+        depthRates: "+ 9–10 поколения по 2% · Premier Pool (16 долей)",
+        fastStartBonus: "1 000 000 ₽ (суммарно Fast Start до 2 012 500 ₽ за 12 мес.)",
       },
       {
         code: "13",
         name: "Голд Элит",
         l3v: "L3V ≥ 20 000 LP",
         ov: "OV ≥ 500 000 LP",
-        personalL1: "12 активных (≥ 100 LP)",
+        personalL1: "12 личных (мин. 6 на L1)",
         legsRule: "3 ветки Сильвер",
-        depthRates: "Gen 4 = 12% · Gen 5–6 = 3% · Gen 7–10 = 2% · Premier Pool (16 долей)",
-        fastStartBonus: "Расширенные доли мирового Premier Pool",
+        depthRates: "Gen 4–10 · Premier Pool (32 доли от 2% мировых LP)",
+        fastStartBonus: "Высший пакет долей мирового Premier Pool",
       },
       {
         code: "14",
         name: "Платина",
         l3v: "L3V ≥ 20 000 LP",
         ov: "OV ≥ 1 000 000 LP",
-        personalL1: "12 активных (≥ 100 LP)",
+        personalL1: "12 личных (мин. 6 на L1)",
         legsRule: "3 ветки Голд",
-        depthRates: "Полная глубина Gen 4–10 + Premier Pool (24 доли) + Platinum Pool (1 доля, 1% мир. LP)",
+        depthRates: "Полная глубина Gen 4–10 · Platinum Pool (1 доля от 1% мировых LP)",
         fastStartBonus: "Высший совет партнёров 4Life Research",
       },
       {
@@ -289,9 +289,9 @@ const RANK_ECHELONS: readonly RankEchelonGroup[] = [
         name: "Платина Элит",
         l3v: "L3V ≥ 20 000 LP",
         ov: "OV ≥ 2 000 000 LP",
-        personalL1: "12 активных (≥ 100 LP)",
+        personalL1: "12 личных (мин. 6 на L1)",
         legsRule: "3 ветки Голд Элит",
-        depthRates: "Максимум плана: Gen 4–10 + Premier Pool (32 доли) + Platinum Pool (2 доли)",
+        depthRates: "Максимум плана: Gen 4–10 · Platinum Pool (2 доли от 1% мировых LP)",
         fastStartBonus: "Максимальное долевое участие в глобальном обороте 4Life",
       },
     ],
@@ -457,29 +457,29 @@ const PartnershipPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-7 space-y-4">
               <span className="typography-label text-[#C9A659] block">
-                02 · Откуда берутся деньги в системе
+                02 · Как устроена прямая экономика 4Life
               </span>
               <h2 className="typography-h2 text-[#F0EDE8] text-balance">
-                Не наценка на воздух, а перераспределение{" "}
-                <span className="text-[#C9A659]">рекламного и сетевого бюджета</span>
+                Прямая модель от завода к клиенту и{" "}
+                <span className="text-[#C9A659]">прозрачный фонд выплат</span>
               </h2>
             </div>
             <p className="lg:col-span-5 typography-body text-[#F0EDE8]/65 text-pretty">
-              В традиционной торговле вы платите за полки, дистрибьюторов и рекламу. 4Life
-              направляет эту долю обратно участникам, которые лично рекомендуют формулы.
+              4Life объединяет собственное производство в Юте, региональные центры в РФ и
+              прямые рекомендации: бюджет продвижения возвращается участникам и клиентам.
             </p>
           </div>
 
-          {/* Interactive Distribution Comparison Bar */}
+          {/* Interactive Distribution Breakdown Bar */}
           <div
             data-distribution-bar
             className="border-y border-white/[0.12] py-8 md:py-10 space-y-8"
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <span className="typography-mono text-[11px] uppercase tracking-[0.2em] text-[#F0EDE8]/55">
-                Структура цены 100%
+                Распределение оборота 4Life
               </span>
-              <div role="tablist" aria-label="Сравнение моделей дистрибуции" className="flex gap-2">
+              <div role="tablist" aria-label="Разрез прямой модели 4Life" className="flex gap-2">
                 <button
                   type="button"
                   role="tab"
@@ -491,7 +491,7 @@ const PartnershipPage: React.FC = () => {
                       : "bg-transparent border-white/[0.12] text-[#F0EDE8]/55 hover:text-[#F0EDE8]"
                   }`}
                 >
-                  Модель 4Life (36% / 64%)
+                  Фонд партнёров (36% / 64%)
                 </button>
                 <button
                   type="button"
@@ -504,7 +504,7 @@ const PartnershipPage: React.FC = () => {
                       : "bg-transparent border-white/[0.12] text-[#F0EDE8]/55 hover:text-[#F0EDE8]"
                   }`}
                 >
-                  Обычная розница (25% / 75%)
+                  Выгода клиента (−25% и кэшбэк)
                 </button>
               </div>
             </div>
@@ -513,15 +513,15 @@ const PartnershipPage: React.FC = () => {
               <div className="h-3 w-full bg-white/[0.06] overflow-hidden flex rounded-full">
                 <div
                   className="h-full bg-[#F0EDE8]/45 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                  style={{ width: distributionMode === "4life" ? "36%" : "25%" }}
+                  style={{ width: distributionMode === "4life" ? "36%" : "75%" }}
                 />
                 <div
                   className={`h-full transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     distributionMode === "4life"
                       ? "bg-gradient-to-r from-[#B9974A] to-[#F0EDE8]"
-                      : "bg-white/15"
+                      : "bg-gradient-to-r from-[#C9A659]/75 to-[#E8D39E]"
                   }`}
-                  style={{ width: distributionMode === "4life" ? "64%" : "75%" }}
+                  style={{ width: distributionMode === "4life" ? "64%" : "25%" }}
                 />
               </div>
 
@@ -530,28 +530,28 @@ const PartnershipPage: React.FC = () => {
                   <span className="typography-mono text-xs text-[#F0EDE8] tabular-nums block mb-1">
                     {distributionMode === "4life"
                       ? "36% — Завод NSF cGMP в Юте, R&D и логистика"
-                      : "25% — Производство и сырьё"}
+                      : "75% — Партнёрская цена склада от 1 упаковки"}
                   </span>
                   <p className="text-xs text-[#F0EDE8]/55 leading-relaxed">
                     {distributionMode === "4life"
                       ? "Собственные лаборатории в Сэнди, завод в Виньярде, сертификация ЕАЭС и склад в Москве."
-                      : "Меньшая часть финальной цены на полке уходит в сам состав и контроль качества."}
+                      : "Покупка напрямую со склада РЦ 67 без розничной наценки сразу с первой упаковки по ID 12299550."}
                   </p>
                 </div>
                 <div>
                   <span
                     className={`typography-mono text-xs tabular-nums block mb-1 ${
-                      distributionMode === "4life" ? "text-[#C9A659]" : "text-[#F0EDE8]/65"
+                      distributionMode === "4life" ? "text-[#C9A659]" : "text-[#E8D39E]"
                     }`}
                   >
                     {distributionMode === "4life"
                       ? "64% — Фонд выплат партнёрам и клиентам"
-                      : "75% — Торговые сети, оптовики и реклама"}
+                      : "−25% сразу + до 15% баллами БЛ и подарок"}
                   </span>
                   <p className="text-xs text-[#F0EDE8]/55 leading-relaxed">
                     {distributionMode === "4life"
-                      ? "Возвращается через −25% скидку, Баллы Лояльности, Rapid Rewards, L1–L3, Gen 4–10 и мировые пулы."
-                      : "Эти деньги безвозвратно уходят посредникам, рекламным агентствам и аренде витрин."}
+                      ? "Возвращается через цену склада −25%, Баллы Лояльности, Rapid Rewards, L1–L3, Gen 4–10 и мировые пулы."
+                      : "При заказах от 50 LP начисляются Баллы Лояльности (до 150 БЛ/мес, 1 БЛ = 1 LP), а от 125 LP — Продукт месяца."}
                   </p>
                 </div>
               </div>
@@ -1140,21 +1140,14 @@ const PartnershipPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Mandatory БАД & Income Disclosure Rail */}
-          <div className="pt-8 border-t border-white/[0.08] flex flex-col md:flex-row md:items-baseline justify-between gap-4 text-xs text-[#F0EDE8]/45">
-            <p className="leading-relaxed max-w-3xl">
-              Продукция 4Life является биологически активной добавкой к пище (БАД), не является
-              лекарственным средством. Все расчёты дохода носят иллюстративный характер и не являются
-              гарантией заработка: фактическое вознаграждение зависит от личных усилий и товарооборота.
+          {/* Mandatory БАД & Clause 3.14 Illustrative Income Note (text-only, zero outdated PDF link) */}
+          <div className="pt-8 border-t border-white/[0.08] text-xs text-[#F0EDE8]/45">
+            <p className="leading-relaxed max-w-4xl">
+              Продукция 4Life является биологически активной добавкой к пище (БАД) и не является
+              лекарственным средством. По правилам п. 3.14 Политики и процедур 4Life все расчёты
+              дохода носят иллюстративный характер и не являются гарантией заработка: фактическое
+              вознаграждение зависит от личных усилий и товарооборота структуры.
             </p>
-            <a
-              href="https://russia.4life.com/corp/policies/income_disclosure"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-white/25 hover:text-[#F0EDE8] transition-colors flex-shrink-0"
-            >
-              Официальное раскрытие доходов 4Life
-            </a>
           </div>
         </div>
       </section>

@@ -359,9 +359,10 @@ const ProductListModal: React.FC = () => {
         ctx.globalAlpha = 1;
         particlesRef.current = nextAlive;
 
-        if (nextAlive.length > 0) {
+        if (nextAlive.length > 0 && !document.hidden) {
           dustRafRef.current = requestAnimationFrame(step);
         } else {
+          particlesRef.current = [];
           ctx.clearRect(0, 0, logicalW, logicalH);
           canvas.dataset.vaporizeActive = "false";
           dustRafRef.current = null;

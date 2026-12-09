@@ -621,6 +621,11 @@ export function startRuntimeGovernor(
     return () => undefined;
   }
 
+  // Already at lowest hardware tier -> zero need to spin a runtime downgrade governor RAF loop
+  if (cachedProfile && cachedProfile.tier === "low") {
+    return () => undefined;
+  }
+
   let slowFrames = 0;
   let last = performance.now();
   let rafId = 0;
@@ -636,6 +641,13 @@ export function startRuntimeGovernor(
   const tick = (now: number) => {
     if (!active || document.hidden) {
       rafId = 0;
+      return;
+    }
+
+    if (cachedProfile && cachedProfile.tier === "low") {
+      active = false;
+      rafId = 0;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       return;
     }
 

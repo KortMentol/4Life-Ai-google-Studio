@@ -34,10 +34,13 @@ export default defineConfig(({ mode }) => {
           entryFileNames: "assets/js/[name]-[hash].js",
           manualChunks(id) {
             if (id.includes("node_modules")) {
+              if (/[\\/]node_modules[\\/](?:react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
+                return "vendor-react";
+              }
               if (id.includes("framer-motion")) return "vendor-framer-motion";
               if (id.includes("gsap")) return "vendor-gsap";
               if (id.includes("swiper")) return "vendor-swiper";
-              if (id.includes("ogl")) return "vendor-webgl";
+              if (/[\\/]node_modules[\\/]ogl(?:[\\/]|$)/.test(id)) return "vendor-webgl";
             }
             if (id.includes("/src/lib/webgl-fluid/")) return "webgl-fluid";
             return undefined;

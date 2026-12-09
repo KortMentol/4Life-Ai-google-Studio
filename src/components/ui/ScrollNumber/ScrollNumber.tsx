@@ -1,4 +1,4 @@
-import { useFeatureFlag, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useFeatureFlag } from "@/hooks";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { useEffect, useRef } from "react";
@@ -33,10 +33,9 @@ const ScrollNumber: React.FC<ScrollNumberProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const maskRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
 
-  const isTouchDevice =
-    typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
+  const isTouchDevice = inputClass === "touch";
   const isScrollNumberFlagEnabled = useFeatureFlag("scrollNumberAnimation", tier !== "low");
   const isAnimEnabled = !isTouchDevice && isScrollNumberFlagEnabled;
 

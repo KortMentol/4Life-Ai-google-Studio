@@ -1,10 +1,16 @@
 import {
+  DEFAULT_LENIS_LERP,
+  DEFAULT_LENIS_WHEEL_MULTIPLIER,
+  updateLenisTuning,
+} from "@/lib/lenis";
+import {
   PerformanceTier,
   calculatePerformanceScore,
   detectDeviceSpecs,
 } from "@/utils/devicePerformance/devicePerformance";
 
 export type PerformanceTierOverride = "current" | "low" | "medium" | "high";
+export type InputClassOverride = "auto" | "desktop" | "touch";
 export type TargetDevice = "all" | "desktop" | "mobile";
 export type RoutePath =
   | "/"
@@ -18,6 +24,9 @@ export type RoutePath =
 
 export interface EffectsDebugFlags {
   tierOverride: PerformanceTierOverride;
+  inputOverride: InputClassOverride;
+  lenisLerp: number;
+  lenisWheelMultiplier: number;
   globalPower: boolean;
   renderHeader: boolean;
   textShineAnimation: boolean;
@@ -60,7 +69,13 @@ export interface FlagMeta {
   dependsOn?: keyof EffectsDebugFlags;
 }
 
-export const FLAGS_METADATA: Record<Exclude<keyof EffectsDebugFlags, "tierOverride" | "globalPower">, FlagMeta> = {
+export const FLAGS_METADATA: Record<
+  Exclude<
+    keyof EffectsDebugFlags,
+    "tierOverride" | "inputOverride" | "lenisLerp" | "lenisWheelMultiplier" | "globalPower"
+  >,
+  FlagMeta
+> = {
   renderHeader: {
     label: "Render Header Component",
     category: "[Global] Header & Layout",
@@ -241,6 +256,9 @@ const LAST_PRESET_KEY = "4life_last_preset";
 
 const DEFAULTS: EffectsDebugFlags = {
   tierOverride: "current",
+  inputOverride: "auto",
+  lenisLerp: DEFAULT_LENIS_LERP,
+  lenisWheelMultiplier: DEFAULT_LENIS_WHEEL_MULTIPLIER,
   globalPower: true,
   renderHeader: true,
   textShineAnimation: true,
@@ -321,7 +339,7 @@ export const getPresetForTier = (tier: "low" | "medium" | "high"): Partial<Effec
       premiumTransitions: true,
       auroraText: true,
       renderVideoBlocks: true,
-      textShineAnimation: false,
+      textShineAnimation: true,
       bgGlowLights: true,
       renderCardsBackground: true,
       cardsBackdropBlur: true,
@@ -344,6 +362,12 @@ class EffectsDebugStore {
 
   constructor() {
     this.flags = this.load();
+    if (import.meta.env.DEV && typeof window !== "undefined") {
+      updateLenisTuning({
+        lerp: this.flags.lenisLerp,
+        wheelMultiplier: this.flags.lenisWheelMultiplier,
+      });
+    }
   }
 
   private load(): EffectsDebugFlags {
@@ -462,14 +486,64 @@ class EffectsDebugStore {
     const specs = detectDeviceSpecs();
     const { tier: hardwareTier } = calculatePerformanceScore(specs);
     this.activeTier = hardwareTier;
-    this.applyTierPreset(hardwareTier as PerformanceTierOverride);
+    const preset = getPresetForTier(hardwareTier);
+    this.flags = {
+      ...DEFAULTS,
+      ...preset,
+      tierOverride: hardwareTier as PerformanceTierOverride,
+      inputOverride: "auto",
+      lenisLerp: DEFAULT_LENIS_LERP,
+      lenisWheelMultiplier: DEFAULT_LENIS_WHEEL_MULTIPLIER,
+    };
+    updateLenisTuning({
+      lerp: DEFAULT_LENIS_LERP,
+      wheelMultiplier: DEFAULT_LENIS_WHEEL_MULTIPLIER,
+    });
+    this.save();
+    this.notify();
+  }
+
+  setInputOverride(inputOverride: InputClassOverride): void {
+    if (this.flags.inputOverride === inputOverride) return;
+    this.flags = { ...this.flags, inputOverride };
+    this.save();
+    this.notify();
+  }
+
+  setLenisTuning(tuning: { lerp?: number; wheelMultiplier?: number }): void {
+    const nextLerp =
+      typeof tuning.lerp === "number" && Number.isFinite(tuning.lerp)
+        ? Math.min(0.25, Math.max(0.03, Number(tuning.lerp.toFixed(3))))
+        : this.flags.lenisLerp;
+    const nextWheel =
+      typeof tuning.wheelMultiplier === "number" && Number.isFinite(tuning.wheelMultiplier)
+        ? Math.min(2.0, Math.max(0.5, Number(tuning.wheelMultiplier.toFixed(2))))
+        : this.flags.lenisWheelMultiplier;
+
+    this.flags = {
+      ...this.flags,
+      lenisLerp: nextLerp,
+      lenisWheelMultiplier: nextWheel,
+    };
+    updateLenisTuning({ lerp: nextLerp, wheelMultiplier: nextWheel });
+    this.save();
+    this.notify();
   }
 
   applyTierPreset(tier: PerformanceTierOverride): void {
+    const preservedInput = this.flags.inputOverride ?? "auto";
+    const preservedLerp = this.flags.lenisLerp ?? DEFAULT_LENIS_LERP;
+    const preservedWheel = this.flags.lenisWheelMultiplier ?? DEFAULT_LENIS_WHEEL_MULTIPLIER;
     if (tier === "current") {
       const last = this.getLastPreset();
       if (last) {
-        this.flags = { ...last, tierOverride: "current" };
+        this.flags = {
+          ...last,
+          tierOverride: "current",
+          inputOverride: preservedInput,
+          lenisLerp: preservedLerp,
+          lenisWheelMultiplier: preservedWheel,
+        };
         const specs = detectDeviceSpecs();
         const { tier: hardwareTier } = calculatePerformanceScore(specs);
         this.activeTier = hardwareTier;
@@ -484,7 +558,14 @@ class EffectsDebugStore {
 
     this.activeTier = tier as PerformanceTier;
     const preset = getPresetForTier(tier as "low" | "medium" | "high");
-    this.flags = { ...newFlags, ...preset };
+    this.flags = {
+      ...newFlags,
+      ...preset,
+      tierOverride: tier,
+      inputOverride: preservedInput,
+      lenisLerp: preservedLerp,
+      lenisWheelMultiplier: preservedWheel,
+    };
 
     this.save();
     this.notify();
@@ -493,7 +574,13 @@ class EffectsDebugStore {
   restoreLastPreset(): void {
     const last = this.getLastPreset();
     if (last) {
-      this.flags = { ...last, tierOverride: "current" };
+      this.flags = {
+        ...last,
+        tierOverride: "current",
+        inputOverride: this.flags.inputOverride ?? "auto",
+        lenisLerp: this.flags.lenisLerp ?? DEFAULT_LENIS_LERP,
+        lenisWheelMultiplier: this.flags.lenisWheelMultiplier ?? DEFAULT_LENIS_WHEEL_MULTIPLIER,
+      };
       const specs = detectDeviceSpecs();
       const { tier: hardwareTier } = calculatePerformanceScore(specs);
       this.activeTier = hardwareTier;
@@ -518,4 +605,10 @@ export const effectsDebugStore = new EffectsDebugStore();
 export const getTierOverride = (): PerformanceTierOverride => {
   if (typeof window === "undefined") return "current";
   return effectsDebugStore.getFlag("tierOverride") as PerformanceTierOverride;
+};
+
+export const getInputOverride = (): InputClassOverride => {
+  if (typeof window === "undefined") return "auto";
+  const val = effectsDebugStore.getFlag("inputOverride");
+  return val === "desktop" || val === "touch" ? val : "auto";
 };

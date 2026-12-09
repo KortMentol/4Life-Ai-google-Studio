@@ -223,6 +223,9 @@ const AboutPage: React.FC = () => {
           <img
             src={immuneCausticsImg}
             alt="Оптическая модель клеточного взаимодействия 4Life Research"
+            loading="eager"
+            decoding="async"
+            {...({ fetchpriority: "high" } as React.ImgHTMLAttributes<HTMLImageElement>)}
             className="w-full h-full object-cover object-center opacity-60"
           />
           <div
@@ -260,7 +263,7 @@ const AboutPage: React.FC = () => {
             <div data-entrance="lead" className="max-w-2xl">
               <p className="typography-lead text-slate-300">
                 Более четверти века компания развивает трансферцевтику — направление на стыке фундаментальной
-                иммунологии и фармацевтического стандарта собственного завода NSF/cGMP в штате Юта.
+                иммунологии и фармацевтического стандарта собственного завода в штате Юта.
               </p>
             </div>
           </div>

@@ -20,7 +20,7 @@
  */
 
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import React, { useMemo, useRef, useState } from "react";
 
@@ -83,15 +83,9 @@ function tokenizeChildren(node: React.ReactNode, ctx: TokenizeContext, keyPrefix
       const isLastWord = idx === ctx.totalWords - 1;
       const wordDelay = ctx.baseDelay + idx * ctx.staggerSec;
 
-      const initialState = ctx.useOpticalBlur
-        ? { y: ctx.initialY, opacity: 0, filter: "blur(8px)" }
-        : { y: ctx.initialY, opacity: 0 };
+      const initialState = { y: ctx.initialY, opacity: 0 };
 
-      const animateState = ctx.isInView
-        ? ctx.useOpticalBlur
-          ? { y: "0%", opacity: 1, filter: "blur(0px)" }
-          : { y: "0%", opacity: 1 }
-        : initialState;
+      const animateState = ctx.isInView ? { y: "0%", opacity: 1 } : initialState;
 
       return (
         <span
@@ -107,8 +101,7 @@ function tokenizeChildren(node: React.ReactNode, ctx: TokenizeContext, keyPrefix
           <motion.span
             style={{
               display: "inline-block",
-              willChange: ctx.hasSettled ? "auto" : ctx.useOpticalBlur ? "transform, opacity, filter" : "transform, opacity",
-              filter: !ctx.useOpticalBlur || ctx.hasSettled ? "none" : undefined,
+              willChange: ctx.hasSettled ? "auto" : "transform, opacity",
             }}
             initial={initialState}
             animate={animateState}
@@ -160,7 +153,7 @@ const KineticHeading: React.FC<KineticHeadingProps> = ({
   delay = 0,
   children,
 }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
   const headingRef = useRef<HTMLElement>(null);
@@ -176,8 +169,8 @@ const KineticHeading: React.FC<KineticHeadingProps> = ({
 
   const totalWords = useMemo(() => countWordsInNode(children), [children]);
 
-  const isDesktopHigh = !isMobile && tier === "high";
-  const useStaggeredWords = !isMobile && tier !== "low" && totalWords > 0 && totalWords <= 24;
+  const isTouchLike = isMobile || inputClass === "touch";
+  const useStaggeredWords = !isTouchLike && tier !== "low" && totalWords > 0 && totalWords <= 24;
   const staggerSec = variant === "statement" ? 0.055 : 0.045;
   const durationSec = variant === "statement" ? 0.88 : 0.78;
 
@@ -227,7 +220,7 @@ const KineticHeading: React.FC<KineticHeadingProps> = ({
     );
   }
 
-  const useOpticalBlur = variant === "statement" && isDesktopHigh;
+  const useOpticalBlur = false;
   const ctx: TokenizeContext = {
     wordIndex: 0,
     isInView,

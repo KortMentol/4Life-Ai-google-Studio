@@ -4,6 +4,9 @@ import {
   computeAntiBlurCssBox,
   computeRectSeparation,
   computeVisualRectAtProgress,
+  computeWebGLTileFrame,
+  parseFocalPosition,
+  shapePortalDiveProgress,
   SWISS_PILLAR_LEDGER,
   ZOOM_EXIT_COORDINATES,
   ZOOM_EXIT_COPY,
@@ -141,6 +144,65 @@ describe("zoomPortalUtils — Anti-Blur Math, Zero Overlap & Layer-1 Copy Lock",
 
     for (const rule of forbidden) {
       assert.equal(rule.re.test(corpus), false, `Forbidden Layer-1 copy pattern: ${rule.label}`);
+    }
+  });
+
+  it("matches WebGL OGL tile coordinates 1:1 with DOM anti-blur geometry, fades center bezel cleanly, and culls offscreen satellites", () => {
+    assert.deepEqual(parseFocalPosition("50% 36%"), [0.5, 0.36]);
+    assert.deepEqual(parseFocalPosition(undefined), [0.5, 0.5]);
+
+    const center = ZOOM_TILE_SPECS.find((t) => t.id === "center-portal")!;
+    const topWide = ZOOM_TILE_SPECS.find((t) => t.id === "top-wide")!;
+    const centerBox = computeAntiBlurCssBox(center.desktop);
+    const satBox = computeAntiBlurCssBox(topWide.desktop);
+
+    const vw = 1440;
+    const vh = 900;
+
+    // Exact 1:1 coordinate parity with computeVisualRectAtProgress at p = 0 and p = 0.4
+    for (const p of [0, 0.4]) {
+      const domRect = computeVisualRectAtProgress(topWide.desktop, p);
+      const glFrame = computeWebGLTileFrame(satBox, false, p, vw, vh);
+      assert.ok(Math.abs(glFrame.widthPx - (domRect.width / 100) * vw) < 0.1);
+      assert.ok(Math.abs(glFrame.heightPx - (domRect.height / 100) * vh) < 0.1);
+      assert.equal(glFrame.bezelAlpha, 1);
+      assert.ok(glFrame.borderPx >= 1.25 && glFrame.borderPx <= 2.2);
+    }
+
+    // Center bezel stays 1.0 before 0.62, mid-fades at 0.745, and hits 0.0 by 0.87+
+    const centerStart = computeWebGLTileFrame(centerBox, true, 0.5, vw, vh);
+    const centerMid = computeWebGLTileFrame(centerBox, true, 0.745, vw, vh);
+    const centerEnd = computeWebGLTileFrame(centerBox, true, 0.9, vw, vh);
+    assert.equal(centerStart.bezelAlpha, 1);
+    assert.ok(Math.abs(centerMid.bezelAlpha - 0.5) < 0.01);
+    assert.equal(centerEnd.bezelAlpha, 0);
+    assert.equal(centerEnd.visible, true);
+
+    // Offscreen satellite culling at progress = 1 saves GPU fill-rate for ALL 6 desktop satellites
+    for (const spec of ZOOM_TILE_SPECS) {
+      if (spec.kind === "portal-center") continue;
+      const box = computeAntiBlurCssBox(spec.desktop);
+      const endFrame = computeWebGLTileFrame(box, false, 1, vw, vh);
+      assert.equal(endFrame.visible, false, `${spec.id} must clear viewport cleanly at progress=1`);
+    }
+  });
+
+  it("shapes dive progress with a C2 zero-shock entry curve (strictly monotonic, gentle start & exit)", () => {
+    assert.equal(shapePortalDiveProgress(0), 0);
+    assert.equal(shapePortalDiveProgress(1), 1);
+    assert.equal(shapePortalDiveProgress(-0.2), 0);
+    assert.equal(shapePortalDiveProgress(1.5), 1);
+
+    // Gentle crane entry: first 5% of track produces < 0.01 (no abrupt pit-drop shock)
+    assert.ok(shapePortalDiveProgress(0.05) < 0.01);
+    assert.ok(shapePortalDiveProgress(0.1) < 0.03);
+    assert.ok(Math.abs(shapePortalDiveProgress(0.5) - 0.5) < 1e-6);
+
+    let prev = -1;
+    for (let i = 0; i <= 100; i++) {
+      const val = shapePortalDiveProgress(i / 100);
+      assert.ok(val >= prev, `Curve must be monotonically increasing at i=${i}`);
+      prev = val;
     }
   });
 });

@@ -9,7 +9,7 @@ export const siteConfig = {
   description:
     "Независимый дистрибьютор 4Life Research в России (ID 12299550). Оригинальные формулы Трансфер Фактор со скидкой 25%, прямые поставки через РЦ 67 Москва и наставничество.",
   url: "https://4life-toshchev.ru",
-  ogImage: "/favicon.svg",
+  ogImage: "/og-image.jpg",
   links: {
     telegram: "https://t.me/+79152561177",
     whatsapp: "https://wa.me/79152561177",

@@ -24,6 +24,12 @@ main.site-curtain-main {
   isolation: isolate;
 }
 
+/* Lighter full-width curtain shadow on low/touch buckets to avoid giant 96px TBDR/software blur passes */
+html[data-perf-bucket$="-low"] .footer-curtain-surface,
+html[data-perf-bucket^="touch-"] .footer-curtain-surface {
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.82);
+}
+
 /* Calibrated 1px specular horizon light seam spanning full architectural edge */
 .footer-curtain-seam {
   position: absolute;
@@ -118,25 +124,13 @@ main.site-curtain-main {
   letter-spacing: -0.036em;
 }
 
-/* High-Tier Desktop Optical Cursor Spotlight Layer (GPU mask, zero layout thrash) */
+/* High-Tier Desktop Optical Cursor Spotlight Layer (static SVG mask + GPU translate3d orb, zero mask-image repaint) */
 .footer-wordmark-spotlight {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-  mask-image: radial-gradient(
-    280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0.48) 44%,
-    transparent 76%
-  );
-  -webkit-mask-image: radial-gradient(
-    280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0.48) 44%,
-    transparent 76%
-  );
 }
 
 .footer-wordmark-stage[data-lit="true"] .footer-wordmark-spotlight {

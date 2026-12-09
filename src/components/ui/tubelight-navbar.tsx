@@ -7,6 +7,7 @@
  */
 
 import { useTransition } from "@/context/TransitionProvider";
+import { useDeviceProfile, useMediaQuery } from "@/hooks";
 import { mainNav } from "@/site-config/site";
 import { scrollToTop } from "@/utils/navigationUtils";
 import { motion, useInView } from "framer-motion";
@@ -16,6 +17,9 @@ import { NavLink, useLocation } from "react-router-dom";
 export const TubelightNavbar: React.FC = () => {
   const location = useLocation();
   const { transitionTo } = useTransition();
+  const { tier } = useDeviceProfile();
+  const isDesktopNav = useMediaQuery("(min-width: 1024px)");
+  const isLow = tier === "low";
 
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [clickedIndex, setClickedIndex] = useState<number | null>(null);
@@ -30,8 +34,10 @@ export const TubelightNavbar: React.FC = () => {
     setClickedIndex(null);
   }, [location.pathname]);
 
-  // Считаем геометрию кнопок 1 раз при загрузке и ресайзе для 100% плавности
+  // Считаем геометрию кнопок 1 раз при загрузке и ресайзе (только когда десктоп-навигация видима >=1024px)
   useEffect(() => {
+    if (!isDesktopNav) return;
+
     const updateRects = () => {
       rectsCache.current = itemRefs.current.map((el) => {
         if (!el) return { left: 0, right: 0, width: 0 };
@@ -41,18 +47,24 @@ export const TubelightNavbar: React.FC = () => {
     };
 
     const timer = setTimeout(updateRects, 300);
-    window.addEventListener("resize", updateRects);
+    window.addEventListener("resize", updateRects, { passive: true });
+    const navEl = navRef.current;
+    const ro = navEl && typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateRects) : null;
+    if (navEl && ro) ro.observe(navEl);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("resize", updateRects);
+      ro?.disconnect();
     };
-  }, []);
+  }, [isDesktopNav]);
+
+  if (!isDesktopNav) return null;
 
   return (
     <motion.nav
       ref={navRef}
       role="navigation"
-      className="hidden md:flex items-center justify-center h-full"
+      className="hidden lg:flex items-center justify-center h-full"
       onMouseLeave={() => setHoveredIndex(null)}
       onMouseMove={(e) => {
         if (!inView || rectsCache.current.length === 0) return;
@@ -79,7 +91,7 @@ export const TubelightNavbar: React.FC = () => {
         }
       }}
     >
-      <div className="relative flex items-center gap-2">
+      <div className="relative flex items-center gap-0.5 xl:gap-2">
         {mainNav.map((item, index) => (
           <motion.div
             key={item.href}
@@ -101,7 +113,7 @@ export const TubelightNavbar: React.FC = () => {
               }}
               onMouseEnter={() => setHoveredIndex(index)}
               className={({ isActive }) =>
-                `flex items-center px-3 py-1.5 rounded-xl text-[14px] font-medium relative whitespace-nowrap tracking-tight transition-colors duration-300 ${
+                `flex items-center px-2 xl:px-3 py-1.5 rounded-xl text-[13px] xl:text-[14px] font-medium relative whitespace-nowrap tracking-tight transition-colors duration-300 ${
                   isActive ? "text-white" : "text-gray-300"
                 }`
               }
@@ -124,14 +136,18 @@ export const TubelightNavbar: React.FC = () => {
                           className="absolute -top-[5px] left-1/2 -translate-x-1/2 w-8 h-1 rounded-t-full"
                           style={{ background: "linear-gradient(90deg, #00ffff, #00aaff)" }}
                         >
-                          <div
-                            className="absolute w-12 h-6 rounded-full blur-md -top-2 -left-2"
-                            style={{ background: "rgba(0, 255, 255, 0.2)" }}
-                          />
-                          <div
-                            className="absolute w-8 h-6 rounded-full blur-md -top-1"
-                            style={{ background: "rgba(0, 255, 255, 0.2)" }}
-                          />
+                          {!isLow && (
+                            <>
+                              <div
+                                className="absolute w-12 h-6 rounded-full blur-md -top-2 -left-2"
+                                style={{ background: "rgba(0, 255, 255, 0.2)" }}
+                              />
+                              <div
+                                className="absolute w-8 h-6 rounded-full blur-md -top-1"
+                                style={{ background: "rgba(0, 255, 255, 0.2)" }}
+                              />
+                            </>
+                          )}
                         </div>
                       </motion.div>
                     )}

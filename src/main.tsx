@@ -4,7 +4,6 @@ import "./styles/base/animations.css";
 import "./styles/base/fixes.css";
 import "./styles/base/modern-design.css";
 import "./styles/globals.css";
-import "./styles/image-rendering.css";
 
 // 2. Self-hosted local fonts (zero external Google Fonts dependency)
 import "@fontsource-variable/manrope";
@@ -21,6 +20,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from "react-router-dom";
 import App from "./App";
+import { AppErrorBoundary, RouteErrorFallback } from "./components/ui/ErrorBoundary";
 import { FluidProvider } from "./context/FluidProvider";
 import { TransitionProvider } from "./context/TransitionProvider";
 import { runHomeColdBootWarmup, scheduleSecondaryRoutePrefetch } from "./utils/coldBootWarmup";
@@ -59,12 +59,15 @@ const initApp = () => {
     createRoutesFromElements(
       <Route
         path="*"
+        errorElement={<RouteErrorFallback />}
         element={
-          <FluidProvider>
-            <TransitionProvider>
-              <App />
-            </TransitionProvider>
-          </FluidProvider>
+          <AppErrorBoundary>
+            <FluidProvider>
+              <TransitionProvider>
+                <App />
+              </TransitionProvider>
+            </FluidProvider>
+          </AppErrorBoundary>
         }
       />,
     ),

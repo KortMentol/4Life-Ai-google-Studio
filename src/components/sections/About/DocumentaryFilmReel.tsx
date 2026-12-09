@@ -10,8 +10,9 @@ import immuneCausticsImg from "@/assets/images/biotech_immune_caustics_179523414
 import utahLabImg from "@/assets/images/utah_cgmp_laboratory_1795192951687.jpg";
 import { usePerformanceTier } from "@/hooks";
 import { Icons } from "@/utils/icons";
+import { acquireScrollLock } from "@/utils/scrollLock";
 import { AnimatePresence, motion } from "framer-motion";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export interface DocumentaryFilmItem {
@@ -104,6 +105,7 @@ export const DocumentaryFilmReel: React.FC = () => {
   const isLow = tier === "low";
   const [activeIdx, setActiveIdx] = useState(0);
   const [openFilm, setOpenFilm] = useState<DocumentaryFilmItem | null>(null);
+  const modalOverlayRef = useRef<HTMLDivElement>(null);
 
   const activeFilm = ABOUT_DOCUMENTARY_FILMS[activeIdx] ?? ABOUT_DOCUMENTARY_FILMS[0]!;
   const embedUrl = toYouTubeEmbedUrl(openFilm?.youtubeUrl);
@@ -114,11 +116,22 @@ export const DocumentaryFilmReel: React.FC = () => {
 
   useEffect(() => {
     if (!openFilm) return;
+    const releaseScrollLock = acquireScrollLock({ audioMode: "mute" });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpenFilm(null);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const overlayEl = modalOverlayRef.current;
+    const preventWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    overlayEl?.addEventListener("wheel", preventWheel, { passive: false });
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      overlayEl?.removeEventListener("wheel", preventWheel);
+      releaseScrollLock();
+    };
   }, [openFilm]);
 
   return (
@@ -157,6 +170,8 @@ export const DocumentaryFilmReel: React.FC = () => {
                 <img
                   src={activeFilm.stillImage}
                   alt={activeFilm.stillAlt}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
                 />
                 <div
@@ -190,7 +205,7 @@ export const DocumentaryFilmReel: React.FC = () => {
               aria-label={`Открыть просмотр: ${activeFilm.title} ${activeFilm.italicAccent}`}
               className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer focus-visible:outline-none"
             >
-              <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#03050a]/75 border border-cyan-300/55 text-white shadow-[0_0_40px_rgba(6,182,212,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-108 group-hover:border-cyan-300 group-active:scale-95">
+              <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#03050a]/75 border border-cyan-300/55 text-white shadow-[0_0_40px_rgba(6,182,212,0.28)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.08] group-hover:border-cyan-300 group-active:scale-95">
                 <Icons.Play className="w-6 h-6 sm:w-7 sm:h-7 text-cyan-300 translate-x-0.5" />
               </span>
             </button>
@@ -216,7 +231,7 @@ export const DocumentaryFilmReel: React.FC = () => {
               <button
                 key={film.id}
                 type="button"
-                onClick={() => setActiveIdx(idx)}
+                onClick={() => (isSelected ? setOpenFilm(film) : setActiveIdx(idx))}
                 data-select-reel={film.id}
                 className="relative py-6 text-left flex flex-col justify-between gap-3 cursor-pointer group transition-colors"
               >
@@ -243,13 +258,7 @@ export const DocumentaryFilmReel: React.FC = () => {
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-500">{film.location}</span>
                   {isSelected && (
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOpenFilm(film);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-white font-medium"
-                    >
+                    <span className="inline-flex items-center gap-1.5 text-cyan-300 group-hover:text-white font-medium">
                       <span>Смотреть</span>
                       <Icons.ArrowRight className="w-3.5 h-3.5" />
                     </span>
@@ -276,11 +285,13 @@ export const DocumentaryFilmReel: React.FC = () => {
         typeof document !== "undefined" &&
         createPortal(
           <div
+            ref={modalOverlayRef}
             role="dialog"
             aria-modal="true"
             aria-label={openFilm.title}
             data-lenis-prevent
             onClick={handleClose}
+            onWheel={(e) => e.stopPropagation()}
             className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-8 bg-[#020409]/92 overscroll-contain"
           >
             <div

@@ -11,7 +11,7 @@
  * Automatically pauses RAF when scrolled out of viewport via IntersectionObserver.
  */
 
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { damp } from "@/utils/homeExperienceData";
 import React, { memo, useEffect, useRef } from "react";
 
@@ -27,20 +27,14 @@ interface OpticalMote {
   tint: "ice" | "white";
 }
 
-const IS_TOUCH_ENV =
-  typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
-
-const getPrefersReducedMotion = (): boolean =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 const BioFieldCanvas: React.FC = () => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass, prefersReducedMotion } = useDeviceProfile();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const prefersReducedMotion = getPrefersReducedMotion();
-  const shouldRender = tier !== "low" && !prefersReducedMotion;
+  const isTouchEnv = inputClass === "touch";
+  const shouldRender = !prefersReducedMotion && (isTouchEnv ? tier === "high" : tier !== "low");
   const isHigh = tier === "high";
-  const enablePointerWake = isHigh && !IS_TOUCH_ENV;
+  const enablePointerWake = isHigh && !isTouchEnv;
 
   useEffect(() => {
     if (!shouldRender) return;
@@ -55,7 +49,7 @@ const BioFieldCanvas: React.FC = () => {
     let cachedLeft = 0;
     let cachedTopDoc = 0;
     let dpr = 1;
-    const moteCount = IS_TOUCH_ENV ? 18 : isHigh ? 52 : 24;
+    const moteCount = isTouchEnv ? 18 : isHigh ? 52 : 24;
     const motes: OpticalMote[] = [];
 
     const seedMotes = (w: number, h: number) => {
@@ -92,7 +86,7 @@ const BioFieldCanvas: React.FC = () => {
       cachedTopDoc = rect.top + window.scrollY;
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
-      dpr = isHigh && !IS_TOUCH_ENV ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      dpr = isHigh && !isTouchEnv ? Math.min(window.devicePixelRatio || 1, 2) : 1;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -207,7 +201,7 @@ const BioFieldCanvas: React.FC = () => {
     };
 
     const draw = (now: number) => {
-      if (!isVisible || window.__menuTransitionInProgress || window.__waveWebglHold) {
+      if (!isVisible || document.hidden || window.__menuTransitionInProgress || window.__waveWebglHold) {
         rafId = 0;
         return;
       }
@@ -219,11 +213,22 @@ const BioFieldCanvas: React.FC = () => {
     };
 
     const startLoopIfAllowed = () => {
-      if (!isVisible || rafId !== 0 || window.__menuTransitionInProgress || window.__waveWebglHold) {
+      if (!isVisible || document.hidden || rafId !== 0 || window.__menuTransitionInProgress || window.__waveWebglHold) {
         return;
       }
       lastTime = performance.now();
       rafId = requestAnimationFrame(draw);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        startLoopIfAllowed();
+      }
     };
 
     const io = new IntersectionObserver(
@@ -238,6 +243,7 @@ const BioFieldCanvas: React.FC = () => {
     io.observe(canvas);
 
     window.addEventListener("wave-transition-finished", startLoopIfAllowed);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // Paint 1 crisp initial frame immediately so dust motes are present as the wave lifts
     drawFrame(0);
@@ -248,12 +254,13 @@ const BioFieldCanvas: React.FC = () => {
       io.disconnect();
       ro.disconnect();
       window.removeEventListener("wave-transition-finished", startLoopIfAllowed);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (enablePointerWake) {
         window.removeEventListener("pointermove", handlePointerMove);
         document.removeEventListener("pointerleave", handlePointerLeave);
       }
     };
-  }, [shouldRender, isHigh, enablePointerWake]);
+  }, [shouldRender, isHigh, isTouchEnv, enablePointerWake]);
 
   if (!shouldRender) {
     return null;

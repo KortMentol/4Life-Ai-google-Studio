@@ -58,6 +58,9 @@ const VideoModalDialog: React.FC<VideoModalDialogProps> = ({
       {/* 2. СЛОЙ КОНТЕНТА */}
       <motion.div
         key="video-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Видеопрезентация 4Life"
         className="absolute inset-0 flex items-center justify-center p-4 md:p-12 pointer-events-none"
       >
         <motion.div
@@ -124,7 +127,11 @@ export const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose, tier, v
 
   const isLow = tier === "low";
   const overlayBg = isLow ? "rgba(3, 5, 10, 0.85)" : "rgba(3, 5, 10, 0.4)";
-  const overlayBlur = isLow ? "none" : "blur(24px) saturate(150%)";
+  const overlayBlur = isLow
+    ? "none"
+    : tier === "high"
+      ? "blur(24px) saturate(150%)"
+      : "blur(8px) saturate(125%)";
 
   return createPortal(
     <div

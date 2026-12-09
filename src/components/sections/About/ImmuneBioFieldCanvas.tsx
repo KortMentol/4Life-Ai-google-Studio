@@ -12,7 +12,7 @@
  *  - Strict IntersectionObserver pause when off-screen + full RAF cleanup on unmount.
  */
 
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import React, { useEffect, useRef } from "react";
 
 interface ImmuneBioFieldCanvasProps {
@@ -88,7 +88,7 @@ const StaticLowTierDiagram: React.FC<{ activePhase: number }> = ({ activePhase }
 };
 
 export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ activePhase }) => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass, prefersReducedMotion: prefersReduced } = useDeviceProfile();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activePhaseRef = useRef<number>(activePhase);
@@ -99,12 +99,7 @@ export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ acti
     activePhaseRef.current = activePhase;
   }, [activePhase]);
 
-  const isTouchDevice =
-    typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
-  const prefersReduced =
-    typeof window !== "undefined" &&
-    window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isTouchDevice = inputClass === "touch";
 
   const isLow = tier === "low" || prefersReduced;
 
@@ -123,12 +118,29 @@ export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ acti
 
     let width = wrapper.clientWidth || 900;
     let height = wrapper.clientHeight || 270;
+    let cachedBgGradDefault: CanvasGradient | null = null;
+    let cachedBgGradPhase1: CanvasGradient | null = null;
+
+    const rebuildGradients = () => {
+      const g0 = ctx.createRadialGradient(width * 0.5, height * 0.5, 12, width * 0.5, height * 0.5, width * 0.56);
+      g0.addColorStop(0, "rgba(6, 182, 212, 0.16)");
+      g0.addColorStop(0.6, "rgba(14, 116, 144, 0.06)");
+      g0.addColorStop(1, "rgba(3, 5, 10, 0)");
+      cachedBgGradDefault = g0;
+
+      const g1 = ctx.createRadialGradient(width * 0.5, height * 0.5, 12, width * 0.5, height * 0.5, width * 0.56);
+      g1.addColorStop(0, "rgba(34, 211, 238, 0.22)");
+      g1.addColorStop(0.6, "rgba(14, 116, 144, 0.06)");
+      g1.addColorStop(1, "rgba(3, 5, 10, 0)");
+      cachedBgGradPhase1 = g1;
+    };
 
     const resize = () => {
       width = Math.max(280, wrapper.clientWidth);
       height = Math.max(240, wrapper.clientHeight || 270);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
+      rebuildGradients();
       const r = wrapper.getBoundingClientRect();
       rectRef.current = { left: r.left, topDoc: r.top + window.scrollY };
     };
@@ -147,26 +159,32 @@ export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ acti
     let rafId: number | null = null;
     let isVisible = false;
     let time = 0;
+    let lastTs = performance.now();
 
-    const drawFrame = () => {
-      if (!isVisible) {
+    const drawFrame = (now: number) => {
+      if (!isVisible || document.hidden) {
         rafId = null;
         return;
       }
 
-      time += 0.016;
+      // Hz-independent physics: identical silky speed across 60Hz, 120Hz, 144Hz & 240Hz displays
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      const step60 = dt * 60;
+      const damping = Math.pow(0.84, step60);
+
+      time += dt;
       const phase = activePhaseRef.current;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Luminous central optical glow against deep #040812 laboratory chamber
-      const bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.5, 12, width * 0.5, height * 0.5, width * 0.56);
-      bgGrad.addColorStop(0, phase === 1 ? "rgba(34, 211, 238, 0.22)" : "rgba(6, 182, 212, 0.16)");
-      bgGrad.addColorStop(0.6, "rgba(14, 116, 144, 0.06)");
-      bgGrad.addColorStop(1, "rgba(3, 5, 10, 0)");
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
+      // Cached central optical glow (0 per-frame CanvasGradient allocations)
+      const bgGrad = phase === 1 ? cachedBgGradPhase1 : cachedBgGradDefault;
+      if (bgGrad) {
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
 
       const cx = width * 0.5;
       const cy = height * 0.5;
@@ -230,32 +248,33 @@ export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ acti
           ty = cy + (baseY - cy) * breath;
         }
 
-        const stiffness = phase === 1 ? 0.085 : 0.045;
-        n.vx = (n.vx + (tx - n.x) * stiffness) * 0.84;
-        n.vy = (n.vy + (ty - n.y) * stiffness) * 0.84;
+        const stiffness = (phase === 1 ? 0.085 : 0.045) * step60;
+        n.vx = (n.vx + (tx - n.x) * stiffness) * damping;
+        n.vy = (n.vy + (ty - n.y) * stiffness) * damping;
 
-        // Desktop cursor physics (gentle repulsion / optical wake)
+        // Desktop cursor physics (gentle repulsion / optical wake, Hz-normalized)
         if (isHighDesktop && pointerRef.current.active) {
           const dx = n.x - pointerRef.current.x;
           const dy = n.y - pointerRef.current.y;
           const distSq = dx * dx + dy * dy;
           if (distSq > 4 && distSq < 130 * 130) {
             const dist = Math.sqrt(distSq);
-            const force = (1 - dist / 130) * 2.0;
+            const force = (1 - dist / 130) * 2.0 * step60;
             n.vx += (dx / dist) * force;
             n.vy += (dy / dist) * force;
           }
         }
 
-        n.x += n.vx;
-        n.y += n.vy;
+        n.x += n.vx * step60;
+        n.y += n.vy * step60;
       }
 
-      // Draw dynamic connecting bio-filaments with crisp visibility
+      // Batched bio-filament drawing (3 opacity buckets -> 3 stroke() calls instead of 200+ per frame)
       const maxLinkDist = phase === 1 ? 128 : phase === 2 ? 142 : 132;
       const maxLinkDistSq = maxLinkDist * maxLinkDist;
       ctx.lineWidth = phase === 1 ? 1.35 : 1.1;
 
+      const buckets: [number[], number[], number[]] = [[], [], []];
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i]!;
         for (let j = i + 1; j < nodes.length; j++) {
@@ -264,15 +283,25 @@ export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ acti
           const dy = a.y - b.y;
           const distSq = dx * dx + dy * dy;
           if (distSq < maxLinkDistSq) {
-            const alpha = (1 - Math.sqrt(distSq) / maxLinkDist) * (phase === 1 ? 0.64 : 0.46);
-            ctx.strokeStyle =
-              phase === 1 ? `rgba(165, 243, 252, ${alpha.toFixed(3)})` : `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
+            const ratio = 1 - Math.sqrt(distSq) / maxLinkDist;
+            const bucketIdx = ratio > 0.66 ? 2 : ratio > 0.33 ? 1 : 0;
+            buckets[bucketIdx]!.push(a.x, a.y, b.x, b.y);
           }
         }
+      }
+
+      const baseRgb = phase === 1 ? "165, 243, 252" : "34, 211, 238";
+      const bucketAlphas = phase === 1 ? [0.16, 0.36, 0.56] : [0.12, 0.26, 0.42];
+      for (let bIdx = 0; bIdx < 3; bIdx++) {
+        const coords = buckets[bIdx]!;
+        if (coords.length === 0) continue;
+        ctx.strokeStyle = `rgba(${baseRgb}, ${bucketAlphas[bIdx]})`;
+        ctx.beginPath();
+        for (let k = 0; k < coords.length; k += 4) {
+          ctx.moveTo(coords[k]!, coords[k + 1]!);
+          ctx.lineTo(coords[k + 2]!, coords[k + 3]!);
+        }
+        ctx.stroke();
       }
 
       // Phase 1 cluster core halos
@@ -305,8 +334,20 @@ export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ acti
     };
 
     const startLoop = () => {
-      if (rafId === null && isVisible) {
+      if (rafId === null && isVisible && !document.hidden) {
+        lastTs = performance.now();
         rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else {
+        startLoop();
       }
     };
 
@@ -326,10 +367,12 @@ export const ImmuneBioFieldCanvas: React.FC<ImmuneBioFieldCanvasProps> = ({ acti
 
     observer.observe(wrapper);
     window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
       }

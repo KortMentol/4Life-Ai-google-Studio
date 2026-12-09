@@ -36,7 +36,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useStat
 
 import BiotechBackground, { OBSIDIAN_GRAIN_TILE_URL } from "@/components/effects/BiotechBackground";
 import CustomCursor from "@/components/ui/CustomCursor";
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile, useMediaQuery } from "@/hooks";
 import { useEffectsDebug } from "@/hooks/useEffectsDebug";
 
 import chapterQualityImg from "@/assets/images/video_chapter_quality_1795221773477.jpg";
@@ -56,13 +56,6 @@ const SectionFluidEffect = lazy(() => import("@/components/effects/SectionFluidE
 const Grid3DCanvas = lazy(() =>
   import("./components/Grid3DCanvas").then((module) => ({ default: module.Grid3DCanvas })),
 );
-
-const useDeviceType = () => {
-  return useMemo(() => {
-    const isTouchDevice = typeof window !== "undefined" && ("ontouchstart" in window || navigator.maxTouchPoints > 0);
-    return { isTouchDevice, isDesktop: !isTouchDevice };
-  }, []);
-};
 
 interface ChapterCopy {
   readonly index: string;
@@ -131,6 +124,8 @@ interface MobileChapterStageProps {
   videoLabel: string;
   videoTitle: string;
   videoSrc: string;
+  /** Optional H.264 MP4 fallback paired with VP9 WebM `videoSrc` per MEDIA_SPEC_2026 */
+  videoMp4Src?: string;
   posterImage: string;
   onOpenVideo: () => void;
   tier: "low" | "medium" | "high";
@@ -145,6 +140,7 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
   videoLabel,
   videoTitle,
   videoSrc,
+  videoMp4Src,
   posterImage,
   onOpenVideo,
   tier,
@@ -154,7 +150,27 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const isInPlayZoneRef = useRef(false);
   const isModalOpenRef = useRef(isModalOpen);
+  const loadedSourceKeyRef = useRef("");
+  const [isPrebufferZone, setIsPrebufferZone] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+
+  const videoSources = useMemo(() => {
+    const list: { src: string; type?: string }[] = [];
+    if (videoSrc) {
+      const clean = videoSrc.split("?")[0]?.toLowerCase() ?? "";
+      const type = clean.endsWith(".webm")
+        ? "video/webm"
+        : clean.endsWith(".mp4")
+          ? "video/mp4"
+          : undefined;
+      list.push({ src: videoSrc, type });
+    }
+    if (videoMp4Src && videoMp4Src !== videoSrc) {
+      list.push({ src: videoMp4Src, type: "video/mp4" });
+    }
+    return list;
+  }, [videoSrc, videoMp4Src]);
+  const sourceKey = videoSources.map((s) => s.src).join("|");
 
   const canAutoPlayPreview = useMemo(() => {
     if (typeof window === "undefined") return false;
@@ -188,15 +204,12 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
       setVideoReady(true);
     }
 
-    // Zone 1: One-shot pre-buffer 850px ahead of viewport for future 3-4MB trailers (0% upfront boot impact)
+    // Zone 1: One-shot pre-buffer 850px ahead of viewport for future trailers (0% upfront boot impact)
     const loadObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (!entry || !entry.isIntersecting) return;
-        if (video.readyState === 0) {
-          video.preload = "auto";
-          video.load();
-        }
+        setIsPrebufferZone(true);
         loadObserver.disconnect();
       },
       { threshold: 0, rootMargin: "850px 0px 850px 0px" },
@@ -229,6 +242,15 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
       video.pause();
     };
   }, [canAutoPlayPreview]);
+
+  useEffect(() => {
+    if (!canAutoPlayPreview || !isPrebufferZone || videoSources.length === 0) return;
+    const video = videoRef.current;
+    if (!video || loadedSourceKeyRef.current === sourceKey) return;
+    loadedSourceKeyRef.current = sourceKey;
+    video.preload = "auto";
+    video.load();
+  }, [canAutoPlayPreview, isPrebufferZone, videoSources.length, sourceKey]);
 
   const cardClassName =
     "relative w-full overflow-hidden p-6 rounded-[1.75rem] bg-[#060b15] border border-white/[0.1] shadow-[0_24px_60px_rgba(0,0,0,0.65)] flex flex-col gap-5";
@@ -301,10 +323,9 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
             />
           </div>
 
-          {canAutoPlayPreview && Boolean(videoSrc) && (
+          {canAutoPlayPreview && videoSources.length > 0 && (
             <video
               ref={videoRef}
-              src={videoSrc}
               muted
               loop
               playsInline
@@ -312,7 +333,12 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
               className={`relative z-10 w-full h-full object-cover transition-opacity duration-500 ${
                 videoReady ? "opacity-90" : "opacity-0"
               }`}
-            />
+            >
+              {isPrebufferZone &&
+                videoSources.map((source) => (
+                  <source key={source.src} src={source.src} type={source.type} />
+                ))}
+            </video>
           )}
 
           <div
@@ -333,9 +359,10 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
 };
 
 const MorphingVideoSection: React.FC = () => {
-  const tier = usePerformanceTier();
+  const { tier, inputClass, prefersReducedMotion } = useDeviceProfile();
+  const isCompactViewport = useMediaQuery("(max-width: 1023px)");
   const efxFlags = useEffectsDebug();
-  const { isTouchDevice } = useDeviceType();
+  const isTouchDevice = inputClass === "touch" || isCompactViewport;
 
   const isGrid3dEnabled = efxFlags.grid3d;
 
@@ -374,11 +401,6 @@ const MorphingVideoSection: React.FC = () => {
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [videoModalUrl, setVideoModalUrl] = useState("");
   const isCursorEnabled = !isTouchDevice;
-
-  const prefersReducedMotion = useMemo(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }, []);
 
   // Desktop High/Med: GSAP ScrollTrigger synced 1:1 with Lenis across volumetric Plane 0A and Plane 2 numerals
   useEffect(() => {

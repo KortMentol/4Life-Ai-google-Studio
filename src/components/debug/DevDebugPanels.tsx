@@ -40,8 +40,8 @@ const TestLabLauncher: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
     <div
       className={
         isMobile
-          ? "fixed bottom-[102px] right-3 z-[99997] flex items-center"
-          : "fixed top-[116px] right-4 z-[99997] flex items-center"
+          ? "fixed top-[74px] right-3 z-[99997] flex items-center"
+          : "fixed top-[170px] right-4 z-[99997] flex items-center"
       }
       style={{
         backgroundColor: "#0f172a",
@@ -76,22 +76,42 @@ const TestLabLauncher: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
 };
 
 const DevDebugPanels: React.FC<DevDebugPanelsProps> = ({ isMobile }) => {
-  if (isMobile) {
-    return (
-      <>
-        {createPortal(<PerformanceDebugMobile />, document.body)}
-        {createPortal(<EffectsDebugMobile />, document.body)}
-        {createPortal(<TestLabLauncher isMobile={true} />, document.body)}
-      </>
-    );
-  }
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(() =>
+    typeof document !== "undefined" ? document.body.classList.contains("modal-open") : false,
+  );
 
-  return (
-    <>
-      {createPortal(<PerformanceDebug />, document.body)}
-      {createPortal(<EffectsDebugPanel />, document.body)}
-      {createPortal(<TestLabLauncher isMobile={false} />, document.body)}
-    </>
+  useEffect(() => {
+    const syncModalState = (e: Event) => {
+      const detail = (e as CustomEvent<{ isOpen?: boolean }>).detail;
+      if (typeof detail?.isOpen === "boolean") {
+        setIsModalOpen(detail.isOpen);
+      } else {
+        setIsModalOpen(document.body.classList.contains("modal-open"));
+      }
+    };
+    window.addEventListener("modal-state-change", syncModalState);
+    return () => window.removeEventListener("modal-state-change", syncModalState);
+  }, []);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div style={isModalOpen ? { display: "none" } : undefined}>
+      {isMobile ? (
+        <>
+          <PerformanceDebugMobile />
+          <EffectsDebugMobile />
+          <TestLabLauncher isMobile={true} />
+        </>
+      ) : (
+        <>
+          <PerformanceDebug />
+          <EffectsDebugPanel />
+          <TestLabLauncher isMobile={false} />
+        </>
+      )}
+    </div>,
+    document.body,
   );
 };
 

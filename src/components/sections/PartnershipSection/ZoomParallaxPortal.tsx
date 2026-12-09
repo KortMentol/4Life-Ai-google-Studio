@@ -3,25 +3,39 @@
  * @description Act II of Section 4 — Editorial Gold 2D Frontal Zoom-Parallax Portal.
  * Implements anti-blur full-bleed center scaling (`0.25 -> 1.01` desktop / `0.42 -> 1.01` mobile),
  * 2x-rasterized satellite tiles (4 visual + 3 atmospheric typographic markers on desktop;
- * 3 visual + 2 typographic/photo balanced 5-tile mosaic on portrait mobile), and 3 adaptive modes:
- * - `gsap`: Desktop High & Medium (1:1 Lenis sync via GSAP ScrollTrigger `scrub: true`).
- * - `css-native`: Desktop Low, Touch High & Touch Medium (0 KB JS scroll, 120Hz ProMotion via
- *   outer `view-timeline-name: --s4-zoom-track` with `contain 0%..100%`).
- * - `static-editorial`: Touch Low, Reduced Motion, or legacy browsers without CSS Scroll-Driven Animations.
+ * 3 visual + 2 typographic balanced 5-tile mosaic on portrait mobile), and 6-bucket adaptive parity:
+ * - `desktop-high` / `desktop-medium`: Hybrid OGL WebGL2 (4 photo plates with analytic `fwidth()` SDF
+ *   champagne-gold frames, render-on-scroll 0% idle GPU) + DOM/GSAP (3 obsidian typo monoliths) synced
+ *   1:1 to fractional `lenis.animatedScroll`.
+ * - `desktop-low`: 0 WebGL, 0 blur shadows, lightweight DOM/GSAP over CSS sticky (avoids Firefox
+ *   `css-native` scale(0.5) text raster pixelation while staying locked at 60 FPS).
+ * - `touch-high` / `touch-medium` / `touch-low`: 120Hz/60Hz native CSS `animation-timeline: view()`
+ *   with restored crisp champagne-gold frames (0 JS scroll, 0 WebGL; `touch-low` strips heavy blur shadows).
+ * - `static-editorial`: automatic fallback strictly for `prefers-reduced-motion`, `touch-low` + `Save-Data`,
+ *   or legacy browsers lacking CSS Scroll-Driven Animations.
  */
 
 import { useMediaQuery } from "@/hooks";
 import { type DeviceProfile } from "@/hooks/usePerformanceTier";
+import { lenis } from "@/lib/lenis";
+import { type LenisScrollCallback } from "@/lib/lenis.types";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   computeAntiBlurCssBox,
+  shapePortalDiveProgress,
   STATIC_LOW_MEDIA,
   ZOOM_PORTAL_VEIL_COPY,
   ZOOM_TILES,
   type ZoomTileAsset,
 } from "./zoomPortalData";
+import type {
+  ZoomPortalWebGLHandle,
+  ZoomPortalWebGLTileEntry,
+} from "./ZoomPortalWebGLStage";
+
+const ZoomPortalWebGLStage = lazy(() => import("./ZoomPortalWebGLStage"));
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -177,18 +191,30 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
   const isPortraitMobile = useMediaQuery("(max-width: 767px)");
   const [supportsCssSDA] = useState<boolean>(() => detectCssScrollDrivenSupport());
 
+  const isSaveData = useMemo(() => {
+    if (typeof navigator === "undefined") return false;
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    return Boolean(nav.connection?.saveData);
+  }, []);
+
+  const isTouchBucket = profile.inputClass === "touch" || isPortraitMobile;
+  const isLow = profile.tier === "low";
+
   const zoomMode: ZoomPortalMode = useMemo(() => {
-    if (profile.prefersReducedMotion || profile.bucket === "touch-low") {
+    if (profile.prefersReducedMotion) {
       return "static-editorial";
     }
-    if (
-      (profile.bucket === "desktop-high" || profile.bucket === "desktop-medium") &&
-      !isPortraitMobile
-    ) {
+    if (!isTouchBucket) {
       return "gsap";
     }
+    if (isLow && isSaveData) {
+      return "static-editorial";
+    }
     return supportsCssSDA ? "css-native" : "static-editorial";
-  }, [profile.bucket, profile.prefersReducedMotion, isPortraitMobile, supportsCssSDA]);
+  }, [profile.prefersReducedMotion, isTouchBucket, isLow, isSaveData, supportsCssSDA]);
+
+  const useWebGLPhotos = !isTouchBucket && !isLow && zoomMode === "gsap";
+  const webglSsaaDpr = profile.bucket === "desktop-high" ? 2.0 : 1.5;
 
   const activeTiles = useMemo<
     readonly {
@@ -211,33 +237,65 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
     return filtered;
   }, [isPortraitMobile]);
 
+  const webglTiles = useMemo<readonly ZoomPortalWebGLTileEntry[]>(
+    () => activeTiles,
+    [activeTiles],
+  );
+
   const trackRef = useRef<HTMLDivElement>(null);
   const layerRefs = useRef<Array<HTMLDivElement | null>>([]);
   const veilRef = useRef<HTMLDivElement>(null);
   const centerBezelRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const webglRef = useRef<ZoomPortalWebGLHandle>(null);
+  const progressRef = useRef<number>(0);
 
-  // Desktop High & Medium: GSAP ScrollTrigger 1:1 synced with Lenis (zero double-inertia lag)
+  const [isNearForWebGL, setIsNearForWebGL] = useState(false);
+  const [isWebGLReady, setIsWebGLReady] = useState(false);
+  const isWebGLActiveRef = useRef(false);
+  isWebGLActiveRef.current = useWebGLPhotos && isWebGLReady;
+
+  const handleWebGLReadyChange = useCallback((ready: boolean) => {
+    setIsWebGLReady(ready);
+  }, []);
+
+  useEffect(() => {
+    if (!useWebGLPhotos) {
+      setIsNearForWebGL(false);
+      setIsWebGLReady(false);
+      return undefined;
+    }
+
+    // Mount event-driven OGL WebGL2 stage (0.0% idle GPU) immediately under the preloader
+    // instead of firing a mid-scroll IntersectionObserver right on top of Section 3 (`#products`).
+    // This completely eliminates the 70-80ms D3D11 WebGL2 context + HLSL compile jank at Section 3.
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (!cancelled) setIsNearForWebGL(true);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [useWebGLPhotos]);
+
+  // Desktop High / Medium / Low: subpixel Lenis animatedScroll -> synchronous GSAP + OGL draw
+  // (eliminates integer window.scrollY ticks on Lenis's lerp: 0.07 tail & keeps OGL + DOM locked with 0 frames drift).
   useLayoutEffect(() => {
     if (zoomMode !== "gsap") return undefined;
     const track = trackRef.current;
     if (!track) return undefined;
 
+    let handleLenisScroll: LenisScrollCallback | null = null;
+
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: track,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: true,
-          invalidateOnRefresh: true,
-        },
-      });
+      const domTl = gsap.timeline({ paused: true });
+      const overlayTl = gsap.timeline({ paused: true });
 
       activeTiles.forEach((entry, idx) => {
         const layerEl = layerRefs.current[idx];
         if (!layerEl) return;
-        tl.fromTo(
+        domTl.fromTo(
           layerEl,
           { scale: entry.box.startScale, force3D: true },
           { scale: entry.box.endScale, ease: "none", force3D: true, duration: 1 },
@@ -247,7 +305,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
 
       // Fade central golden viewfinder bezel out gently as center approaches full-bleed
       if (centerBezelRef.current) {
-        tl.fromTo(
+        overlayTl.fromTo(
           centerBezelRef.current,
           { opacity: 1 },
           { opacity: 0, ease: "none", duration: 0.25 },
@@ -257,7 +315,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
 
       // Reveal static 1.0x obsidian veil & bridge manifesto in the final third of the dive
       if (veilRef.current) {
-        tl.fromTo(
+        overlayTl.fromTo(
           veilRef.current,
           { opacity: 0 },
           { opacity: 1, ease: "none", duration: 0.26 },
@@ -266,16 +324,74 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
       }
 
       if (progressBarRef.current) {
-        tl.fromTo(
+        overlayTl.fromTo(
           progressBarRef.current,
           { scaleX: 0.06, force3D: true },
           { scaleX: 1, ease: "none", force3D: true, duration: 1 },
           0,
         );
       }
+
+      let lastRawProgress = -1;
+
+      const syncFromScroll = (stInstance: ScrollTrigger, rawY: number, force = false) => {
+        const span = stInstance.end - stInstance.start;
+        const rawProgress =
+          span > 0 ? Math.min(1, Math.max(0, (rawY - stInstance.start) / span)) : 0;
+        if (force || Math.abs(rawProgress - lastRawProgress) > 1e-6) {
+          lastRawProgress = rawProgress;
+          const shapedProgress = shapePortalDiveProgress(rawProgress);
+          progressRef.current = shapedProgress;
+          overlayTl.progress(shapedProgress);
+          // Skip scrubbing the 7 visibility:hidden DOM layers while unified OGL WebGL2 owns rendering
+          if (!isWebGLActiveRef.current) {
+            domTl.progress(shapedProgress);
+          }
+          webglRef.current?.setProgress(shapedProgress);
+        }
+      };
+
+      const readSubpixelScrollY = (stInstance: ScrollTrigger): number => {
+        if (lenis && typeof lenis.animatedScroll === "number") {
+          return lenis.animatedScroll;
+        }
+        return stInstance.scroll();
+      };
+
+      // ScrollTrigger stays authoritative for st.start / st.end across pins, resizes & route restores
+      const st = ScrollTrigger.create({
+        trigger: track,
+        start: "top top",
+        end: "bottom bottom",
+        invalidateOnRefresh: true,
+        onRefresh: (self) => {
+          syncFromScroll(self, readSubpixelScrollY(self), true);
+        },
+        onUpdate: (self) => {
+          if (!lenis) {
+            syncFromScroll(self, self.scroll());
+          }
+        },
+      });
+
+      syncFromScroll(st, readSubpixelScrollY(st), true);
+
+      if (lenis) {
+        handleLenisScroll = (scrollInfo) => {
+          const rawY =
+            typeof scrollInfo.animatedScroll === "number"
+              ? scrollInfo.animatedScroll
+              : scrollInfo.scroll;
+          syncFromScroll(st, rawY);
+        };
+        lenis.on("scroll", handleLenisScroll);
+      }
     }, track);
 
     return () => {
+      if (lenis && handleLenisScroll) {
+        lenis.off("scroll", handleLenisScroll);
+      }
       ctx.revert();
     };
   }, [zoomMode, activeTiles]);
@@ -284,6 +400,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
     return <StaticEditorialSpread reducedMotion={profile.prefersReducedMotion} />;
   }
 
+  const isWebGLActive = useWebGLPhotos && isNearForWebGL && isWebGLReady;
   const trackDensity = isPortraitMobile
     ? "mobile"
     : profile.bucket === "desktop-high"
@@ -295,6 +412,8 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
       ref={trackRef}
       data-testid="s4-zoom-track"
       data-zoom-mode={zoomMode}
+      data-tier={profile.tier}
+      data-webgl-photos={isWebGLActive ? "active" : "off"}
       data-track-density={trackDensity}
       className="s4-zoom-track relative w-full bg-[#03050a]"
     >
@@ -309,14 +428,44 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
           }}
         />
 
-        {/* 7 Desktop / 5 Portrait Mobile Anti-Blur Zoom Layers */}
+        {/* Desktop High & Medium: Lazy Event-Driven OGL WebGL2 Stage (ALL 7 mipmapped tiles + Linear-RGB SDF gold frames, 2x/1.5x SSAA, 0% Idle GPU) */}
+        {useWebGLPhotos && isNearForWebGL && (
+          <Suspense fallback={null}>
+            <ZoomPortalWebGLStage
+              ref={webglRef}
+              tiles={webglTiles}
+              ssaaDpr={webglSsaaDpr}
+              initialProgressRef={progressRef}
+              onReadyChange={handleWebGLReadyChange}
+            />
+          </Suspense>
+        )}
+
+        {/* Semantic accessibility copy when all 7 tiles are rendered via WebGL2 mipmapped textures */}
+        {isWebGLActive && (
+          <div className="sr-only">
+            {activeTiles
+              .filter(({ tile }) => tile.kind === "typo")
+              .map(({ tile }) => (
+                <p key={tile.id}>
+                  {tile.typoEyebrow} {tile.typoDisplay} {tile.typoCaption}
+                </p>
+              ))}
+          </div>
+        )}
+
+        {/* 7 Desktop / 5 Portrait Mobile Anti-Blur Zoom Layers (hidden behind unified OGL stage on High/Med) */}
         {activeTiles.map(({ tile, box }, idx) => {
           const isCenter = tile.kind === "portal-center";
+          const isTypo = tile.kind === "typo";
+          const hiddenBehindWebGL = isWebGLActive;
+
           const layerStyle = {
             zIndex: isCenter ? 10 : 20,
             transform: `scale3d(${box.startScale}, ${box.startScale}, 1)`,
             "--zp-start-scale": String(box.startScale),
             "--zp-end-scale": String(box.endScale),
+            ...(hiddenBehindWebGL ? { visibility: "hidden" as const, opacity: 0, willChange: "auto" as const } : {}),
           } as React.CSSProperties;
 
           const frameStyle: React.CSSProperties = {
@@ -326,6 +475,25 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
             height: `${box.rawHeightSvh}svh`,
             transform: "translate3d(-50%, -50%, 0)",
           };
+
+          // Touch buckets restore full original crisp gold frames (2x-3x Retina has 0 Firefox 1x snapping);
+          // touch-low & desktop-low strip heavy blur drop shadows for locked 60 FPS.
+          // Desktop High/Med render ALL 7 tiles inside OGL WebGL2 (DOM remains ready as instant fallback).
+          const frameBoxClasses = isCenter
+            ? isLow
+              ? "rounded-[32px] bg-[#050811]"
+              : isTouchBucket && profile.tier === "medium"
+                ? "rounded-[32px] bg-[#050811] shadow-[0_24px_64px_rgba(0,0,0,0.78)]"
+                : "rounded-[32px] bg-[#050811] shadow-[0_40px_120px_rgba(0,0,0,0.88)]"
+            : isTouchBucket
+              ? isLow
+                ? "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/30"
+                : profile.tier === "medium"
+                  ? "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/28 shadow-[0_18px_48px_rgba(0,0,0,0.72)]"
+                  : "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/28 shadow-[0_28px_80px_rgba(0,0,0,0.82)]"
+              : isLow
+                ? "rounded-[24px] bg-[#050811]"
+                : "rounded-[24px] bg-[#050811] shadow-[0_28px_80px_rgba(0,0,0,0.84)]";
 
           return (
             <div
@@ -339,29 +507,35 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
             >
               <div
                 style={frameStyle}
-                className={`absolute overflow-hidden bg-[#050811] ${
-                  isCenter
-                    ? "rounded-[32px] shadow-[0_40px_120px_rgba(0,0,0,0.88)]"
-                    : "rounded-[24px] border-2 border-[#C9A659]/28 shadow-[0_28px_80px_rgba(0,0,0,0.82)]"
-                }`}
+                className={`absolute overflow-hidden ${frameBoxClasses}`}
               >
-                {tile.kind === "typo" ? (
+                {isTypo ? (
                   /* Sculpted Architectural Obsidian-Gold Typographic Marker (2x sized for crisp 0.5x start) */
-                  <div className="relative flex h-full w-full flex-col justify-between bg-[#060a14] p-7 md:p-10 select-none">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-                      style={{
-                        backgroundImage:
-                          "linear-gradient(90deg, transparent 8%, rgba(232,211,158,0.82) 50%, transparent 92%)",
-                      }}
-                    />
+                  <div
+                    className={`relative flex h-full w-full flex-col justify-between p-7 md:p-10 select-none ${
+                      !isTouchBucket && isLow ? "bg-[#070c18]" : "bg-[#060a14]"
+                    }`}
+                  >
+                    {/* Omit thin 2px DOM hairline on desktop-low (prevents Firefox WebRender 144Hz strobe on slow scale);
+                        Touch buckets (2x-3x Retina) keep crisp hairline, Desktop High/Med render it via OGL Linear-RGB */}
+                    {isTouchBucket && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(90deg, transparent 8%, rgba(232,211,158,0.84) 50%, transparent 92%)",
+                        }}
+                      />
+                    )}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0"
                       style={{
                         backgroundImage:
-                          "radial-gradient(ellipse 80% 60% at 30% 0%, rgba(201,166,89,0.12) 0%, transparent 72%)",
+                          !isTouchBucket && isLow
+                            ? "radial-gradient(ellipse 84% 62% at 32% 0%, rgba(201,166,89,0.16) 0%, transparent 74%)"
+                            : "radial-gradient(ellipse 80% 60% at 30% 0%, rgba(201,166,89,0.12) 0%, transparent 72%)",
                       }}
                     />
 
@@ -381,7 +555,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
                     </div>
                   </div>
                 ) : (
-                  /* Crisp WebP Visual Plate (zero CSS filters on moving layers) */
+                  /* Crisp WebP Visual Plate (clean obsidian vignette, zero yellow haze) */
                   <div className="relative h-full w-full bg-[#04070e]">
                     {tile.imageSrc && (
                       <img
@@ -389,7 +563,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
                         alt={tile.alt ?? ""}
                         width={tile.imgWidth}
                         height={tile.imgHeight}
-                        loading={isCenter ? "eager" : "lazy"}
+                        loading="eager"
                         decoding="async"
                         className="h-full w-full object-cover"
                         style={{ objectPosition: tile.focalPosition ?? "50% 50%" }}
@@ -404,7 +578,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
                           : "linear-gradient(180deg, rgba(3,5,10,0.18) 0%, rgba(3,5,10,0.05) 50%, rgba(3,5,10,0.52) 100%)",
                       }}
                     />
-                    {isCenter && (
+                    {isCenter && isTouchBucket && (
                       <div
                         ref={centerBezelRef}
                         aria-hidden="true"

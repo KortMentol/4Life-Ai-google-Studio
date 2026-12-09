@@ -116,8 +116,8 @@ export const ZOOM_TILE_SPECS: readonly ZoomTileSpecBase[] = [
     kind: "photo",
     alt: "Научно-производственный комплекс 4Life в сумерках",
     focalPosition: "50% 44%",
-    desktop: { cx: 4, cy: -29, w: 34, h: 26, startScale: 0.5, endScale: 2.5 },
-    mobile: { cx: 4, cy: -33.5, w: 56, h: 18, startScale: 0.5, endScale: 1.65 },
+    desktop: { cx: 4, cy: -29, w: 34, h: 26, startScale: 0.5, endScale: 2.45 },
+    mobile: { cx: 4, cy: -33.5, w: 56, h: 18, startScale: 0.5, endScale: 1.7 },
   },
   {
     id: "left-tall",
@@ -126,24 +126,24 @@ export const ZOOM_TILE_SPECS: readonly ZoomTileSpecBase[] = [
     typoDisplay: "1998",
     typoCaption: "Партнёрство 4Life",
     typoMobileCaption: "РФ · ЕАЭС",
-    desktop: { cx: -27, cy: -8, w: 20, h: 42, startScale: 0.5, endScale: 3.0 },
-    mobile: { cx: -36, cy: -3, w: 24, h: 34, startScale: 0.5, endScale: 1.8 },
+    desktop: { cx: -27, cy: -8, w: 20, h: 42, startScale: 0.5, endScale: 3.35 },
+    mobile: { cx: -36, cy: -3, w: 24, h: 34, startScale: 0.5, endScale: 2.15 },
   },
   {
     id: "right-mid",
     kind: "photo",
     alt: "Спокойный живой разговор и обмен личным опытом",
     focalPosition: "50% 36%",
-    desktop: { cx: 28, cy: -1, w: 24, h: 25, startScale: 0.5, endScale: 2.5 },
-    mobile: { cx: 36, cy: 2, w: 24, h: 32, startScale: 0.5, endScale: 1.75 },
+    desktop: { cx: 28, cy: -1, w: 24, h: 25, startScale: 0.5, endScale: 3.15 },
+    mobile: { cx: 36, cy: 2, w: 24, h: 32, startScale: 0.5, endScale: 2.3 },
   },
   {
     id: "bottom-center",
     kind: "photo",
     alt: "Камерное рабочее пространство для спокойного планирования",
     focalPosition: "50% 46%",
-    desktop: { cx: 3.5, cy: 29.5, w: 21, h: 26, startScale: 0.5, endScale: 3.0 },
-    mobile: { cx: -3, cy: 33.5, w: 60, h: 18, startScale: 0.5, endScale: 1.85 },
+    desktop: { cx: 3.5, cy: 29.5, w: 21, h: 26, startScale: 0.5, endScale: 2.75 },
+    mobile: { cx: -3, cy: 33.5, w: 60, h: 18, startScale: 0.5, endScale: 1.95 },
   },
   {
     id: "bottom-left",
@@ -151,7 +151,7 @@ export const ZOOM_TILE_SPECS: readonly ZoomTileSpecBase[] = [
     typoEyebrow: "География",
     typoDisplay: "РФ · ЕАЭС",
     typoCaption: "Прямая модель без посредников",
-    desktop: { cx: -24, cy: 28.5, w: 27, h: 23, startScale: 0.5, endScale: 4.0 },
+    desktop: { cx: -24, cy: 28.5, w: 27, h: 23, startScale: 0.5, endScale: 3.85 },
     mobile: null,
   },
   {
@@ -160,7 +160,7 @@ export const ZOOM_TILE_SPECS: readonly ZoomTileSpecBase[] = [
     typoEyebrow: "Основа",
     typoDisplay: "4LIFE",
     typoCaption: "Единая платформа",
-    desktop: { cx: 26.5, cy: 25.5, w: 18, h: 18, startScale: 0.5, endScale: 4.5 },
+    desktop: { cx: 26.5, cy: 25.5, w: 18, h: 18, startScale: 0.5, endScale: 4.25 },
     mobile: null,
   },
 ] as const;
@@ -295,4 +295,88 @@ export function computeRectSeparation(a: VisualRect, b: VisualRect): number {
   const gapX = Math.max(b.left - a.right, a.left - b.right);
   const gapY = Math.max(b.top - a.bottom, a.top - b.bottom);
   return Number(Math.max(gapX, gapY).toFixed(3));
+}
+
+export interface WebGLTileFrame {
+  readonly centerXPx: number;
+  readonly centerYPx: number;
+  readonly widthPx: number;
+  readonly heightPx: number;
+  readonly radiusPx: number;
+  readonly borderPx: number;
+  readonly bezelAlpha: number;
+  readonly visible: boolean;
+}
+
+/**
+ * C² smooth cinema crane dive curve (`f(0)=0`, `f(1)=1`, `f'(0)=0`, `f'(1)=0`).
+ * Blends 65% cubic smoothstep + 35% quintic smootherstep so crossing the sticky entry
+ * threshold accelerates smoothly from zero velocity (no abrupt "falling into a pit" shock),
+ * glides steadily through the slow-motion dive, and settles softly into the exit veil.
+ */
+export function shapePortalDiveProgress(rawProgress: number): number {
+  const p = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
+  const cubic = p * p * (3 - 2 * p);
+  const quintic = p * p * p * (p * (6 * p - 15) + 10);
+  return 0.65 * cubic + 0.35 * quintic;
+}
+
+/**
+ * Parses CSS `object-position` percentages (e.g. `"50% 36%"`) into normalized `[0..1, 0..1]`
+ * top-down coordinates for 1:1 parity between DOM `object-cover` and OGL fragment UVs.
+ */
+export function parseFocalPosition(focalPosition?: string): readonly [number, number] {
+  if (!focalPosition) return [0.5, 0.5];
+  const parts = focalPosition.trim().split(/\s+/);
+  const parsePart = (raw?: string): number => {
+    if (!raw) return 0.5;
+    const num = Number.parseFloat(raw);
+    if (!Number.isFinite(num)) return 0.5;
+    return Math.min(1, Math.max(0, raw.endsWith("%") ? num / 100 : num));
+  };
+  return [parsePart(parts[0]), parsePart(parts[1])];
+}
+
+/**
+ * Computes exact viewport-space CSS pixel geometry for a photo tile in the OGL WebGL2 stage
+ * at normalized scroll progress `p ∈ [0..1]`, matching DOM `computeAntiBlurCssBox` 1:1.
+ */
+export function computeWebGLTileFrame(
+  box: ComputedCssBox,
+  isCenter: boolean,
+  rawProgress: number,
+  viewportW: number,
+  viewportH: number,
+  shadowPadPx = 56,
+): WebGLTileFrame {
+  const p = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 0));
+  const scale = box.startScale + (box.endScale - box.startScale) * p;
+  const centerXPx = ((box.rawLeftVw * scale) / 100) * viewportW;
+  const centerYPx = ((box.rawTopSvh * scale) / 100) * viewportH;
+  const widthPx = ((box.rawWidthVw * scale) / 100) * viewportW;
+  const heightPx = ((box.rawHeightSvh * scale) / 100) * viewportH;
+  const radiusPx = (isCenter ? 32 : 24) * scale;
+  const borderPx = isCenter
+    ? Math.min(2.7, Math.max(1.35, 3.2 * scale))
+    : Math.min(2.2, Math.max(1.25, 2.2 * scale));
+  // Matches centerBezelRef fade window [0.62 .. 0.87]
+  const bezelAlpha = isCenter ? Math.max(0, Math.min(1, 1 - (p - 0.62) / 0.25)) : 1;
+
+  const halfW = widthPx * 0.5 + shadowPadPx;
+  const halfH = heightPx * 0.5 + shadowPadPx;
+  const visible =
+    isCenter ||
+    (Math.abs(centerXPx) - halfW <= viewportW * 0.52 &&
+      Math.abs(centerYPx) - halfH <= viewportH * 0.52);
+
+  return {
+    centerXPx,
+    centerYPx,
+    widthPx,
+    heightPx,
+    radiusPx,
+    borderPx,
+    bezelAlpha,
+    visible,
+  };
 }

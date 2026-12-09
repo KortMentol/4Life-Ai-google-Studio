@@ -5,6 +5,5 @@ export { useMediaQuery } from "./useMediaQuery";
 export { useNativeScroll } from "./useNativeScroll";
 export { useParallaxLenis } from "./useParallaxLenis";
 export { useDeviceBucket, useDeviceProfile, usePerformanceTier } from "./usePerformanceTier";
-export { useProductFilters } from "./useProductFilters";
 export { useProductList } from "./useProductList";
 export { useTheodoreMenu } from "./useTheodoreMenu";

@@ -17,7 +17,7 @@
 
 import { MAX_QTY_PER_PRODUCT, MAX_TOTAL_CART_ITEMS } from "@/context/ProductListProvider";
 import { DetailedProduct } from "@/data/productsData";
-import { useIsMobile, usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { useProductList } from "@/hooks/useProductList";
 import { estimateRetailRub, formatPackSize, formatRub } from "@/utils/catalogHelpers";
 import { Icons } from "@/utils/icons";
@@ -209,9 +209,9 @@ interface ApothecaryCardProps {
   enableBeam: boolean;
   enableInteriorGlow: boolean;
   pulseKey: number;
-  onIncrement: (e: React.MouseEvent<HTMLButtonElement>) => void;
-  onDecrement: (e: React.MouseEvent<HTMLButtonElement>) => void;
-  onClick: () => void;
+  onIncrementProduct: (product: DetailedProduct, e: React.MouseEvent<HTMLButtonElement>) => void;
+  onDecrementProduct: (product: DetailedProduct, currentQty: number, e: React.MouseEvent<HTMLButtonElement>) => void;
+  onSelectProduct: (product: DetailedProduct) => void;
 }
 
 const ApothecaryCard: React.FC<ApothecaryCardProps> = React.memo(
@@ -224,9 +224,9 @@ const ApothecaryCard: React.FC<ApothecaryCardProps> = React.memo(
     enableBeam,
     enableInteriorGlow,
     pulseKey,
-    onIncrement,
-    onDecrement,
-    onClick,
+    onIncrementProduct,
+    onDecrementProduct,
+    onSelectProduct,
   }) => {
     const { beamOrbRef, glowOrbRef, onPointerEnter, onPointerMove, onPointerLeave } = useZeroPaintBeam(
       enableBeam,
@@ -235,6 +235,30 @@ const ApothecaryCard: React.FC<ApothecaryCardProps> = React.memo(
     const retailRub = estimateRetailRub(product.priceRub);
     const packLabel = formatPackSize(product);
 
+    const handleCardSelect = useCallback(() => {
+      onSelectProduct(product);
+    }, [onSelectProduct, product]);
+
+    const handleCardIncrement = useCallback(
+      (e: React.MouseEvent<HTMLButtonElement>) => {
+        onIncrementProduct(product, e);
+      },
+      [onIncrementProduct, product],
+    );
+
+    const handleCardDecrement = useCallback(
+      (e: React.MouseEvent<HTMLButtonElement>) => {
+        onDecrementProduct(product, countInList, e);
+      },
+      [onDecrementProduct, product, countInList],
+    );
+
+    const handleRevealEnd = useCallback((e: React.AnimationEvent<HTMLElement>) => {
+      if (e.animationName === "specimen-reveal") {
+        e.currentTarget.classList.remove("specimen-cell-enter");
+      }
+    }, []);
+
     return (
       <article
         data-product-id={product.id}
@@ -242,8 +266,9 @@ const ApothecaryCard: React.FC<ApothecaryCardProps> = React.memo(
         onPointerEnter={onPointerEnter}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
-        style={{ "--cell-delay": `${Math.min(index * 20, 200)}ms` } as React.CSSProperties}
-        className="specimen-cell-enter apothecary-card group"
+        onAnimationEnd={tier !== "low" ? handleRevealEnd : undefined}
+        style={tier !== "low" ? ({ "--cell-delay": `${Math.min(index * 20, 200)}ms` } as React.CSSProperties) : undefined}
+        className={`${tier !== "low" ? "specimen-cell-enter " : ""}apothecary-card group`}
       >
         {/* Zero-Paint 1px Perimeter Beam Orb (High/Medium Desktop only; unmounted on Low/Touch) */}
         {enableBeam && <div ref={beamOrbRef} aria-hidden="true" className="apothecary-beam-orb" />}
@@ -253,13 +278,22 @@ const ApothecaryCard: React.FC<ApothecaryCardProps> = React.memo(
           {/* Interior Specular Orb (High Desktop only) */}
           {enableInteriorGlow && <div ref={glowOrbRef} aria-hidden="true" className="apothecary-glow-orb" />}
 
-          {/* Brief cyan confirmation beam along top rim when user adds item */}
-          {pulseKey > 0 && <div key={pulseKey} aria-hidden="true" className="apothecary-added-pulse" />}
+          {/* Brief cyan confirmation beam along top rim when user adds item (hidden after finish to free Gecko layer) */}
+          {pulseKey > 0 && (
+            <div
+              key={pulseKey}
+              aria-hidden="true"
+              className="apothecary-added-pulse"
+              onAnimationEnd={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+          )}
 
           {/* Full-Bleed Monochrome Architectural Studio Chamber (Zero RGB spotlights, zero AI rings) */}
           <button
             type="button"
-            onClick={onClick}
+            onClick={handleCardSelect}
             aria-label={`Открыть описание ${product.name}`}
             className="apothecary-vitrine relative z-10 w-full flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400/75"
             style={{ backgroundImage: STUDIO_LIGHTBOX_BG }}
@@ -310,7 +344,7 @@ const ApothecaryCard: React.FC<ApothecaryCardProps> = React.memo(
             <div className="space-y-1.5">
               <button
                 type="button"
-                onClick={onClick}
+                onClick={handleCardSelect}
                 className="text-left flex items-start justify-between gap-3 w-full cursor-pointer focus-visible:outline-none focus-visible:text-cyan-300"
               >
                 <h3 className="font-heading text-lg font-semibold leading-snug text-white group-hover:text-cyan-200 transition-colors line-clamp-2">
@@ -355,8 +389,8 @@ const ApothecaryCard: React.FC<ApothecaryCardProps> = React.memo(
                 product={product}
                 countInList={countInList}
                 canIncrement={canIncrement}
-                onIncrement={onIncrement}
-                onDecrement={onDecrement}
+                onIncrement={handleCardIncrement}
+                onDecrement={handleCardDecrement}
               />
             </div>
           </div>
@@ -373,10 +407,10 @@ const ProductsGrid: React.FC<ProductsGridProps> = ({
   onClearFilters,
   onProductClick,
 }) => {
-  const tier = usePerformanceTier();
-  const isMobile = useIsMobile();
-  const enableBeam = tier !== "low" && !isMobile;
-  const enableInteriorGlow = tier === "high" && !isMobile;
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
+  const enableBeam = tier !== "low" && !isTouchEnv;
+  const enableInteriorGlow = tier === "high" && !isTouchEnv;
 
   const { items, addToList, updateItemQuantity, removeFromList, getTotalItems } = useProductList();
   const totalItems = getTotalItems();
@@ -390,8 +424,8 @@ const ProductsGrid: React.FC<ProductsGridProps> = ({
     return map;
   }, [items]);
 
-  const handleIncrement = useCallback(
-    (product: DetailedProduct) => (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleIncrementProduct = useCallback(
+    (product: DetailedProduct, e: React.MouseEvent<HTMLButtonElement>) => {
       e.stopPropagation();
       addToList(product, 1);
       setPulseMap((prev) => ({ ...prev, [product.id]: (prev[product.id] ?? 0) + 1 }));
@@ -399,8 +433,8 @@ const ProductsGrid: React.FC<ProductsGridProps> = ({
     [addToList],
   );
 
-  const handleDecrement = useCallback(
-    (product: DetailedProduct, currentQty: number) => (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleDecrementProduct = useCallback(
+    (product: DetailedProduct, currentQty: number, e: React.MouseEvent<HTMLButtonElement>) => {
       e.stopPropagation();
       if (currentQty <= 1) {
         removeFromList(product.id);
@@ -449,9 +483,9 @@ const ProductsGrid: React.FC<ProductsGridProps> = ({
             enableBeam={enableBeam}
             enableInteriorGlow={enableInteriorGlow}
             pulseKey={pulseMap[product.id] ?? 0}
-            onIncrement={handleIncrement(product)}
-            onDecrement={handleDecrement(product, count)}
-            onClick={() => onProductClick(product)}
+            onIncrementProduct={handleIncrementProduct}
+            onDecrementProduct={handleDecrementProduct}
+            onSelectProduct={onProductClick}
           />
         );
       })}

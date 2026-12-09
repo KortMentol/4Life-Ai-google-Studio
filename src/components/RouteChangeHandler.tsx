@@ -29,6 +29,7 @@ const initScrollCache = () => {
 };
 
 const flushToDisk = () => {
+  diskFlushTimeout = null;
   if (!memoryScrollCache) return;
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(memoryScrollCache));
@@ -39,6 +40,7 @@ const flushToDisk = () => {
 
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", flushToDisk);
+  window.addEventListener("pagehide", flushToDisk);
 }
 
 const saveScrollPosition = (key: string, path: string, position: number) => {
@@ -50,8 +52,10 @@ const saveScrollPosition = (key: string, path: string, position: number) => {
     memoryScrollCache[`fallback_${path}`] = rounded;
   }
 
-  if (diskFlushTimeout) clearTimeout(diskFlushTimeout);
-  diskFlushTimeout = setTimeout(flushToDisk, 250);
+  // True 250ms throttle: schedule at most 1 pending flush instead of clearTimeout+setTimeout 144x/sec
+  if (diskFlushTimeout === null) {
+    diskFlushTimeout = setTimeout(flushToDisk, 250);
+  }
 };
 
 const getScrollPosition = (key: string, path: string): number | null => {

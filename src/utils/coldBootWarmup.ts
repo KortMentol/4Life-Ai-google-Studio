@@ -7,12 +7,11 @@
  *     * Prefetches HomePage lazy chunks (`ImmersiveProductShowcase`, `SectionFluidEffect`, `Grid3DCanvas`).
  *     * Waits up to 1200ms for Hero ambient video first-frame (`readyState >= 2`, `"hero-video-ready"`)
  *       so the crystal sculpture is already in motion at t=0ms when the preloader curtain opens.
- *     * Decodes all 12 critical HomePage images off-main-thread (`img.decode()`) in cooperatively yielded
- *       slices (Hero poster, 3 chapter posters, Section 3 backdrop + flagship triad, Section 4 3 dioramas,
- *       Section 5 horizon backdrop).
+ *     * Decodes all 11 critical HomePage images off-main-thread (`img.decode()`) in cooperatively yielded
+ *       slices (Hero poster, 3 chapter posters, Section 3 backdrop + flagship triad, Section 4 3 dioramas).
  * - Touch & Low Tier (!saveData):
  *     * Strictly skips desktop WebGL chunks & Hero video wait.
- *     * Prefetches `ImmersiveProductShowcase` + decodes all 12 critical HomePage visuals off-main-thread.
+ *     * Prefetches `ImmersiveProductShowcase` + decodes all 11 critical HomePage visuals off-main-thread.
  * - Calibrates GSAP `ScrollTrigger.refresh()` once right before signaling `"home-warmup-ready"` so
  *   all scroll trigger rects are locked before the user's first swipe/scroll.
  * - Strictly AFTER `"preloader-outro-start"` (via `requestIdleCallback`, skipped on `saveData`):
@@ -24,10 +23,11 @@ import heroBgMobile from "@/assets/images/backgrounds/HomePage/bg-hero-Mobile.we
 import heroBgPC from "@/assets/images/backgrounds/HomePage/bg-hero-PC.webp";
 import showcaseOpticsMobileImg from "@/assets/images/backgrounds/HomePage/s3-earth-horizon-mobile.webp";
 import showcaseOpticsImg from "@/assets/images/backgrounds/HomePage/s3-earth-horizon-pc.webp";
-import ctaHorizonImg from "@/assets/images/cta_horizon_light_1795221773224.jpg";
 import s4GoldSilkBackdropImg from "@/assets/images/partnership-s4/s4-gold-silk-backdrop.webp";
 import s4PortalCenterImg from "@/assets/images/partnership-s4/s4-portal-center.webp";
 import s4Tile01Img from "@/assets/images/partnership-s4/s4-tile-01.webp";
+import s4Tile02Img from "@/assets/images/partnership-s4/s4-tile-02.webp";
+import s4Tile03Img from "@/assets/images/partnership-s4/s4-tile-03.webp";
 import cardioImg from "@/assets/images/products/cardio.webp";
 import energyGoStixImg from "@/assets/images/products/energy-go-stix.webp";
 import glucoachImg from "@/assets/images/products/glucoach.webp";
@@ -70,6 +70,7 @@ const CHUNK_LOADERS: Readonly<Record<WarmupChunkId, () => Promise<unknown>>> = {
   "immersive-showcase": () => import("@/components/ui/ImmersiveProductShowcase"),
   "section-fluid": () => import("@/components/effects/SectionFluidEffect"),
   "grid3d-canvas": () => import("@/components/sections/MorphingVideoSection/components/Grid3DCanvas"),
+  "zoom-portal-webgl": () => import("@/components/sections/PartnershipSection/ZoomPortalWebGLStage"),
 };
 
 const ASSET_URLS: Readonly<Record<WarmupAssetId, string>> = {
@@ -85,7 +86,8 @@ const ASSET_URLS: Readonly<Record<WarmupAssetId, string>> = {
   "partnership-factory": s4GoldSilkBackdropImg,
   "partnership-mentor": s4PortalCenterImg,
   "partnership-network": s4Tile01Img,
-  "cta-horizon": ctaHorizonImg,
+  "partnership-tile-02": s4Tile02Img,
+  "partnership-tile-03": s4Tile03Img,
 };
 
 const IDLE_ASSET_URLS: Readonly<Record<IdleWarmupAssetId, string>> = {
@@ -109,7 +111,27 @@ const SECONDARY_ROUTE_LOADERS: readonly (() => Promise<unknown>)[] = [
 let pendingIdleAssets: readonly IdleWarmupAssetId[] = [];
 
 /**
- * Decodes an image off the main thread via `HTMLImageElement.decode()` with a strict timeout.
+ * Module-level strong reference cache for decoded HomePage warmup images.
+ * Prevents Chrome/Blink GC from evicting decoded image bitmaps before the user scrolls down.
+ */
+const MAX_RETAINED_WARMUP_IMAGES = 24;
+const retainedWarmupImages = new Map<string, HTMLImageElement>();
+
+/**
+ * Returns an already-decoded `HTMLImageElement` from the cold-boot cache if present.
+ * Allows WebGL2 stages (e.g. Section 4 OGL photo pass) to upload textures in <1ms with zero extra fetch.
+ */
+export const getRetainedWarmupImage = (src: string): HTMLImageElement | undefined => {
+  const cached = retainedWarmupImages.get(src);
+  if (cached && cached.complete && cached.naturalWidth > 0) {
+    return cached;
+  }
+  return undefined;
+};
+
+/**
+ * Decodes an image off the main thread via `HTMLImageElement.decode()` with a strict timeout
+ * and retains its reference in `retainedWarmupImages` so Chrome's image decode cache stays warm.
  * Never throws so broken/slow images can never abort the warmup queue.
  */
 export const decodeImageWithTimeout = (src: string, timeoutMs = 1100): Promise<void> => {
@@ -117,16 +139,28 @@ export const decodeImageWithTimeout = (src: string, timeoutMs = 1100): Promise<v
     return Promise.resolve();
   }
 
+  const existing = retainedWarmupImages.get(src);
+  if (existing && existing.complete && existing.naturalWidth > 0) {
+    return Promise.resolve();
+  }
+
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => {
+    const finish = (retainImg?: HTMLImageElement) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timerId);
+      if (retainImg && retainImg.naturalWidth > 0) {
+        if (retainedWarmupImages.size >= MAX_RETAINED_WARMUP_IMAGES) {
+          const oldestKey = retainedWarmupImages.keys().next().value;
+          if (oldestKey !== undefined) retainedWarmupImages.delete(oldestKey);
+        }
+        retainedWarmupImages.set(src, retainImg);
+      }
       resolve();
     };
 
-    const timerId = window.setTimeout(finish, timeoutMs);
+    const timerId = window.setTimeout(() => finish(), timeoutMs);
 
     try {
       const img = new Image();
@@ -134,12 +168,15 @@ export const decodeImageWithTimeout = (src: string, timeoutMs = 1100): Promise<v
       img.src = src;
 
       if (typeof img.decode === "function") {
-        img.decode().then(finish, finish);
+        img.decode().then(
+          () => finish(img),
+          () => finish(),
+        );
       } else if (img.complete) {
-        finish();
+        finish(img);
       } else {
-        img.onload = finish;
-        img.onerror = finish;
+        img.onload = () => finish(img);
+        img.onerror = () => finish();
       }
     } catch {
       finish();

@@ -8,7 +8,7 @@
 
 import { isSameRouteTarget } from "@/components/transitions/waveTransitionConfig";
 import { useTransition } from "@/context";
-import { usePerformanceTier } from "@/hooks";
+import { useDeviceProfile } from "@/hooks";
 import { scrollToTop } from "@/utils/navigationUtils";
 import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -50,7 +50,7 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   const { transitionTo } = useTransition();
   const location = useLocation();
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
 
   const [animationCompleted, setAnimationCompleted] = useState(false);
 
@@ -90,7 +90,7 @@ const Button: React.FC<ButtonProps> = ({
   const animationClass = animateEntrance && !animationCompleted ? "animate-hero-fade-in-up" : "";
   const initialOpacityClass = animateEntrance && !animationCompleted ? "opacity-0" : "";
 
-  const allClasses = `btn-base tier-${tier} ${variantClasses[variant]} ${sizeClasses[size]} ${disabledClasses} ${animationClass} ${initialOpacityClass} ${className}`;
+  const allClasses = `btn-base tier-${tier} btn-input-${inputClass} ${variantClasses[variant]} ${sizeClasses[size]} ${disabledClasses} ${animationClass} ${initialOpacityClass} ${className}`;
 
   const content = (
     <>

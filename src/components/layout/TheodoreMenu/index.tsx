@@ -1,11 +1,11 @@
 import DynamicLogo from "@/components/ui/DynamicLogo";
-import { useIsMobile } from "@/hooks/useIsMobile";
-import { usePerformanceTier } from "@/hooks/usePerformanceTier";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { mainNav } from "@/site-config/site";
 import { preloadRouteChunk } from "@/utils/routeChunkPreloader";
 import { scrollToTop } from "@/utils/navigationUtils";
 import { gsap } from "gsap";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./style.css";
 
@@ -98,18 +98,20 @@ const MenuItem: React.FC<{
   );
 };
 
-const NeonArrowButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <button onClick={onClick} className="unbutton button-close">
+const NeonArrowButton: React.FC<{ onClick: () => void; disableGlow?: boolean }> = ({ onClick, disableGlow = false }) => (
+  <button type="button" onClick={onClick} aria-label="Закрыть меню" className="unbutton button-close">
     <svg width="60" height="60" viewBox="0 0 100 100">
-      <defs>
-        <filter id="neon-glow">
-          <feGaussianBlur stdDeviation="3.5" result="coloredBlur" />
-          <feMerge>
-            <feMergeNode in="coloredBlur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
+      {!disableGlow && (
+        <defs>
+          <filter id="neon-glow">
+            <feGaussianBlur stdDeviation="3.5" result="coloredBlur" />
+            <feMerge>
+              <feMergeNode in="coloredBlur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+      )}
       <path
         d="M 20 70 L 50 40 L 80 70"
         stroke="#00f0ff"
@@ -118,7 +120,7 @@ const NeonArrowButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
         strokeLinecap="round"
         strokeLinejoin="round"
         className="neon-arrow-path"
-        filter="url(#neon-glow)"
+        filter={disableGlow ? undefined : "url(#neon-glow)"}
       />
     </svg>
   </button>
@@ -127,8 +129,9 @@ const NeonArrowButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
 const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
-  const tier = usePerformanceTier();
+  const { tier, inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
+  const [hasOpenedOnce, setHasOpenedOnce] = useState(isOpen);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
   const overlayPathRef = useRef<SVGPathElement>(null);
@@ -136,13 +139,16 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
   const pendingHrefRef = useRef<string | null>(null);
   const commitResolverRef = useRef<(() => void) | null>(null);
   const expectedPathRef = useRef<string | null>(null);
-  const deviceInfoRef = useRef({ tier, isMobile });
-  deviceInfoRef.current = { tier, isMobile };
+  const deviceInfoRef = useRef({ tier, isTouch: isTouchEnv });
+  deviceInfoRef.current = { tier, isTouch: isTouchEnv };
 
   const [activeHref, setActiveHref] = useState(location.pathname);
 
   useEffect(() => {
-    if (isOpen) setActiveHref(location.pathname);
+    if (isOpen) {
+      setActiveHref(location.pathname);
+      setHasOpenedOnce(true);
+    }
   }, [isOpen, location.pathname]);
 
   // Resolve pending route-commit promise once React commits the navigated mobile route
@@ -311,7 +317,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
           // 1. Ensure target route lazy chunk is ready while screen is 100% opaque #03050a
           await preloadRouteChunk(targetHref, 1400, {
             tier: deviceInfoRef.current.tier,
-            isTouch: deviceInfoRef.current.isMobile,
+            isTouch: deviceInfoRef.current.isTouch,
           });
           if (cancelled) return;
 
@@ -390,16 +396,26 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
     };
   }, [isOpen, navigate]);
 
-  return (
-    <div ref={containerRef} className="theodore-menu-container" data-open={isOpen ? "true" : "false"}>
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      ref={containerRef}
+      role="dialog"
+      aria-modal={isOpen ? "true" : undefined}
+      aria-label="Навигация по сайту"
+      className="theodore-menu-container"
+      data-open={isOpen ? "true" : "false"}
+    >
       <div ref={menuWrapRef} className="menu-wrap">
         <div className="menu-header">
-          <NeonArrowButton onClick={onClose} />
+          <NeonArrowButton onClick={onClose} disableGlow={tier === "low"} />
         </div>
         <div className="menu-logo-container">
           <DynamicLogo />
         </div>
-        {(isOpen || isMobile) && (
+        {/* Defer downloading 9 background menu JPEGs on mobile until user actually opens the menu */}
+        {(isOpen || hasOpenedOnce) && (
           <div className="tiles">
             <div className="tiles__line">
               <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img4})` }}></div>
@@ -450,7 +466,8 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
           d="M 0 100 V 100 Q 50 100 100 100 V 100 z"
         />
       </svg>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

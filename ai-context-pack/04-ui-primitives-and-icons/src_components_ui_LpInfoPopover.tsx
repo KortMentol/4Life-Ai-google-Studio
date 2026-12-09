@@ -107,18 +107,26 @@ export const LpInfoPopover: React.FC<LpInfoPopoverProps> = ({
       }
     };
 
+    let rafShiftId: number | null = null;
     const handleViewportShift = () => {
-      updatePosition();
+      if (rafShiftId !== null) return;
+      rafShiftId = window.requestAnimationFrame(() => {
+        rafShiftId = null;
+        updatePosition();
+      });
     };
 
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown, { passive: true });
     document.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("resize", handleViewportShift, { passive: true });
-    // Capture scroll on any ancestor (including SmoothModalScroll) to keep popover anchored
-    window.addEventListener("scroll", handleViewportShift, true);
+    // Capture scroll on any ancestor (including SmoothModalScroll) passively + rAF-coalesced
+    window.addEventListener("scroll", handleViewportShift, { capture: true, passive: true });
 
     return () => {
+      if (rafShiftId !== null) {
+        window.cancelAnimationFrame(rafShiftId);
+      }
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("touchstart", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown, true);

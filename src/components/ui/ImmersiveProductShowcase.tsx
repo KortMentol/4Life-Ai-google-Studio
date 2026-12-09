@@ -17,8 +17,7 @@
 
 import { useTransition } from "@/context";
 import { productsData, type DetailedProduct } from "@/data/productsData";
-import { useIsMobile, usePerformanceTier } from "@/hooks";
-import { useEffectsDebug } from "@/hooks/useEffectsDebug";
+import { useDeviceProfile, useIsMobile } from "@/hooks";
 import { estimateRetailRub, formatPackSize, formatRub } from "@/utils/catalogHelpers";
 import { Icons } from "@/utils/icons";
 import { motion } from "framer-motion";
@@ -41,7 +40,7 @@ const PRODUCT_MARKETING_INFO: Record<string, ProductMarketingInfo> = {
   "tf-trifactor": {
     num: "01",
     shortName: "ТРАЙ-ФАКТОР",
-    specLines: ["60 КАПСУЛ · 40 LP", "КУРС 30 ДНЕЙ"],
+    specLines: ["60 КАПСУЛ", "КУРС 30 ДНЕЙ"],
     restingDesc:
       "Базовый комплекс клеточной памяти: обучает иммунитет точно распознавать угрозы и держать баланс.",
     mobileRole: "Базовый комплекс",
@@ -49,7 +48,7 @@ const PRODUCT_MARKETING_INFO: Record<string, ProductMarketingInfo> = {
   "tf-plus": {
     num: "02",
     shortName: "ТФ ПЛЮС",
-    specLines: ["90 КАПСУЛ · 55 LP", "КУРС 30 ДНЕЙ"],
+    specLines: ["90 КАПСУЛ", "КУРС 30 ДНЕЙ"],
     restingDesc:
       "Усиленный комплекс с цинком, кордицепсом и шиитаке для максимальной защиты в сезон нагрузок.",
     mobileRole: "Усиленный резерв",
@@ -57,7 +56,7 @@ const PRODUCT_MARKETING_INFO: Record<string, ProductMarketingInfo> = {
   renuvo: {
     num: "03",
     shortName: "РЕНУВО",
-    specLines: ["120 КАПСУЛ · 42 LP", "КУРС 60 ДНЕЙ"],
+    specLines: ["120 КАПСУЛ", "КУРС 60 ДНЕЙ"],
     restingDesc:
       "Адаптогенный комплекс для защиты нервной системы от стресса, глубокого сна и дневного тонуса.",
     mobileRole: "Защита от стресса",
@@ -68,9 +67,6 @@ const SOTA_CLIP_STYLE: React.CSSProperties = {
   clipPath:
     "polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px))",
 };
-
-const IS_TOUCH_ENV =
-  typeof window !== "undefined" ? "ontouchstart" in window || navigator.maxTouchPoints > 0 : false;
 
 function getDirection(e: React.MouseEvent, el: HTMLElement): "top" | "right" | "bottom" | "left" {
   const rect = el.getBoundingClientRect();
@@ -86,9 +82,10 @@ function getDirection(e: React.MouseEvent, el: HTMLElement): "top" | "right" | "
 interface SotaCardProps {
   product: DetailedProduct;
   tier: "low" | "medium" | "high";
+  isTouchEnv: boolean;
 }
 
-const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
+const SotaCard: React.FC<SotaCardProps> = ({ product, tier, isTouchEnv }) => {
   const cardRef = useRef<HTMLAnchorElement>(null);
   const imgWrapperRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -100,14 +97,14 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
   const { transitionTo } = useTransition();
 
   const isLow = tier === "low";
-  const isLowOrTouch = isLow || IS_TOUCH_ENV;
-  const isHigh = tier === "high" && !IS_TOUCH_ENV;
+  const isLowOrTouch = isLow || isTouchEnv;
+  const isHigh = tier === "high" && !isTouchEnv;
 
   const targetLink = `/products?productId=${product.id}`;
   const mInfo = PRODUCT_MARKETING_INFO[product.id] ?? {
     num: "01",
     shortName: product.name.toUpperCase(),
-    specLines: [`${formatPackSize(product).toUpperCase()} · ${product.lp} LP`, "КУРС 30 ДНЕЙ"] as const,
+    specLines: [formatPackSize(product).toUpperCase(), "КУРС 30 ДНЕЙ"] as const,
     restingDesc: product.shortDescription,
     mobileRole: "Комплекс 4Life",
   };
@@ -309,16 +306,16 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
       className="relative isolate block w-full aspect-[4/5] rounded-[2rem] overflow-hidden cursor-pointer group outline-none border border-white/[0.08] shadow-2xl transition-transform active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-cyan-400 select-none"
       style={{ WebkitTapHighlightColor: "transparent" }}
     >
-      {/* Card Glass / Solid Background Layer */}
-      {isLow ? (
-        <div className="absolute inset-0 -z-10 bg-[#050811]" />
+      {/* Card Glass / Solid Background Layer (zero backdrop-filter on low or touch tablets) */}
+      {isLowOrTouch ? (
+        <div className="absolute inset-0 -z-10 bg-[#050912]/95" />
       ) : (
         <div
           data-sota-glass-bg="true"
           className="absolute inset-0 -z-10 bg-slate-900/40"
           style={{
-            backdropFilter: `blur(${isHigh ? "14px" : "8px"}) saturate(${isHigh ? "130%" : "125%"})`,
-            WebkitBackdropFilter: `blur(${isHigh ? "14px" : "8px"}) saturate(${isHigh ? "130%" : "125%"})`,
+            backdropFilter: `blur(${isHigh ? "12px" : "8px"}) saturate(${isHigh ? "130%" : "125%"})`,
+            WebkitBackdropFilter: `blur(${isHigh ? "12px" : "8px"}) saturate(${isHigh ? "130%" : "125%"})`,
             boxShadow: "inset 0 1px 1px rgba(255,255,255,0.12)",
           }}
         />
@@ -326,11 +323,11 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
 
       {/* Low Tier / Non-Hover Touch Top Pack Row */}
       {isLowOrTouch && (
-        <div className="absolute inset-x-0 top-0 z-20 flex items-baseline justify-between gap-2 px-6 pt-5 pb-2 border-b border-white/[0.07]">
-          <span className="typography-mono text-sm font-medium text-cyan-400 tabular-nums">
+        <div className="absolute inset-x-0 top-0 z-20 flex items-baseline justify-between gap-2 px-5 xl:px-6 pt-5 pb-2 border-b border-white/[0.07]">
+          <span className="typography-mono text-sm font-medium text-cyan-400 tabular-nums shrink-0">
             {mInfo.num}
           </span>
-          <span className="typography-mono text-[10px] uppercase tracking-[0.14em] text-slate-300/85 tabular-nums truncate">
+          <span className="typography-mono text-[10px] uppercase tracking-[0.12em] text-slate-300/85 tabular-nums whitespace-nowrap">
             {mInfo.specLines[0]} · {mInfo.specLines[1]}
           </span>
         </div>
@@ -360,7 +357,9 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
             ref={imgRef}
             src={product.image}
             alt={product.name}
-            loading="lazy"
+            width={600}
+            height={600}
+            loading="eager"
             decoding="async"
             className={`relative z-10 w-full h-full object-contain ${
               isLow ? "scale-[1.16]" : "scale-[1.3] md:scale-[1.65]"
@@ -420,7 +419,7 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
             gridTemplateAreas: '"box-a box-b" "box-c box-d"',
           }}
         >
-          {/* Box A — Top-Left Frosted Pack Passport */}
+          {/* Box A — Top-Left Frosted Pack Passport (visibility: hidden at rest -> 0ms scroll cost, authentic glass on hover) */}
           <div
             ref={boxARef}
             data-sota-box="a"
@@ -428,8 +427,8 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
             style={{
               gridArea: "box-a",
               ...SOTA_CLIP_STYLE,
-              backdropFilter: "blur(12px) saturate(120%)",
-              WebkitBackdropFilter: "blur(12px) saturate(120%)",
+              backdropFilter: isHigh ? "blur(12px) saturate(120%)" : "blur(8px) saturate(118%)",
+              WebkitBackdropFilter: isHigh ? "blur(12px) saturate(120%)" : "blur(8px) saturate(118%)",
               margin: "12px 0 0 12px",
               visibility: "hidden",
             }}
@@ -448,7 +447,7 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
             </div>
           </div>
 
-          {/* Box D — Bottom-Right Frosted Short Title, −25% Price & CTA */}
+          {/* Box D — Bottom-Right Frosted Short Title, −25% Price & CTA (authentic frosted glass on hover) */}
           <div
             ref={boxDRef}
             data-sota-box="d"
@@ -456,8 +455,8 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier }) => {
             style={{
               gridArea: "box-d",
               ...SOTA_CLIP_STYLE,
-              backdropFilter: "blur(12px) saturate(120%)",
-              WebkitBackdropFilter: "blur(12px) saturate(120%)",
+              backdropFilter: isHigh ? "blur(12px) saturate(120%)" : "blur(8px) saturate(118%)",
+              WebkitBackdropFilter: isHigh ? "blur(12px) saturate(120%)" : "blur(8px) saturate(118%)",
               margin: "0 12px 12px 0",
               visibility: "hidden",
             }}
@@ -588,6 +587,8 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products }) => {
                 <img
                   src={product.image}
                   alt={product.name}
+                  width={600}
+                  height={600}
                   loading="lazy"
                   decoding="async"
                   className="relative z-10 h-full w-auto max-w-[78%] object-contain"
@@ -650,9 +651,9 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products }) => {
 };
 
 const ImmersiveProductShowcase: React.FC<ImmersiveProductShowcaseProps> = () => {
-  const tier = usePerformanceTier();
-  const efxFlags = useEffectsDebug();
+  const { tier, inputClass } = useDeviceProfile();
   const isMobile = useIsMobile();
+  const isTouchEnv = inputClass === "touch";
 
   const showcaseProducts = useMemo(() => {
     return [
@@ -661,10 +662,6 @@ const ImmersiveProductShowcase: React.FC<ImmersiveProductShowcaseProps> = () => 
       productsData.find((p) => p.id === "renuvo"),
     ].filter((p): p is DetailedProduct => p !== undefined);
   }, []);
-
-  if (!efxFlags.renderVideoBlocks) {
-    return null;
-  }
 
   return (
     <div className="w-full">
@@ -678,7 +675,7 @@ const ImmersiveProductShowcase: React.FC<ImmersiveProductShowcaseProps> = () => 
           style={{ contain: "layout style" }}
         >
           {showcaseProducts.map((product) => (
-            <SotaCard key={`${product.id}-${tier}`} product={product} tier={tier} />
+            <SotaCard key={`${product.id}-${tier}-${inputClass}`} product={product} tier={tier} isTouchEnv={isTouchEnv} />
           ))}
         </div>
       )}
