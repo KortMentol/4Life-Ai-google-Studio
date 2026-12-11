@@ -48,19 +48,28 @@ function isAudioVolumeWritable(audio: HTMLAudioElement): boolean {
 interface SoundWaveToggleProps {
   className?: string;
   variant?: "header" | "menu";
+  /** When false (e.g. inside a closed mobile menu), pauses the SVG bar rAF loop (0% CPU) while audio keeps playing. */
+  isVisualVisible?: boolean;
 }
 
 const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
   className = "",
   variant = "header",
+  isVisualVisible = true,
 }) => {
-  const { inputClass } = useDeviceProfile();
+  const { inputClass, tier } = useDeviceProfile();
   const isTouchEnv = inputClass === "touch";
+  const isLowTier = tier === "low";
   const isTouchRef = useRef(isTouchEnv);
   isTouchRef.current = isTouchEnv;
+  const isLowTouchRef = useRef(isTouchEnv && isLowTier);
+  isLowTouchRef.current = isTouchEnv && isLowTier;
+  const isVisualVisibleRef = useRef(isVisualVisible);
+  isVisualVisibleRef.current = isVisualVisible;
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
   const [resolvedMode, setResolvedMode] = useState<ResolvedAudioMode>(() =>
     resolveAudioDucking(
       getActiveModalAudioMode(),
@@ -73,6 +82,7 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
 
   const isPlayingRef = useRef(false);
   const isHoveredRef = useRef(false);
+  const isPressedRef = useRef(false);
   const modalAudioModeRef = useRef<ModalAudioMode>(getActiveModalAudioMode());
   const isTabHiddenRef = useRef<boolean>(typeof document !== "undefined" ? document.hidden : false);
   const rafIdRef = useRef<number | null>(null);
@@ -110,18 +120,26 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
   }, []);
 
   const runEqualizerLoop = useCallback(() => {
-    if (isTabHiddenRef.current) return;
+    if (isTabHiddenRef.current || !isVisualVisibleRef.current) return;
 
     const tick = (now: number) => {
-      if (isTabHiddenRef.current) {
+      if (isTabHiddenRef.current || !isVisualVisibleRef.current) {
         rafIdRef.current = null;
         lastFrameTimeRef.current = null;
         return;
       }
 
       const prev = lastFrameTimeRef.current ?? now;
+      const elapsedMs = now - prev;
+
+      // Throttle touch-low SVG attribute writes to ~33fps (fluid motion at half CPU cost)
+      if (isLowTouchRef.current && elapsedMs > 0 && elapsedMs < 30) {
+        rafIdRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
       lastFrameTimeRef.current = now;
-      const dt = (now - prev) / 1000;
+      const dt = elapsedMs / 1000;
 
       const duck = resolveAudioDucking(
         modalAudioModeRef.current,
@@ -132,7 +150,7 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
         dt,
         nowMs: now,
         isPlaying: isPlayingRef.current,
-        isHovered: isHoveredRef.current,
+        isHovered: isHoveredRef.current || isPressedRef.current,
         duckMode: duck.mode,
         duckAmplitude: duck.waveAmplitude,
       });
@@ -211,11 +229,12 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
       );
       setResolvedMode(resolved.mode);
 
-      if (isTabHiddenRef.current) {
+      if (isTabHiddenRef.current || !isVisualVisibleRef.current) {
         stopRaf();
       } else if (
         isPlayingRef.current ||
         isHoveredRef.current ||
+        isPressedRef.current ||
         eqStateRef.current.energy >= 0.018
       ) {
         runEqualizerLoop();
@@ -226,6 +245,25 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
     },
     [rampVolume, runEqualizerLoop, stopRaf],
   );
+
+  // Pause hidden SVG bar loop (0% CPU) when inside a closed mobile menu; resume seamlessly on open
+  useEffect(() => {
+    if (!isVisualVisible) {
+      isPressedRef.current = false;
+      setIsPressed(false);
+      stopRaf();
+      return;
+    }
+    if (
+      !isTabHiddenRef.current &&
+      (isPlayingRef.current ||
+        isHoveredRef.current ||
+        isPressedRef.current ||
+        eqStateRef.current.energy >= 0.018)
+    ) {
+      runEqualizerLoop();
+    }
+  }, [isVisualVisible, runEqualizerLoop, stopRaf]);
 
   // Sync live volume if inputClass changes (e.g. QA desktop <-> touch toggle)
   useEffect(() => {
@@ -306,6 +344,40 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
     }
   }, [runEqualizerLoop]);
 
+  const handleMenuPointerDown = useCallback(() => {
+    isPressedRef.current = true;
+    setIsPressed(true);
+    if (!isTabHiddenRef.current && isVisualVisibleRef.current) {
+      runEqualizerLoop();
+    }
+  }, [runEqualizerLoop]);
+
+  const releaseMenuPress = useCallback(() => {
+    if (!isPressedRef.current) return;
+    isPressedRef.current = false;
+    setIsPressed(false);
+    if (!isPlayingRef.current && !isTabHiddenRef.current && isVisualVisibleRef.current) {
+      runEqualizerLoop();
+    }
+  }, [runEqualizerLoop]);
+
+  const handleMenuPointerEnter = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.pointerType !== "mouse") return;
+      handleMouseEnter();
+    },
+    [handleMouseEnter],
+  );
+
+  const handleMenuPointerLeave = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      releaseMenuPress();
+      if (e.pointerType !== "mouse") return;
+      handleMouseLeave();
+    },
+    [handleMouseLeave, releaseMenuPress],
+  );
+
   // Independent tracking of modal audio policy vs browser tab visibility
   useEffect(() => {
     const handleModalState = (e: Event) => {
@@ -345,14 +417,16 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
     };
   }, [stopRaf, clearFadeTimer]);
 
+  const isEngaged = isHovered || isPressed;
+
   const equalizerSvg = (
     <svg
-      width="20"
-      height="18"
+      width={variant === "menu" ? "22" : "20"}
+      height={variant === "menu" ? "20" : "18"}
       viewBox="0 0 20 18"
       fill="none"
       aria-hidden="true"
-      className="overflow-visible shrink-0"
+      className="relative z-10 overflow-visible shrink-0"
     >
       {BAR_CENTERS_X.map((cx, idx) => {
         const idleH = IDLE_BAR_HEIGHTS[idx]!;
@@ -360,7 +434,7 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
           ? idx === 1 || idx === 2 || idx === 3
             ? "#67e8f9"
             : "#22d3ee"
-          : isHovered
+          : isEngaged
             ? "#67e8f9"
             : "#cbd5e1";
 
@@ -376,7 +450,7 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
             height={idleH}
             rx={BAR_RADIUS}
             fill={fill}
-            className="transition-[fill] duration-300"
+            className="transition-[fill] duration-300 ease-out"
           />
         );
       })}
@@ -388,31 +462,25 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
       <button
         type="button"
         onClick={handleToggle}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+        onPointerDown={handleMenuPointerDown}
+        onPointerUp={releaseMenuPress}
+        onPointerCancel={releaseMenuPress}
+        onPointerEnter={handleMenuPointerEnter}
+        onPointerLeave={handleMenuPointerLeave}
         aria-label={isPlaying ? "Выключить фоновый звук" : "Включить фоновый звук"}
         aria-pressed={isPlaying}
         data-sound-toggle="true"
         data-sound-variant="menu"
         data-sound-playing={isPlaying ? "true" : "false"}
+        data-pressed={isPressed ? "true" : "false"}
+        data-tier={tier}
         data-audio-mode={resolvedMode}
-        className={`inline-flex items-center gap-3 h-11 px-5 rounded-full border shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-colors duration-300 active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
-          isPlaying
-            ? "bg-[#04101d]/88 border-cyan-400/55 text-white"
-            : "bg-[#03050a]/78 border-white/20 text-white/90"
-        } ${className}`}
+        className={`sound-medallion focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${className}`}
       >
+        <span className="sound-medallion__glint" aria-hidden="true" />
+        <span className="sound-medallion__halo" aria-hidden="true" />
+        <span className="sound-medallion__ring" aria-hidden="true" />
         {equalizerSvg}
-        <span className="text-[11px] font-medium uppercase tracking-[0.16em] whitespace-nowrap">
-          Атмосфера
-        </span>
-        <span
-          className={`text-[10px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded-full ${
-            isPlaying ? "bg-cyan-400/20 text-cyan-200" : "bg-white/[0.10] text-slate-200"
-          }`}
-        >
-          {isPlaying ? "Вкл" : "Выкл"}
-        </span>
       </button>
     );
   }

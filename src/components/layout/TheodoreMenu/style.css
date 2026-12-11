@@ -7,19 +7,20 @@
 
 .theodore-menu-container {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   pointer-events: none;
   z-index: 999;
   visibility: hidden;
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .menu-wrap {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   background: var(--color-bg-menu);
@@ -28,19 +29,41 @@
   /* Изначально невидимо, управляется GSAP */
   opacity: 0;
   visibility: hidden;
-  /* z-index ниже, чем у оверлея */
+  /* z-index ниже щита и оверлея */
   z-index: 1900;
+  contain: layout style paint;
+}
+
+/* Pure GPU solid-color shield covering the 80ms seam between Wave 1 and Wave 2.
+   Makes a 1-frame SVG path winding swap or mobile TBDR tile eviction physically invisible. */
+.menu-black-shield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg-menu);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 1950;
 }
 
 .overlay {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
   /* Самый высокий z-index, чтобы быть поверх всего */
   z-index: 2000;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Promote SVG overlay strictly while menu animation is active so mobile Blink does not evict
+   the 3x-DPR backing surface between open state and closing Wave 2 start. */
+.theodore-menu-container[data-visible="true"] .overlay {
+  transform: translate3d(0, 0, 0);
 }
 
 .overlay__path {
@@ -59,6 +82,7 @@
 .menu-header {
   justify-content: flex-start;
   align-items: center;
+  will-change: opacity, transform;
 }
 
 .menu-logo-container {
@@ -72,10 +96,25 @@
   transition: transform 0.3s ease;
 }
 
+.menu-logo-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: opacity, transform;
+}
+
 .menu-footer {
   justify-content: center;
   align-items: center;
-  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  padding-top: 0.75rem;
+  padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
+}
+
+.menu__sound-dock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  will-change: opacity, transform;
 }
 
 .menu {
@@ -260,8 +299,127 @@
   opacity: 0.35;
 }
 
+/* ── Minimalist Sculptural Touch Sound Medallion (Zero-Text, Zero-Paint Halo, linear() Spring) ── */
+.sound-medallion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(
+    120% 120% at 50% 0%,
+    rgba(18, 28, 48, 0.92) 0%,
+    rgba(4, 8, 16, 0.94) 100%
+  );
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.54);
+  transform: scale3d(1, 1, 1);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.52s linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%,
+    1.017, 1.077, 1.108, 1.124 24.3%, 1.126, 1.122, 1.114 29.9%,
+    1.092 33.2%, 1.036 40.4%, 1.011 44.2%, 0.993, 0.985 52%, 0.984 55.2%,
+    0.998 70.5%, 1.002 78.2%, 1
+  );
+}
+
+.sound-medallion[data-pressed="true"] {
+  transform: scale3d(0.88, 0.88, 1);
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sound-medallion[data-tier="low"] {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sound-medallion[data-tier="low"][data-pressed="true"] {
+  transform: scale3d(0.92, 0.92, 1);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sound-medallion__glint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    72% 42% at 50% 0%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    transparent 100%
+  );
+}
+
+.sound-medallion__halo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(34, 211, 238, 0.32) 0%,
+    rgba(6, 182, 212, 0.12) 52%,
+    transparent 76%
+  );
+  transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sound-medallion__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.62);
+  transition: opacity 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sound-medallion[data-pressed="true"] .sound-medallion__halo {
+  opacity: 0.48;
+  transition-duration: 180ms;
+}
+
+.sound-medallion[data-pressed="true"] .sound-medallion__ring {
+  opacity: 0.56;
+  transition-duration: 180ms;
+}
+
+.sound-medallion[data-sound-playing="true"] .sound-medallion__halo,
+.sound-medallion[data-sound-playing="true"] .sound-medallion__ring {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sound-medallion:hover .sound-medallion__halo {
+    opacity: 0.45;
+  }
+
+  .sound-medallion:hover .sound-medallion__ring {
+    opacity: 0.52;
+  }
+
+  .sound-medallion[data-sound-playing="true"]:hover .sound-medallion__halo,
+  .sound-medallion[data-sound-playing="true"]:hover .sound-medallion__ring {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tiles__line {
     animation: none !important;
+  }
+
+  .sound-medallion,
+  .sound-medallion__halo,
+  .sound-medallion__ring {
+    transition: none !important;
   }
 }

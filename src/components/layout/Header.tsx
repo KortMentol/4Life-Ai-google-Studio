@@ -37,13 +37,15 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
   const isDesktopNav = useMediaQuery("(min-width: 1024px)");
 
   const headerRef = useRef<HTMLElement>(null);
-  const [isMenuAnimating, setIsMenuAnimating] = useState(false);
+  const [isMenuOverlayActive, setIsMenuOverlayActive] = useState(false);
   const [modalVisible, setModalVisible] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const isModalOpenRef = useRef(false);
+  const isMenuOpenRef = useRef(isMenuOpen);
+  isMenuOpenRef.current = isMenuOpen;
 
   const { showHeader } = useNativeScroll({
-    disabled: isMenuOpen || isMenuAnimating || isModalOpen,
+    disabled: isMenuOpen || isMenuOverlayActive || isModalOpen,
   });
 
   useEffect(() => {
@@ -68,50 +70,77 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
     const header = headerRef.current;
     if (!header) return;
 
-    if (!menuTlRef.current) {
-      menuTlRef.current = gsap
-        .timeline({
-          paused: true,
-          onStart: () => {
-            setIsMenuAnimating(true);
-          },
-          onComplete: () => {
-            setIsMenuAnimating(false);
-          },
-          onReverseComplete: () => {
-            setIsMenuAnimating(false);
-          },
-        })
-        .to(header, {
-          y: "-120%",
-          duration: 0.8,
-          ease: "power4.inOut",
-        });
-    }
-
-    const tl = menuTlRef.current;
+    const ensureTimeline = () => {
+      if (!menuTlRef.current) {
+        menuTlRef.current = gsap
+          .timeline({
+            paused: true,
+            onReverseComplete: () => {
+              if (!isMenuOpenRef.current) {
+                setIsMenuOverlayActive(false);
+              }
+            },
+          })
+          .to(header, {
+            y: "-120%",
+            duration: 0.68,
+            ease: "power4.inOut",
+          });
+      }
+      return menuTlRef.current;
+    };
 
     if (isMenuOpen) {
-      tl.play();
-    } else {
-      tl.reverse();
+      setIsMenuOverlayActive(true);
+      ensureTimeline().play();
+      return;
     }
+
+    // Never snap Header back at frame 0 of closing (would flash behind Wave 2):
+    // wait for TheodoreMenu's `"theodore-menu-reveal"` right as closing Wave 1 clears the top.
+    const tl = menuTlRef.current;
+    if (!tl || tl.progress() === 0) {
+      setIsMenuOverlayActive(false);
+      return;
+    }
+
+    let revealed = false;
+    const triggerReveal = () => {
+      if (revealed || isMenuOpenRef.current) return;
+      revealed = true;
+      tl.reverse();
+    };
+
+    window.addEventListener("theodore-menu-reveal", triggerReveal);
+    window.addEventListener("theodore-menu-closed", triggerReveal);
+    const safetyTimer = window.setTimeout(() => {
+      triggerReveal();
+      if (!isMenuOpenRef.current && tl.progress() === 0) {
+        setIsMenuOverlayActive(false);
+      }
+    }, 2400);
+
+    return () => {
+      window.removeEventListener("theodore-menu-reveal", triggerReveal);
+      window.removeEventListener("theodore-menu-closed", triggerReveal);
+      window.clearTimeout(safetyTimer);
+    };
   }, [isMenuOpen]);
+
+  useEffect(() => {
+    return () => {
+      menuTlRef.current?.kill();
+      menuTlRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const handleModalState = (e: Event) => {
       const customEvent = e as CustomEvent;
-      const isModalOpen = customEvent.detail.isOpen;
-      isModalOpenRef.current = isModalOpen;
-      setIsModalOpen(isModalOpen);
-
-      if (menuTlRef.current) {
-        if (isModalOpen) {
-          setModalVisible(false);
-        } else {
-          setModalVisible(true);
-        }
-      }
+      const nextModalOpen = Boolean(customEvent.detail?.isOpen);
+      isModalOpenRef.current = nextModalOpen;
+      setIsModalOpen(nextModalOpen);
+      setModalVisible(!nextModalOpen);
     };
 
     window.addEventListener("modal-state-change", handleModalState);

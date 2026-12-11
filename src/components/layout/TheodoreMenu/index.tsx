@@ -20,8 +20,12 @@ import img7 from "@/assets/images/MobileMenu/7.jpg";
 import img8 from "@/assets/images/MobileMenu/8.jpg";
 import img9 from "@/assets/images/MobileMenu/9.jpg";
 
-const WAVE_OPEN_DOWN_1 = 0.8;
-const WAVE_OPEN_DOWN_2 = 0.3;
+const SHIELD_ON_TIME = 1.1;
+const FULL_BLACK_TIME = 1.13;
+const MENU_REVEAL_TIME = 1.14;
+const ROOT_HIDE_TIME = 1.16;
+const SHIELD_OFF_TIME = 1.18;
+const WAVE_2_DURATION = 1.1; // 1.18 -> 2.28 (exact match with 8 staggered menu targets!)
 const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 declare global {
@@ -35,11 +39,12 @@ interface TheodoreMenuProps {
   onClose: (isNavigatingAway?: boolean) => void;
 }
 
-function useScramble(text: string) {
+function useScramble(text: string, disabled = false) {
   const [display, setDisplay] = useState(text);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const scramble = useCallback(() => {
+    if (disabled) return;
     if (timerRef.current) clearInterval(timerRef.current);
     let frame = 0;
     const totalFrames = text.length * 3;
@@ -64,7 +69,7 @@ function useScramble(text: string) {
         setDisplay(text);
       }
     }, 30);
-  }, [text]);
+  }, [text, disabled]);
 
   useEffect(
     () => () => {
@@ -80,9 +85,10 @@ const MenuItem: React.FC<{
   title: string;
   href: string;
   isActive: boolean;
+  disableScramble?: boolean;
   onClick: (e: React.MouseEvent, href: string) => void;
-}> = ({ title, href, isActive, onClick }) => {
-  const { display, scramble } = useScramble(title);
+}> = ({ title, href, isActive, disableScramble = false, onClick }) => {
+  const { display, scramble } = useScramble(title, disableScramble);
 
   return (
     <Link
@@ -132,16 +138,27 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { tier, inputClass } = useDeviceProfile();
   const isTouchEnv = inputClass === "touch";
+  const isLowTier = tier === "low";
   const [hasOpenedOnce, setHasOpenedOnce] = useState(isOpen);
+  const [isSoundVisualVisible, setIsSoundVisualVisible] = useState(isOpen);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuWrapRef = useRef<HTMLDivElement>(null);
+  const blackShieldRef = useRef<HTMLDivElement>(null);
   const overlayPathRef = useRef<SVGPathElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const pendingHrefRef = useRef<string | null>(null);
   const commitResolverRef = useRef<(() => void) | null>(null);
   const expectedPathRef = useRef<string | null>(null);
+  const routeCrossingHandlerRef = useRef<((time: number, prevTime: number) => void) | null>(null);
   const deviceInfoRef = useRef({ tier, isTouch: isTouchEnv });
   deviceInfoRef.current = { tier, isTouch: isTouchEnv };
+
+  // Deterministic phase refs (0 redundant DOM writes per frame)
+  const shieldVisibleRef = useRef(false);
+  const tilesActiveRef = useRef(false);
+  const rootHiddenRef = useRef(false);
+  const revealDispatchedRef = useRef(false);
+  const lastTimelineTimeRef = useRef(0);
 
   const [activeHref, setActiveHref] = useState(location.pathname);
 
@@ -166,8 +183,8 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
   useEffect(() => {
     const menuWrap = menuWrapRef.current;
     if (!menuWrap) return;
-    menuWrap.classList.toggle("low-performance", tier === "low");
-  }, [tier]);
+    menuWrap.classList.toggle("low-performance", isLowTier);
+  }, [isLowTier]);
 
   const handleMobileLinkClick = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
@@ -176,7 +193,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
     const isSame = location.pathname === href;
 
     if (isSame) {
-      onClose();
+      onClose(false);
       setTimeout(() => {
         scrollToTop({ duration: 1.2 });
       }, 1000);
@@ -188,34 +205,106 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
   };
 
   useEffect(() => {
-    if (!menuWrapRef.current || !overlayPathRef.current || !containerRef.current) return;
+    if (
+      !menuWrapRef.current ||
+      !overlayPathRef.current ||
+      !containerRef.current ||
+      !blackShieldRef.current
+    ) {
+      return;
+    }
 
     const container = containerRef.current;
     const menuWrap = menuWrapRef.current;
+    const blackShield = blackShieldRef.current;
     const overlayPath = overlayPathRef.current;
-    const menuItems = gsap.utils.toArray<HTMLElement>(".menu__item", menuWrap);
+    const staggerTargets = gsap.utils.toArray<HTMLElement>(".menu__item, .menu__sound-dock", menuWrap);
+    const chromeTargets = gsap.utils.toArray<HTMLElement>(".menu-header, .menu-logo-inner", menuWrap);
+
+    const setShieldVisible = (visible: boolean) => {
+      if (shieldVisibleRef.current === visible) return;
+      shieldVisibleRef.current = visible;
+      blackShield.style.visibility = visible ? "visible" : "hidden";
+      blackShield.style.opacity = visible ? "1" : "0";
+    };
+
+    const setTilesActive = (active: boolean) => {
+      if (tilesActiveRef.current === active) return;
+      tilesActiveRef.current = active;
+      container.dataset.tilesActive = active ? "true" : "false";
+      setIsSoundVisualVisible(active);
+    };
+
+    const setRootHidden = (hidden: boolean) => {
+      if (rootHiddenRef.current === hidden) return;
+      rootHiddenRef.current = hidden;
+      const root = document.getElementById("root");
+      if (root) {
+        // `visibility: hidden` preserves exact scrollY & sticky geometry (unlike display/overflow)
+        // while releasing Section 4's 5 giant GPU tile surfaces on mobile while the menu is open.
+        root.style.visibility = hidden ? "hidden" : "";
+      }
+    };
+
+    const syncPhaseAtTime = (t: number, reversed: boolean) => {
+      const prevT = lastTimelineTimeRef.current;
+      lastTimelineTimeRef.current = t;
+
+      // 1. Solid GPU black shield spans the entire 80ms Wave 1 <-> Wave 2 seam (1.10s .. 1.18s)
+      setShieldVisible(t >= SHIELD_ON_TIME && t <= SHIELD_OFF_TIME);
+
+      // 2. Run diagonal `.tiles` strictly while `menuWrap` is visible (starts/stops behind solid shield
+      //    so the user NEVER sees the background freeze, yet Wave 1/Wave 2 have 0% tile GPU contention).
+      setTilesActive(t >= MENU_REVEAL_TIME);
+
+      // 3. Hide `#root` strictly behind opaque menu (`>= 1.16s`); restores 60ms BEFORE shield drops
+      //    on close so Section 4 re-composites invisibly behind `#03050a` with zero flicker.
+      setRootHidden(t >= ROOT_HIDE_TIME);
+
+      // 4. Signal Header to glide smoothly back down right as closing Wave 1 begins uncovering top
+      if (reversed && !revealDispatchedRef.current && prevT > SHIELD_ON_TIME && t <= SHIELD_ON_TIME) {
+        revealDispatchedRef.current = true;
+        window.dispatchEvent(new CustomEvent("theodore-menu-reveal"));
+      }
+
+      routeCrossingHandlerRef.current?.(t, prevT);
+    };
 
     gsap.set(menuWrap, { autoAlpha: 0, pointerEvents: "none" });
     container.style.visibility = "hidden";
     container.style.willChange = "auto";
+    container.dataset.visible = "false";
+    container.dataset.tilesActive = "false";
 
-    timelineRef.current = gsap.timeline({
+    const tl = gsap.timeline({
       paused: true,
       onStart: () => {
         container.style.visibility = "visible";
         container.style.willChange = "transform";
-        container.dataset.tilesActive = "true";
+        container.dataset.visible = "true";
         document.body.classList.add("menu-open");
         document.documentElement.classList.add("menu-open");
         window.dispatchEvent(new CustomEvent("custom-scrollbar-update", { detail: { action: "hide" } }));
       },
+      onUpdate: () => {
+        syncPhaseAtTime(tl.time(), tl.reversed());
+      },
       onReverseComplete: () => {
+        setShieldVisible(false);
+        setTilesActive(false);
+        setRootHidden(false);
         gsap.set(menuWrap, { autoAlpha: 0, pointerEvents: "none" });
         container.style.visibility = "hidden";
         container.style.willChange = "auto";
-        container.dataset.tilesActive = "false";
+        container.dataset.visible = "false";
         document.body.classList.remove("menu-open");
         document.documentElement.classList.remove("menu-open");
+
+        if (!revealDispatchedRef.current) {
+          revealDispatchedRef.current = true;
+          window.dispatchEvent(new CustomEvent("theodore-menu-reveal"));
+        }
+        window.dispatchEvent(new CustomEvent("theodore-menu-closed"));
 
         if (!pendingHrefRef.current) {
           window.__menuTransitionInProgress = false;
@@ -226,11 +315,14 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       },
     });
 
-    const tl = timelineRef.current;
+    timelineRef.current = tl;
 
-    tl.set(overlayPath, {
-      attr: { d: "M 0 100 V 100 Q 50 100 100 100 V 100 z" },
-    });
+    // Phase 1 (0.00 -> 1.10s): Wave 1 sweeps up to cover 100% of screen in #03050a
+    tl.set(
+      overlayPath,
+      { attr: { d: "M 0 100 V 100 Q 50 100 100 100 V 100 z" } },
+      0,
+    );
     tl.to(
       overlayPath,
       {
@@ -240,35 +332,88 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       },
       0,
     );
-    tl.to(overlayPath, {
-      duration: 0.3,
-      ease: "power2",
-      attr: { d: "M 0 100 V 0 Q 50 0 100 0 V 100 z" },
-    });
-    tl.addLabel("fullBlack");
-    tl.set(menuWrap, { autoAlpha: 1, pointerEvents: "auto" });
-    tl.set(overlayPath, { attr: { d: "M 0 0 V 100 Q 50 100 100 100 V 0 z" } })
-      .to(overlayPath, {
+    tl.to(
+      overlayPath,
+      {
+        duration: 0.3,
+        ease: "power2",
+        attr: { d: "M 0 100 V 0 Q 50 0 100 0 V 100 z" },
+      },
+      0.8,
+    );
+
+    // Phase 1.5 (1.10 -> 1.18s): 80ms opaque GPU black shield bridge (`fullBlack` parked at 1.13s)
+    tl.addLabel("fullBlack", FULL_BLACK_TIME);
+    tl.set(menuWrap, { autoAlpha: 1, pointerEvents: "auto" }, MENU_REVEAL_TIME);
+    tl.set(
+      overlayPath,
+      { attr: { d: "M 0 0 V 100 Q 50 100 100 100 V 0 z" } },
+      MENU_REVEAL_TIME,
+    );
+
+    // Phase 2 (1.18 -> 2.28s): Wave 2 peels up cleanly revealing flowing tiles + menu choreography
+    tl.to(
+      overlayPath,
+      {
         duration: 0.3,
         ease: "power2.in",
         attr: { d: "M 0 0 V 50 Q 50 0 100 50 V 0 z" },
-      })
-      .to(overlayPath, {
+      },
+      SHIELD_OFF_TIME,
+    );
+    tl.to(
+      overlayPath,
+      {
         duration: 0.8,
         ease: "power4",
         attr: { d: "M 0 0 V 0 Q 50 0 100 0 V 0 z" },
-      });
-    tl.fromTo(
-      menuItems,
-      { y: 150, opacity: 0 },
-      { duration: 1.1, ease: "power4", y: 0, opacity: 1, stagger: 0.05 },
-      "-=1.1",
+      },
+      SHIELD_OFF_TIME + 0.3,
     );
 
+    // Synchronized menu items + minimalist sound icon (0.00s overhang: starts at 1.18s, ends at 2.28s)
+    const staggerStep = 0.045;
+    const itemCount = Math.max(1, staggerTargets.length);
+    const itemDuration = Math.max(0.55, WAVE_2_DURATION - staggerStep * (itemCount - 1));
+
+    tl.fromTo(
+      staggerTargets,
+      { y: 120, opacity: 0 },
+      {
+        duration: itemDuration,
+        ease: "power4.out",
+        y: 0,
+        opacity: 1,
+        stagger: staggerStep,
+      },
+      SHIELD_OFF_TIME,
+    );
+
+    // Synchronized top close arrow & 4Life logo float-in / dissolve-out inside the same wave window
+    if (chromeTargets.length > 0) {
+      tl.fromTo(
+        chromeTargets,
+        { y: -22, opacity: 0 },
+        {
+          duration: 0.72,
+          ease: "power3.out",
+          y: 0,
+          opacity: 1,
+          stagger: 0.06,
+        },
+        SHIELD_OFF_TIME + 0.06,
+      );
+    }
+
     return () => {
+      routeCrossingHandlerRef.current = null;
       tl.kill();
+      setShieldVisible(false);
+      setTilesActive(false);
+      setRootHidden(false);
       container.style.visibility = "hidden";
       container.style.willChange = "auto";
+      container.dataset.visible = "false";
     };
   }, []);
 
@@ -279,39 +424,53 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
 
     if (isOpen) {
       pendingHrefRef.current = null;
+      routeCrossingHandlerRef.current = null;
+      revealDispatchedRef.current = false;
       const prefersReducedMotion =
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       tl.timeScale(prefersReducedMotion ? 2.5 : 1);
       container.style.visibility = "visible";
       container.style.willChange = "transform";
-      container.dataset.tilesActive = "true";
+      container.dataset.visible = "true";
       tl.play();
       return;
     }
 
     if (!pendingHrefRef.current) {
+      routeCrossingHandlerRef.current = null;
       if (tl.progress() > 0) {
+        if (tl.time() <= SHIELD_ON_TIME && !revealDispatchedRef.current) {
+          revealDispatchedRef.current = true;
+          window.dispatchEvent(new CustomEvent("theodore-menu-reveal"));
+        }
         tl.reverse();
       } else {
         container.style.visibility = "hidden";
         container.style.willChange = "auto";
+        container.dataset.visible = "false";
         container.dataset.tilesActive = "false";
+        const root = document.getElementById("root");
+        if (root && rootHiddenRef.current) {
+          rootHiddenRef.current = false;
+          root.style.visibility = "";
+        }
+        window.dispatchEvent(new CustomEvent("theodore-menu-reveal"));
+        window.dispatchEvent(new CustomEvent("theodore-menu-closed"));
       }
       return;
     }
 
     gsap.killTweensOf(tl);
-    const labelTime = tl.labels["fullBlack"] ?? WAVE_OPEN_DOWN_1 + WAVE_OPEN_DOWN_2;
-    let lastTime = tl.time();
+    const labelTime = tl.labels["fullBlack"] ?? FULL_BLACK_TIME;
     let handledBlack = false;
     let cancelled = false;
-    const prevUpdate = tl.eventCallback("onUpdate") as gsap.Callback | null;
     const targetHref = pendingHrefRef.current;
 
     const atBlack = () => {
       if (handledBlack) return;
       handledBlack = true;
+      routeCrossingHandlerRef.current = null;
       tl.pause(labelTime);
       window.__menuTransitionInProgress = true;
       window.dispatchEvent(new CustomEvent("menu-transition-start"));
@@ -319,6 +478,13 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
 
       const runUnderBlack = async () => {
         try {
+          // Ensure `#root` is visible behind the opaque 100% black shield before route commit & ScrollTrigger refresh
+          const root = document.getElementById("root");
+          if (root && rootHiddenRef.current) {
+            rootHiddenRef.current = false;
+            root.style.visibility = "";
+          }
+
           // 1. Ensure target route lazy chunk is ready while screen is 100% opaque #03050a
           await preloadRouteChunk(targetHref, 1400, {
             tier: deviceInfoRef.current.tier,
@@ -357,7 +523,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
           window.dispatchEvent(new CustomEvent("sync-curtain-sticky"));
           window.dispatchEvent(new CustomEvent("scroll-restoration-complete"));
 
-          // 4. Wait 2 clean frames so DOM settles behind the wave before opening
+          // 4. Wait 2 clean frames so DOM settles behind the solid black shield before revealing
           await new Promise<void>((resolve) => {
             requestAnimationFrame(() => {
               requestAnimationFrame(() => resolve());
@@ -365,7 +531,6 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
           });
           if (cancelled) return;
         } finally {
-          tl.eventCallback("onUpdate", prevUpdate || null);
           pendingHrefRef.current = null;
           window.__menuTransitionInProgress = false;
           if (!cancelled) {
@@ -380,14 +545,14 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       void runUnderBlack();
     };
 
-    const onUpdate = () => {
-      const t = tl.time();
-      if (lastTime > labelTime && t <= labelTime) atBlack();
-      lastTime = t;
+    const onCrossing = (t: number, prevT: number) => {
+      if (prevT > labelTime && t <= labelTime) {
+        atBlack();
+      }
     };
 
-    tl.eventCallback("onUpdate", onUpdate);
-    if (lastTime <= labelTime) {
+    routeCrossingHandlerRef.current = onCrossing;
+    if (tl.time() <= labelTime) {
       atBlack();
     } else {
       tl.reverse();
@@ -398,8 +563,8 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       if (handledBlack) {
         window.__menuTransitionInProgress = false;
       }
-      if (tl.eventCallback("onUpdate") === onUpdate) {
-        tl.eventCallback("onUpdate", prevUpdate || null);
+      if (routeCrossingHandlerRef.current === onCrossing) {
+        routeCrossingHandlerRef.current = null;
       }
     };
   }, [isOpen, navigate]);
@@ -417,14 +582,18 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
     >
       <div ref={menuWrapRef} className="menu-wrap">
         <div className="menu-header">
-          <NeonArrowButton onClick={() => onClose(false)} disableGlow={tier === "low"} />
+          <NeonArrowButton onClick={() => onClose(false)} disableGlow={isLowTier} />
         </div>
         <div className="menu-logo-container">
-          <DynamicLogo />
+          <div className="menu-logo-inner">
+            <DynamicLogo />
+          </div>
         </div>
-        {/* Defer downloading 9 background menu JPEGs on mobile until user actually opens the menu */}
+        {/* Defer downloading background menu JPEGs on mobile until user actually opens the menu.
+            On `touch-low`, render 2 lighter diagonal bands (12 compact tiles) instead of 3 (18 tiles)
+            while keeping continuous unbroken drift while visible. */}
         {(isOpen || hasOpenedOnce) && (
-          <div className="tiles">
+          <div className="tiles" aria-hidden="true">
             <div className="tiles__line">
               <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img4})` }}></div>
               <div className="tiles__line-img" style={{ backgroundImage: `url(${img5})` }}></div>
@@ -441,14 +610,16 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
               <div className="tiles__line-img" style={{ backgroundImage: `url(${img2})` }}></div>
               <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img3})` }}></div>
             </div>
-            <div className="tiles__line">
-              <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
-              <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
-              <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
-              <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
-              <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
-              <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
-            </div>
+            {!isLowTier && (
+              <div className="tiles__line">
+                <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
+                <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
+                <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
+                <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
+                <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
+                <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
+              </div>
+            )}
           </div>
         )}
         <nav className="menu">
@@ -458,15 +629,21 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
               title={item.title}
               href={item.href}
               isActive={activeHref === item.href}
+              disableScramble={isLowTier}
               onClick={handleMobileLinkClick}
             />
           ))}
         </nav>
         <div className="menu-footer">
-          <SoundWaveToggle variant="menu" />
+          <div className="menu__sound-dock">
+            <SoundWaveToggle variant="menu" isVisualVisible={isSoundVisualVisible} />
+          </div>
         </div>
       </div>
+      <div ref={blackShieldRef} className="menu-black-shield" aria-hidden="true" />
       <svg className="overlay" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {/* Stable full-viewport bounding rect prevents mobile Blink from evicting the SVG surface when path collapses to 0px */}
+        <rect width="100" height="100" fill="transparent" />
         <path
           ref={overlayPathRef}
           className="overlay__path"

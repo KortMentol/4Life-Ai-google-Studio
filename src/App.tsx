@@ -73,13 +73,33 @@ function App() {
   const efxFlags = useEffectsDebug();
 
   const { isMenuOpen, toggleMenu, closeMenu, isMenuActionRef, wasMenuOpenRef } = useTheodoreMenu();
+  const [isMenuScrollLocked, setIsMenuScrollLocked] = useState(false);
 
-  // Sticky-safe scroll lock while TheodoreMenu is open:
+  // Hold mobile scroll lock throughout the full TheodoreMenu closing wave so `#root.inert`
+  // is never released mid-wave (prevents DOM interactivity recalc & background scroll during close).
+  useEffect(() => {
+    if (isMenuOpen) {
+      setIsMenuScrollLocked(true);
+      return;
+    }
+    if (!isMenuScrollLocked) return;
+
+    const releaseLock = () => setIsMenuScrollLocked(false);
+    window.addEventListener("theodore-menu-closed", releaseLock, { once: true });
+    const failSafeTimer = window.setTimeout(releaseLock, 2800);
+
+    return () => {
+      window.removeEventListener("theodore-menu-closed", releaseLock);
+      window.clearTimeout(failSafeTimer);
+    };
+  }, [isMenuOpen, isMenuScrollLocked]);
+
+  // Sticky-safe scroll lock while TheodoreMenu is open or finishing its closing wave:
   // NEVER mutates `html/body` overflow:hidden (which breaks Section 4's `position: sticky` + `view()`
   // and causes visible jump/snap-back on mobile), and NEVER dispatches `modal-state-change`
   // (so Header performs its smooth upward GSAP exit instead of instant opacity:0 flash).
   useEffect(() => {
-    if (!isMenuOpen) return;
+    if (!isMenuScrollLocked) return;
 
     const root = document.getElementById("root");
     const prevOverscrollY = document.documentElement.style.overscrollBehaviorY;
@@ -107,7 +127,7 @@ function App() {
       }
       lenis?.start();
     };
-  }, [isMenuOpen]);
+  }, [isMenuScrollLocked]);
 
   useEffect(() => {
     window.addEventListener("load", updateScroll);
