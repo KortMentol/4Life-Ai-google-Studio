@@ -157,7 +157,7 @@ for (const file of files) {
     alt=""
     width={1920}
     height={1080}
-    fetchPriority="high"
+    {...({ fetchpriority: "high" } as React.ImgHTMLAttributes<HTMLImageElement>)}
     loading="eager"
     decoding="async"
     className="w-full h-full object-cover object-center"
@@ -216,6 +216,6 @@ for (const file of files) {
 [MEDIA STANDARD 2026+ — STRICT RULES FOR 4LIFE BIOPHYSICS]
 1. Format: WebP Lossy (sRGB, EXIF stripped, effort 6). NEVER use lossless VP8L WebP or heavy PNG for photos/bottles. Product bottles: q=88 + sharp_yuv (smartSubsample: true) + Lanczos3 + gentle unsharp mask. Dark backdrops: q=76–80, 1600–1920px. OG preview: public/og-image.jpg (1200x630 JPG q=85). Videos: 2-pass VP9 WebM + H.264 MP4 (8-bit yuv420p, -movflags +faststart), #03050a underlay, zero CSS filter on <video>.
 2. Placement: ALL content media (bottles, backdrops, gallery tiles, videos) live inside `src/assets/` (Vite content-hashed imports). `public/` holds ONLY fixed-URL service files (favicon, robots, sitemap, og-image, preloader assets).
-3. Zero-Jank Rendering: ALWAYS set explicit `width`/`height` and `decoding="async"`. Hero LCP image uses `<picture>` (PC 1920x1080 + Mobile 900x1400) with `fetchPriority="high"` and `loading="eager"`. NEVER put `content-visibility: auto` on product grids <=40 items (Firefox WebRender D3D11 stalls). NEVER apply idle `will-change`, `translate3d(0,0,0)`, or `filter: drop-shadow()` to grid images.
+3. Zero-Jank Rendering: ALWAYS set explicit `width`/`height` and `decoding="async"`. Hero LCP image uses `<picture>` (PC 1920x1080 + Mobile 900x1400) with React 18 lowercase `fetchpriority="high"` spread and `loading="eager"`. NEVER put `content-visibility: auto` on product grids <=40 items (Firefox WebRender D3D11 stalls). NEVER apply idle `will-change`, `translate3d(0,0,0)`, or `filter: drop-shadow()` to grid images.
 4. Lazy Video & Warmup Retention: NEVER assign `video.src = ...` when using `<source>` (WebM + MP4) — conditionally mount `<source>` inside the IntersectionObserver pre-buffer zone and call `video.load()` once. Retain pre-decoded `coldBootWarmup` `Image` instances in a bounded module `Map` (prevents Chrome GC eviction) and render warmed HomePage backdrops/tiles with `loading="eager"`.
 ```

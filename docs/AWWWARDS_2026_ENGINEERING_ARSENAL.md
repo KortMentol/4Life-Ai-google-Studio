@@ -9,7 +9,7 @@
 
 Индустрия Awwwards-разработки 2026+ для коммерческих флагманов строится на балансе **80/20**:
 - **80% движения** — нативный **GPU Compositor Thread** с `0 КБ` дополнительного JS (`transform`, `opacity`, композиторный `clip-path`, CSS `linear()` springs, `animation-timeline: view()/scroll()` внутри `@supports`, CSS Grid `0fr → 1fr`, `scroll-snap-type`, WAAPI).
-- **20% хореографии** — полностью бесплатный **GSAP 3.13** (`ScrollTrigger`, `ScrollTrigger.batch()`, `SplitText`, `Flip`, `MorphSVG`, `DrawSVG`, `Observer`, `Draggable + InertiaPlugin`, `quickTo`, `quickSetter`, `gsap.matchMedia()`), **Lenis 1.3** (только десктоп с мышью), **Framer Motion 11** (декларативные UI-переходы / `layoutId` / модалки) и точечный **OGL** (максимум 1 активный WebGL-контекст в кадре).
+- **20% хореографии** — полностью бесплатный **GSAP 3.13** (`ScrollTrigger`, `ScrollTrigger.batch()`, `SplitText`, `Flip`, `MorphSVG`, `DrawSVG`, `Observer`, `Draggable + InertiaPlugin`, `quickTo`, `quickSetter`, `gsap.matchMedia()`), **Lenis 1.3** (только десктоп с мышью), **Framer Motion 11** (декларативные UI-переходы / `layoutId` / модалки) и бюджетный **OGL** (управляется по реальному кадру `≤ 4.5 мс` и слотам `≤ 4` контекста на страницу, `0` на `low` и `touch-*`).
 - **Пороги производительности (75-й перцентиль CrUX):** `LCP ≤ 2.5 с`, `INP ≤ 200 мс`, `CLS ≤ 0.1`, запас `≥ 30%` CPU/GPU (`≤ 4.5 мс` @144Hz, `≤ 2.8 мс` @240Hz, `≤ 9 мс` @60Hz Low).
 
 ---
