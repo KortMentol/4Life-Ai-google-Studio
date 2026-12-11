@@ -5,29 +5,50 @@
  * for the full-bleed engraved architectural wordmark.
  */
 
-/* ── Sticky Curtain Reveal Physics (All 3 Tiers, 0 Scroll Listeners, Native Compositor) ── */
+/* ── Canonical Olivier Larose Curtain Reveal Physics ──
+   `<main>` stays 100% normal `position: relative` flow (zero 15,000px sticky subtree on Android Chrome!).
+   When footer fits cleanly in the viewport (Desktop & Tablet), `.footer-curtain-window` clips a
+   stationary `position: fixed; bottom: 0` footer that unveils seamlessly as `<main>` glides upward.
+   On narrow mobile viewports where the stacked footer exceeds viewport height, it switches gracefully
+   to normal flow so zero top links are ever cut off. */
 main.site-curtain-main {
-  position: -webkit-sticky;
-  position: sticky;
-  top: var(--curtain-sticky-top, 0px);
+  position: relative;
+  z-index: 10;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
 }
 
-/* Full-bleed solid obsidian monolith — zero corner bleed-through over sticky <main> */
+html[data-perf-bucket$="-low"] main.site-curtain-main,
+html[data-perf-bucket^="touch-"] main.site-curtain-main {
+  box-shadow: none;
+}
+
+.footer-curtain-window {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  background-color: #04070e;
+}
+
+.footer-curtain-window--larose {
+  clip-path: polygon(0% 0, 100% 0%, 100% 100%, 0 100%);
+  -webkit-clip-path: polygon(0% 0, 100% 0%, 100% 100%, 0 100%);
+}
+
+/* Full-bleed solid obsidian monolith */
 .footer-curtain-surface {
   position: relative;
-  z-index: 30;
+  width: 100%;
   background-color: #04070e;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 -36px 96px rgba(0, 0, 0, 0.94),
-    0 -8px 24px rgba(0, 0, 0, 0.82);
   isolation: isolate;
 }
 
-/* Lighter full-width curtain shadow on low/touch buckets to avoid giant 96px TBDR/software blur passes */
-html[data-perf-bucket$="-low"] .footer-curtain-surface,
-html[data-perf-bucket^="touch-"] .footer-curtain-surface {
-  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.82);
+.footer-curtain-window--larose .footer-curtain-surface {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
 }
 
 /* Calibrated 1px specular horizon light seam spanning full architectural edge */

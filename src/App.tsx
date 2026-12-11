@@ -75,8 +75,9 @@ function App() {
   const { isMenuOpen, toggleMenu, closeMenu, isMenuActionRef, wasMenuOpenRef } = useTheodoreMenu();
   const [isMenuScrollLocked, setIsMenuScrollLocked] = useState(false);
 
-  // Hold mobile scroll lock throughout the full TheodoreMenu closing wave so `#root.inert`
-  // is never released mid-wave (prevents DOM interactivity recalc & background scroll during close).
+  // Hold mobile scroll lock strictly while the menu is open / covering the screen,
+  // then release IMMEDIATELY on `"theodore-menu-reveal"` the instant the 2nd closing wave
+  // begins sliding down to reveal the page (zero waiting until the wave finishes exiting).
   useEffect(() => {
     if (isMenuOpen) {
       setIsMenuScrollLocked(true);
@@ -85,10 +86,12 @@ function App() {
     if (!isMenuScrollLocked) return;
 
     const releaseLock = () => setIsMenuScrollLocked(false);
+    window.addEventListener("theodore-menu-reveal", releaseLock, { once: true });
     window.addEventListener("theodore-menu-closed", releaseLock, { once: true });
     const failSafeTimer = window.setTimeout(releaseLock, 2800);
 
     return () => {
+      window.removeEventListener("theodore-menu-reveal", releaseLock);
       window.removeEventListener("theodore-menu-closed", releaseLock);
       window.clearTimeout(failSafeTimer);
     };

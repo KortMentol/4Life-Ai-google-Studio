@@ -174,12 +174,12 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
   const sourceKey = videoSources.map((s) => s.src).join("|");
 
   const canAutoPlayPreview = useMemo(() => {
-    if (typeof window === "undefined") return false;
+    if (typeof window === "undefined" || tier === "low") return false;
     const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
     const saveDataEnabled = Boolean(nav.connection?.saveData);
     return !prefersReduced && !saveDataEnabled;
-  }, []);
+  }, [tier]);
 
   useEffect(() => {
     isModalOpenRef.current = isModalOpen;
@@ -254,7 +254,7 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
   }, [canAutoPlayPreview, isPrebufferZone, videoSources.length, sourceKey]);
 
   const cardClassName =
-    "relative w-full overflow-hidden p-6 rounded-[1.75rem] bg-[#060b15] border border-white/[0.1] shadow-[0_24px_60px_rgba(0,0,0,0.65)] flex flex-col gap-5";
+    "relative w-full overflow-hidden p-6 rounded-[1.75rem] bg-[#060b15] border border-white/[0.11] flex flex-col gap-5";
 
   const cardContent = (
     <>
@@ -308,7 +308,7 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
           type="button"
           onClick={onOpenVideo}
           aria-label={`Смотреть видео: ${videoTitle}`}
-          className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#03050a] border border-white/[0.12] shadow-xl cursor-pointer active:scale-[0.98] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#03050a] border border-white/[0.12] cursor-pointer active:scale-[0.98] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           <div className="absolute inset-0 overflow-hidden">
             <img
@@ -349,7 +349,7 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
 
           {/* Clean centered circular optical Play button (solid dark glass, zero WebKit blur over <video>) */}
           <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-            <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[#060b15]/88 border border-white/25 text-white shadow-[0_10px_30px_rgba(0,0,0,0.65)] active:scale-95 transition-transform duration-150">
+            <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[#060b15]/90 border border-white/25 text-white active:scale-95 transition-transform duration-150">
               <Icons.Play fill="currentColor" stroke="none" className="w-5 h-5 text-white translate-x-[1.5px]" />
             </div>
           </div>
@@ -521,19 +521,19 @@ const MorphingVideoSection: React.FC = () => {
       className="relative bg-[#03050a]"
       style={{ isolation: "isolate" }}
     >
-      {/* Plane 0A: Soft Volumetric Sapphire Light & Obsidian Gradient (~0.48× slow parallax; zero grid, zero moving grain) */}
+      {/* Plane 0A: Soft Volumetric Sapphire Light & Obsidian Gradient (~0.48× GSAP parallax on Desktop; static single-pass on Touch) */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-transparent pointer-events-none">
         <div
           ref={bgFloatRef}
           data-float-plane="bg"
-          className="absolute -inset-y-[24%] inset-x-0 s2-touch-bg-drift"
+          className={isTouchDevice ? "absolute inset-0" : "absolute -inset-y-[24%] inset-x-0"}
         >
           <BiotechBackground variant="matte-grain" showGrid={false} includeGrain={false} />
         </div>
       </div>
 
-      {/* Plane 0B: Static 1.0× Matte Cinema Grain Coat (zero parallax crawl under Fade-to-Void; shared 15KB HTTP cache with preloader) */}
-      {(IS_DEBUG_TOOLS_ENABLED ? efxFlags.morphingBackground : true) && (
+      {/* Plane 0B: Static 1.0× Matte Cinema Grain Coat (Desktop only; omitted on Touch to eliminate 4500px alpha texture tiling overdraw) */}
+      {!isTouchDevice && (IS_DEBUG_TOOLS_ENABLED ? efxFlags.morphingBackground : true) && (
         <div
           data-biotech-grain="matte"
           aria-hidden="true"
@@ -542,8 +542,8 @@ const MorphingVideoSection: React.FC = () => {
             backgroundImage: `url("${OBSIDIAN_GRAIN_TILE_URL}")`,
             backgroundRepeat: "repeat",
             backgroundSize: "192px 192px",
-            opacity: tier === "low" || isTouchDevice ? 0.045 : 0.095,
-            mixBlendMode: tier === "low" || isTouchDevice ? "normal" : "overlay",
+            opacity: tier === "low" ? 0.045 : 0.095,
+            mixBlendMode: tier === "low" ? "normal" : "overlay",
           }}
         />
       )}

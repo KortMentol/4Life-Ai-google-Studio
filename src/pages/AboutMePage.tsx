@@ -131,7 +131,7 @@ const AboutMePage: React.FC = () => {
   const whatsappPrefillUrl = `${siteConfig.contact.whatsapp}?text=${encodeURIComponent(activeGoal.prefillMessage)}`;
 
   return (
-    <div className="relative min-h-screen bg-[#03050a] text-slate-300">
+    <div className="relative min-h-[100svh] bg-[#03050a] text-slate-300">
       <AtmosphericBackdrop variant="cyan" />
 
       <SEO

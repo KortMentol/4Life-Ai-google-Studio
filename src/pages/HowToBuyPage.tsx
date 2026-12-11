@@ -192,7 +192,7 @@ const HowToBuyPage: React.FC = () => {
   const bottlesToGift = Math.max(0, 3 - bottlesPerMonth);
 
   return (
-    <div className="relative min-h-screen bg-[#03050a] text-slate-300 overflow-x-clip">
+    <div className="relative min-h-[100svh] bg-[#03050a] text-slate-300 overflow-x-clip">
       <AtmosphericBackdrop variant="cyan" />
 
       <SEO

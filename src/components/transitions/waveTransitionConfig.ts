@@ -92,8 +92,8 @@ export const ELASTIC_WAVE_MIN_CAP_SCALE = 0.001;
  * - `out`: Instant fluid center lift-off -> luscious concave silk arch -> long gossamer top deceleration.
  */
 export const ELASTIC_WAVE_CURVES: Record<WaveDirection, CubicBezierCurve> = {
-  in: { x1: 0.74, y1: 0, x2: 0.22, y2: 1 },
-  out: { x1: 0.56, y1: 0, x2: 0.14, y2: 1 },
+  in: { x1: 0.78, y1: 0, x2: 0.24, y2: 1 },
+  out: { x1: 0.5, y1: 0, x2: 0.1, y2: 1 },
 } as const;
 
 const sampleBezierAxis = (p1: number, p2: number, u: number): number => {
@@ -146,11 +146,12 @@ export const evalCubicBezier = (curve: CubicBezierCurve, rawT: number): number =
  * Evaluates exact sheet translation, elastic arch scale, and screen-space viewport Y bounds (in vh)
  * at normalized time `t ∈ [0, 1]`.
  *
- * Monotonicity theorem:
- * For `maxArchVh <= 28`, `maxArchVh * π <= 87.96 < 100.4`:
+ * Monotonicity theorem (Theodore-grade sweeping arch):
+ * With `bell(u) = sin(π * u)^1.25`, `max(d/du bell) ≈ 2.872`.
+ * For `maxArchVh <= 34`, `34 * 2.872 = 97.65 < 100.4`:
  * - During `in`: BOTH `topEdgeVh` and `topPeakVh` decrease strictly monotonically from 100.4vh -> 0vh.
  * - During `out`: BOTH `bottomCenterVh` and `bottomCornerVh` decrease strictly monotonically
- *   from 100vh -> -0.4vh (center lifts ~4.8× faster than corners on frame 1 -> zero corner dip!).
+ *   from 100vh -> -0.4vh (zero corner dip, sweeping 30–34vh liquid-silk dome!).
  */
 export const evaluateElasticWaveState = (
   direction: WaveDirection,
@@ -158,9 +159,10 @@ export const evaluateElasticWaveState = (
   archHeightVh: number,
 ): ElasticWaveGeometryState => {
   const t = Math.max(0, Math.min(1, rawT));
-  const clampedArch = Math.max(0, Math.min(28, archHeightVh));
+  const clampedArch = Math.max(0, Math.min(34, archHeightVh));
   const u = evalCubicBezier(ELASTIC_WAVE_CURVES[direction], t);
-  const bell = Math.sin(Math.PI * u);
+  const sinVal = Math.max(0, Math.sin(Math.PI * u));
+  const bell = Math.pow(sinVal, 1.25);
   const capScaleY =
     clampedArch <= 0
       ? ELASTIC_WAVE_MIN_CAP_SCALE
@@ -313,83 +315,83 @@ export const getWaveTransitionProfile = (input: WaveProfileInput): WaveTransitio
   }
 
   // Low tier (Desktop Low & Touch Low) OR DEV toggle `premiumTransitions: false`:
-  // Still runs the full dynamic bending GPU-compositor elastic silk wave (~0.15ms/frame @ 60 FPS),
-  // using a sleek, compact keyframe count and brisk cadence.
+  // Still runs the full dynamic bending GPU-compositor elastic liquid-silk wave (~0.15ms/frame @ 60 FPS),
+  // matching TheodoreMenu's viscous luxury cadence with a compact keyframe budget.
   if (input.tier === "low" || !input.premiumTransitions) {
     if (input.isTouch) {
-      const outTotalSec = 0.58;
+      const outTotalSec = 0.88;
       return {
         mode: "elastic-compositor",
-        inTotalSec: 0.52,
+        inTotalSec: 0.78,
         outTotalSec,
-        archHeightVh: 18,
-        keyframeSteps: 28,
+        archHeightVh: 27,
+        keyframeSteps: 36,
         entranceDelayMs: computeEntranceDelayMs(outTotalSec),
         webglResumeDelayMs: 0,
       };
     }
 
-    const outTotalSec = 0.68;
+    const outTotalSec = 0.96;
     return {
       mode: "elastic-compositor",
-      inTotalSec: 0.6,
+      inTotalSec: 0.86,
       outTotalSec,
-      archHeightVh: 22,
-      keyframeSteps: 32,
+      archHeightVh: 30,
+      keyframeSteps: 40,
       entranceDelayMs: computeEntranceDelayMs(outTotalSec),
       webglResumeDelayMs: 0,
     };
   }
 
-  // Touch High & Touch Medium: True native 120Hz ProMotion via WAAPI GPU Compositor
+  // Touch High & Touch Medium: True native 120Hz ProMotion viscous liquid-silk wave via WAAPI GPU Compositor
   if (input.isTouch) {
     if (input.tier === "high") {
-      const outTotalSec = 0.66;
+      const outTotalSec = 0.98;
       return {
         mode: "elastic-compositor",
-        inTotalSec: 0.58,
+        inTotalSec: 0.88,
         outTotalSec,
-        archHeightVh: 21,
-        keyframeSteps: 40,
+        archHeightVh: 30,
+        keyframeSteps: 48,
         entranceDelayMs: computeEntranceDelayMs(outTotalSec),
         webglResumeDelayMs: 0,
       };
     }
 
-    const outTotalSec = 0.62;
+    const outTotalSec = 0.94;
     return {
       mode: "elastic-compositor",
-      inTotalSec: 0.54,
+      inTotalSec: 0.84,
       outTotalSec,
-      archHeightVh: 20,
-      keyframeSteps: 36,
+      archHeightVh: 29,
+      keyframeSteps: 44,
       entranceDelayMs: computeEntranceDelayMs(outTotalSec),
       webglResumeDelayMs: 0,
     };
   }
 
-  // Desktop High (144–240Hz): Full sweeping liquid-silk GPU wave + full-wave WebGL hold
+  // Desktop High (144–240Hz): Full Theodore-grade sweeping liquid-silk GPU wave + full-wave WebGL hold
   if (input.tier === "high") {
-    const outTotalSec = 0.78;
+    const outTotalSec = 1.06;
     return {
       mode: "elastic-compositor",
-      inTotalSec: 0.68,
+      inTotalSec: 0.96,
       outTotalSec,
-      archHeightVh: 26,
-      keyframeSteps: 48,
+      archHeightVh: 34,
+      keyframeSteps: 56,
       entranceDelayMs: computeEntranceDelayMs(outTotalSec),
       webglResumeDelayMs: Math.round(outTotalSec * 1000),
     };
   }
 
-  // Desktop Medium (60–144Hz laptops/PCs): Full sweeping liquid-silk GPU wave + full-wave WebGL hold
-  const outTotalSec = 0.74;
+  // Desktop Medium (60–144Hz laptops/PCs): Full Theodore-grade sweeping liquid-silk GPU wave + full-wave WebGL hold
+  const outTotalSec = 1.02;
   return {
     mode: "elastic-compositor",
-    inTotalSec: 0.64,
+    inTotalSec: 0.92,
     outTotalSec,
-    archHeightVh: 25,
-    keyframeSteps: 42,
+    archHeightVh: 33,
+    keyframeSteps: 50,
     entranceDelayMs: computeEntranceDelayMs(outTotalSec),
     webglResumeDelayMs: Math.round(outTotalSec * 1000),
   };

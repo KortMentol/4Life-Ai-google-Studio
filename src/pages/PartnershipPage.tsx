@@ -346,7 +346,7 @@ const PartnershipPage: React.FC = () => {
     RANK_ECHELONS.find((g) => g.id === activeEchelonId) ?? RANK_ECHELONS[0]!;
 
   return (
-    <div className="relative min-h-screen bg-[#03050a] text-[#F0EDE8] overflow-x-clip">
+    <div className="relative min-h-[100svh] bg-[#03050a] text-[#F0EDE8] overflow-x-clip">
       <AtmosphericBackdrop variant="gold" />
 
       <SEO

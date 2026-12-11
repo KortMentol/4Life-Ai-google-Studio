@@ -10,6 +10,7 @@
 
 import { useDeviceProfile, useFeatureFlag } from "@/hooks";
 import { useParallaxLenis } from "@/hooks/useParallaxLenis";
+import "@/styles/components/parallax-touch.css";
 import {
   clampTouchParallaxStrength,
   computeDesktopParallaxGeometry,
@@ -19,6 +20,20 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { ReactNode, useEffect, useRef, useState } from "react";
 
 gsap.registerPlugin(ScrollTrigger);
+
+function detectTouchParallaxSdaSupport(): boolean {
+  if (
+    typeof window === "undefined" ||
+    typeof CSS === "undefined" ||
+    typeof CSS.supports !== "function"
+  ) {
+    return false;
+  }
+  return (
+    CSS.supports("animation-timeline", "view()") &&
+    CSS.supports("view-timeline-name", "--parallax-section-track")
+  );
+}
 
 export interface ParallaxSectionProps {
   backgroundImage?: string;
@@ -112,11 +127,20 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     };
   }, []);
 
-  const touchStrength = isParallaxEnabled ? clampTouchParallaxStrength(touchStrengthProp) : 0;
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [supportsTouchSda] = useState<boolean>(() => detectTouchParallaxSdaSupport());
 
+  const touchStrength = isParallaxEnabled ? clampTouchParallaxStrength(touchStrengthProp) : 0;
+  const useNativeTouchSda =
+    isTouchEnv && isParallaxEnabled && !prefersReducedMotion && touchStrength > 0 && supportsTouchSda;
+
+  // On Baseline Dec 2026 mobile browsers, native CSS `view()` runs parallax on the GPU compositor thread
+  // (0ms JS, 0-frame lag vs foreground cards). `useParallaxLenis` serves strictly as fallback for older engines.
   useParallaxLenis(parallaxBgRef, containerRef, {
-    strength: isTouchEnv ? touchStrength : 0,
-    disabled: !isTouchEnv || !isParallaxEnabled,
+    strength: isTouchEnv && !useNativeTouchSda ? touchStrength : 0,
+    disabled: !isTouchEnv || !isParallaxEnabled || useNativeTouchSda,
   });
 
   const {
@@ -171,9 +195,6 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     }
   }, [finalBackgroundImage, skipPreload, inView]);
 
-  const prefersReducedMotion =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const saveDataEnabled =
     typeof navigator !== "undefined" &&
     Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
@@ -303,23 +324,28 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     return (
       <section
         ref={containerRef}
-        className={`relative overflow-hidden bg-[#03050a] ${height} ${blendMode}`}
+        data-touch-sda={useNativeTouchSda ? "true" : "false"}
+        className={`parallax-touch-section relative overflow-clip bg-[#03050a] ${height} ${blendMode}`}
         style={sectionStyle}
       >
         {renderEdgeFades()}
         <div className={`relative z-10 h-full ${contentClasses}`}>{children}</div>
         <div
-          className="absolute left-0 w-full z-0 pointer-events-none"
+          className="absolute left-0 w-full z-0 pointer-events-none overflow-clip"
           style={{
             top: `-${touchStrength / 2}px`,
             height: `calc(100% + ${touchStrength}px)`,
-            overflow: "hidden",
           }}
         >
           <div
             ref={parallaxBgRef}
-            className="relative w-full h-full"
-            style={{ backfaceVisibility: "hidden" }}
+            className="parallax-touch-bg relative w-full h-full"
+            style={
+              {
+                backfaceVisibility: "hidden",
+                "--parallax-half-px": `${touchStrength / 2}px`,
+              } as React.CSSProperties
+            }
           >
             {renderBackgroundMedia()}
           </div>

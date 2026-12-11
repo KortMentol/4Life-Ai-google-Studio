@@ -10,18 +10,19 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   border-top: 1px solid rgba(255, 255, 255, 0.15);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+  contain: layout style paint;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .debugContainer.hidden {
-  transform: translateY(100%);
+  transform: translate3d(0, 100%, 0);
 }
 
 .debugContainer.compactMode {
-  transform: translateY(calc(100% - 46px)); /* Height of header */
+  transform: translate3d(0, calc(100% - 46px), 0); /* Height of header */
 }
 
 /* --- Header (Always Visible) --- */

@@ -194,9 +194,10 @@
 
 .tiles__line {
   display: flex;
-  transform: translateX(25%);
+  transform: translate3d(25%, 0, 0);
   animation: slide 10s linear infinite;
   animation-play-state: paused;
+  backface-visibility: hidden;
 }
 
 .theodore-menu-container[data-tiles-active="true"] .tiles__line {
@@ -213,7 +214,7 @@
 
 @keyframes slide {
   to {
-    transform: translateX(-25%);
+    transform: translate3d(-25%, 0, 0);
   }
 }
 
@@ -269,57 +270,44 @@
   }
 }
 
-/* Awwwards-level деградация для LOW tier */
+/* Awwwards-level full-bleed parity for LOW tier: preserves full 30vh 3-band coverage (0 narrow gaps)
+   with serene 2.2x slower GPU compositor drift while `#root` stays hidden behind the menu. */
 .low-performance .tiles__line {
-  /* Анимация в 2 раза медленнее = в 2 раза меньше нагрузка */
-  animation-duration: 20s !important;
+  animation-duration: 22s !important;
 }
 
 .low-performance .tiles__line:nth-child(2) {
-  animation-duration: 32s !important;
+  animation-duration: 34s !important;
 }
 
 .low-performance .tiles__line:nth-child(3) {
-  animation-duration: 44s !important;
-}
-
-.low-performance .tiles__line-img {
-  /* Плитки на 33% меньше = в 2 раза меньше пикселей для рендера */
-  width: 20vh;
-  height: 20vh;
-}
-
-.low-performance .tiles__line-img--large {
-  width: 66vh; /* Пропорционально уменьшено */
-  border-radius: 13vh;
+  animation-duration: 46s !important;
 }
 
 .low-performance .tiles {
-  /* Чуть меньше opacity = меньше blend операций */
-  opacity: 0.35;
+  opacity: 0.44;
 }
 
-/* ── Minimalist Sculptural Touch Sound Medallion (Zero-Text, Zero-Paint Halo, linear() Spring) ── */
+/* ── Minimalist Sculptural Touch Sound Medallion ──
+   Carved from the exact Clinical Obsidian capsule material of `.header-premium--dark`,
+   with an invisible +12px expanded hit-zone (72x72px ergonomics around a sleek 48x48px visual dial),
+   zero-paint compositor cyan halo, and Baseline Dec 2026 `linear()` physical spring release. */
 .sound-medallion {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 9999px;
-  overflow: hidden;
+  overflow: visible;
   cursor: pointer;
   user-select: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: radial-gradient(
-    120% 120% at 50% 0%,
-    rgba(18, 28, 48, 0.92) 0%,
-    rgba(4, 8, 16, 0.94) 100%
-  );
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.54);
+  background: transparent;
+  border: 0;
+  padding: 0;
   transform: scale3d(1, 1, 1);
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   transition: transform 0.52s linear(
@@ -328,6 +316,59 @@
     1.092 33.2%, 1.036 40.4%, 1.011 44.2%, 0.993, 0.985 52%, 0.984 55.2%,
     0.998 70.5%, 1.002 78.2%, 1
   );
+}
+
+/* Invisible expanded touch target (72x72px ergonomic forgiving hit area) */
+.sound-medallion::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 9999px;
+  pointer-events: auto;
+}
+
+/* Inner visual capsule matching `.header-premium--dark` obsidian glass-metal depth across all tiers */
+.sound-medallion__surface {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  border: 1px solid rgba(0, 212, 255, 0.24);
+  background:
+    radial-gradient(ellipse 150% 60% at 50% -10%, rgba(0, 212, 255, 0.16) 0%, transparent 70%),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 212, 255, 0.04) 20%,
+      transparent 40%,
+      transparent 60%,
+      rgba(0, 212, 255, 0.04) 80%,
+      transparent 100%
+    ),
+    linear-gradient(
+      135deg,
+      #050811 0%,
+      #0a0f1d 15%,
+      #131b2e 35%,
+      #1d283d 50%,
+      #131b2e 65%,
+      #0a0f1d 85%,
+      #050811 100%
+    );
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.95),
+    inset 1.5px 0 3px rgba(0, 212, 255, 0.08),
+    inset -1.5px 0 3px rgba(0, 212, 255, 0.08),
+    0 16px 36px rgba(0, 0, 0, 0.62);
+}
+
+.sound-medallion[data-tier="low"] .sound-medallion__surface {
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.13),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.9),
+    0 10px 24px rgba(0, 0, 0, 0.56);
 }
 
 .sound-medallion[data-pressed="true"] {
@@ -344,17 +385,13 @@
   transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Exact `.header-premium::before` top curved specular highlight */
 .sound-medallion__glint {
   position: absolute;
-  inset: 0;
+  inset: 1px;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(
-    72% 42% at 50% 0%,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.04) 55%,
-    transparent 100%
-  );
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, transparent 52%);
 }
 
 .sound-medallion__halo {
@@ -364,8 +401,8 @@
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    circle at 50% 50%,
-    rgba(34, 211, 238, 0.32) 0%,
+    circle at 50% 45%,
+    rgba(0, 212, 255, 0.3) 0%,
     rgba(6, 182, 212, 0.12) 52%,
     transparent 76%
   );
@@ -378,7 +415,7 @@
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.68);
   transition: opacity 380ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 

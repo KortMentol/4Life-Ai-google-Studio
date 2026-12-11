@@ -442,7 +442,9 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       if (tl.progress() > 0) {
         if (tl.time() <= SHIELD_ON_TIME && !revealDispatchedRef.current) {
           revealDispatchedRef.current = true;
-          window.dispatchEvent(new CustomEvent("theodore-menu-reveal"));
+          window.dispatchEvent(
+            new CustomEvent("theodore-menu-reveal", { detail: { earlyCancel: true } }),
+          );
         }
         tl.reverse();
       } else {
@@ -590,8 +592,8 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
           </div>
         </div>
         {/* Defer downloading background menu JPEGs on mobile until user actually opens the menu.
-            On `touch-low`, render 2 lighter diagonal bands (12 compact tiles) instead of 3 (18 tiles)
-            while keeping continuous unbroken drift while visible. */}
+            All 3 touch tiers render the full-bleed 3-band diagonal editorial mosaic (0 narrow gaps);
+            `#root` is hidden behind the menu & bands pause behind the black shield for 60 FPS on touch-low. */}
         {(isOpen || hasOpenedOnce) && (
           <div className="tiles" aria-hidden="true">
             <div className="tiles__line">
@@ -610,16 +612,14 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
               <div className="tiles__line-img" style={{ backgroundImage: `url(${img2})` }}></div>
               <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img3})` }}></div>
             </div>
-            {!isLowTier && (
-              <div className="tiles__line">
-                <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
-                <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
-                <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
-                <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
-                <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
-                <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
-              </div>
-            )}
+            <div className="tiles__line">
+              <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
+              <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
+              <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
+              <div className="tiles__line-img" style={{ backgroundImage: `url(${img7})` }}></div>
+              <div className="tiles__line-img tiles__line-img--large" style={{ backgroundImage: `url(${img8})` }}></div>
+              <div className="tiles__line-img" style={{ backgroundImage: `url(${img9})` }}></div>
+            </div>
           </div>
         )}
         <nav className="menu">

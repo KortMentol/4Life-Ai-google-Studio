@@ -5,7 +5,7 @@
  */
 
 export const MAX_DESKTOP_PARALLAX_PERCENT = 22;
-export const MAX_TOUCH_PARALLAX_PX = 800;
+export const MAX_TOUCH_PARALLAX_PX = 960;
 
 export interface DesktopParallaxGeometry {
   clampedPercent: number;

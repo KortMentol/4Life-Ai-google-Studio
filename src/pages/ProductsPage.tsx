@@ -201,7 +201,7 @@ const ProductsPage: React.FC = () => {
   );
 
   return (
-    <div className="relative min-h-screen bg-[#03050a] text-slate-200">
+    <div className="relative min-h-[100svh] bg-[#03050a] text-slate-200">
       <SEO
         title="Продукты 4Life — Коллекция 17 формул Трансфер Фактор со скидкой −25% РЦ 67"
         description="Полная коллекция из 17 оригинальных формул 4Life Research по ценам склада РЦ 67 Москва со скидкой −25% от 1 упаковки и проверенные синергичные связки."

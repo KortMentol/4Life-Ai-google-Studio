@@ -477,9 +477,11 @@ const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
         data-audio-mode={resolvedMode}
         className={`sound-medallion focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${className}`}
       >
-        <span className="sound-medallion__glint" aria-hidden="true" />
-        <span className="sound-medallion__halo" aria-hidden="true" />
-        <span className="sound-medallion__ring" aria-hidden="true" />
+        <span className="sound-medallion__surface" aria-hidden="true">
+          <span className="sound-medallion__glint" />
+          <span className="sound-medallion__halo" />
+          <span className="sound-medallion__ring" />
+        </span>
         {equalizerSvg}
       </button>
     );

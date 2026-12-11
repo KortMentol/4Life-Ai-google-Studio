@@ -41,21 +41,27 @@ const flushToDisk = () => {
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", flushToDisk);
   window.addEventListener("pagehide", flushToDisk);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) flushToDisk();
+  });
 }
 
 const saveScrollPosition = (key: string, path: string, position: number) => {
   initScrollCache();
   const rounded = Math.round(position);
 
+  // Instant in-RAM update (0.001ms) — serves SPA navigation & Back/Forward mid-scroll with 0 lag
   if (memoryScrollCache) {
     memoryScrollCache[key] = rounded;
     memoryScrollCache[`fallback_${path}`] = rounded;
   }
 
-  // True 250ms throttle: schedule at most 1 pending flush instead of clearTimeout+setTimeout 144x/sec
-  if (diskFlushTimeout === null) {
-    diskFlushTimeout = setTimeout(flushToDisk, 250);
+  // Trailing debounce (350ms after scroll stops) + synchronous beforeunload/pagehide/visibilitychange:
+  // guarantees 0 synchronous sessionStorage.setItem stalls during momentum inertia on both mobile & PC.
+  if (diskFlushTimeout !== null) {
+    clearTimeout(diskFlushTimeout);
   }
+  diskFlushTimeout = setTimeout(flushToDisk, 350);
 };
 
 const getScrollPosition = (key: string, path: string): number | null => {

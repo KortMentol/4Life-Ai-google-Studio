@@ -538,55 +538,13 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products, tier })
     el.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, []);
 
-  // Lightweight iOS Safari edge-swipe guard strictly inside horizontal carousel bounds:
-  // prevents accidental left/right browser-back triggers when swiping cards near screen edges
-  // while leaving vertical page scrolling and top pull-to-refresh 100% untouched.
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-
-    let startX = 0;
-    let startY = 0;
-    let isNearEdge = false;
-
-    const onTouchStart = (e: TouchEvent) => {
-      const touch = e.touches[0];
-      if (!touch) return;
-      startX = touch.clientX;
-      startY = touch.clientY;
-      isNearEdge = startX < 28 || startX > window.innerWidth - 28;
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (!isNearEdge) return;
-      const touch = e.touches[0];
-      if (!touch) return;
-      const dx = touch.clientX - startX;
-      const dy = touch.clientY - startY;
-      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
-        const atLeftBoundary = el.scrollLeft <= 1 && dx > 0;
-        const atRightBoundary = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && dx < 0;
-        if (atLeftBoundary || atRightBoundary) {
-          e.preventDefault();
-        }
-      }
-    };
-
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchmove", onTouchMove, { passive: false });
-    return () => {
-      el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchmove", onTouchMove);
-    };
-  }, []);
-
   return (
     <div className="w-full">
       <div
         ref={trackRef}
         onScroll={handleScroll}
         data-inline-depth={enableInlineDepth ? "true" : "false"}
-        className="s3-mobile-snap-track flex gap-3.5 overflow-x-auto px-[8vw] pb-4"
+        className="s3-mobile-snap-track flex gap-3.5 overflow-x-auto px-[8vw] pb-2"
         style={{
           touchAction: "pan-x pan-y",
         }}
@@ -611,7 +569,7 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products, tier })
                 e.preventDefault();
                 transitionTo(`/products?productId=${product.id}`);
               }}
-              className="s3-mobile-snap-card shrink-0 w-[84vw] max-w-[340px] relative overflow-hidden rounded-[1.75rem] bg-[#060b15] border border-white/[0.11] p-6 flex flex-col justify-between gap-4 shadow-[0_14px_34px_rgba(0,0,0,0.48)] active:scale-[0.98] transition-transform duration-150"
+              className="s3-mobile-snap-card shrink-0 w-[84vw] max-w-[340px] relative overflow-hidden rounded-[1.75rem] bg-[#060b15] border border-white/[0.11] p-6 flex flex-col justify-between gap-4 active:scale-[0.98] transition-transform duration-150"
               style={{ WebkitTapHighlightColor: "transparent" }}
             >
               <div

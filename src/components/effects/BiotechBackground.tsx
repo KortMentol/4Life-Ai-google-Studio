@@ -41,6 +41,31 @@ const BiotechBackground: React.FC<BiotechBackgroundProps> = ({
   const renderedContent = useMemo(() => {
     if (!showBackground) return null;
 
+    // Single-pass mobile TBDR fillrate diet (cuts 10-layer 4500px alpha overdraw to 1 compositor pass on Adreno/Mali)
+    if (isTouchDevice) {
+      const touchLayers = [
+        "radial-gradient(130% 100% at 50% 20%, transparent 45%, rgba(0, 0, 0, 0.58) 100%)",
+        ...(showGlow
+          ? [
+              "radial-gradient(62% 22% at 24% 24%, rgba(6, 182, 212, 0.16) 0%, transparent 72%)",
+              "radial-gradient(64% 22% at 78% 58%, rgba(59, 130, 246, 0.14) 0%, transparent 72%)",
+              "radial-gradient(58% 20% at 48% 84%, rgba(14, 165, 233, 0.12) 0%, transparent 70%)",
+            ]
+          : []),
+        "linear-gradient(120deg, #04070d 0%, #06222e 30%, #041928 52%, #051e30 70%, #04070d 100%)",
+      ].join(", ");
+
+      return (
+        <div
+          className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0"
+          style={{
+            backgroundColor: "#03050a",
+            backgroundImage: touchLayers,
+          }}
+        />
+      );
+    }
+
     return (
       <div
         className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0"

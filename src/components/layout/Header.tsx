@@ -64,73 +64,91 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
     return () => window.removeEventListener("force-header-show", handleForceShow);
   }, [showHeader]);
 
-  const menuTlRef = useRef<gsap.core.Timeline | null>(null);
+  const menuTweenRef = useRef<gsap.core.Tween | null>(null);
+  const hasMenuHiddenHeaderRef = useRef(false);
 
+  // Wave-coupled Header choreography (mobile menu only; 0 effect on Desktop):
+  // - Open: starts immediately at 0ms on hamburger tap (zero perceived delay!) and glides up over 1.05s
+  //   with `power4.out`.
+  // - Close: waits 0.24s after `theodore-menu-reveal` and glides down over 1.05s with `power4.out` —
+  //   exact mirror symmetry to `PageEntrance`'s rising text on route changes & silky return on plain close.
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
 
-    const ensureTimeline = () => {
-      if (!menuTlRef.current) {
-        menuTlRef.current = gsap
-          .timeline({
-            paused: true,
-            onReverseComplete: () => {
-              if (!isMenuOpenRef.current) {
-                setIsMenuOverlayActive(false);
-              }
-            },
-          })
-          .to(header, {
-            y: "-120%",
-            duration: 0.68,
-            ease: "power4.inOut",
-          });
-      }
-      return menuTlRef.current;
-    };
-
     if (isMenuOpen) {
       setIsMenuOverlayActive(true);
-      ensureTimeline().play();
+      hasMenuHiddenHeaderRef.current = true;
+      menuTweenRef.current?.kill();
+      menuTweenRef.current = gsap.to(header, {
+        y: "-120%",
+        delay: 0,
+        duration: 1.05,
+        ease: "power4.out",
+        overwrite: "auto",
+      });
       return;
     }
 
-    // Never snap Header back at frame 0 of closing (would flash behind Wave 2):
-    // wait for TheodoreMenu's `"theodore-menu-reveal"` right as closing Wave 1 clears the top.
-    const tl = menuTlRef.current;
-    if (!tl || tl.progress() === 0) {
+    if (!hasMenuHiddenHeaderRef.current) {
       setIsMenuOverlayActive(false);
       return;
     }
 
     let revealed = false;
-    const triggerReveal = () => {
+    const triggerReveal = (immediateCancel = false) => {
       if (revealed || isMenuOpenRef.current) return;
       revealed = true;
-      tl.reverse();
+      menuTweenRef.current?.kill();
+
+      const currentY = Number(gsap.getProperty(header, "y")) || 0;
+      const barelyMoved = Math.abs(currentY) < 4;
+
+      if (barelyMoved && immediateCancel) {
+        gsap.set(header, { y: "0%" });
+        hasMenuHiddenHeaderRef.current = false;
+        setIsMenuOverlayActive(false);
+        return;
+      }
+
+      menuTweenRef.current = gsap.to(header, {
+        y: "0%",
+        delay: immediateCancel ? 0 : 0.24,
+        duration: immediateCancel ? 0.55 : 1.05,
+        ease: immediateCancel ? "power3.out" : "power4.out",
+        overwrite: "auto",
+        onComplete: () => {
+          if (!isMenuOpenRef.current) {
+            hasMenuHiddenHeaderRef.current = false;
+            setIsMenuOverlayActive(false);
+          }
+        },
+      });
     };
 
-    window.addEventListener("theodore-menu-reveal", triggerReveal);
-    window.addEventListener("theodore-menu-closed", triggerReveal);
+    const onRevealEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ earlyCancel?: boolean }>).detail;
+      triggerReveal(Boolean(detail?.earlyCancel));
+    };
+    const onClosedEvent = () => triggerReveal(true);
+
+    window.addEventListener("theodore-menu-reveal", onRevealEvent);
+    window.addEventListener("theodore-menu-closed", onClosedEvent);
     const safetyTimer = window.setTimeout(() => {
-      triggerReveal();
-      if (!isMenuOpenRef.current && tl.progress() === 0) {
-        setIsMenuOverlayActive(false);
-      }
+      triggerReveal(true);
     }, 2400);
 
     return () => {
-      window.removeEventListener("theodore-menu-reveal", triggerReveal);
-      window.removeEventListener("theodore-menu-closed", triggerReveal);
+      window.removeEventListener("theodore-menu-reveal", onRevealEvent);
+      window.removeEventListener("theodore-menu-closed", onClosedEvent);
       window.clearTimeout(safetyTimer);
     };
   }, [isMenuOpen]);
 
   useEffect(() => {
     return () => {
-      menuTlRef.current?.kill();
-      menuTlRef.current = null;
+      menuTweenRef.current?.kill();
+      menuTweenRef.current = null;
     };
   }, []);
 

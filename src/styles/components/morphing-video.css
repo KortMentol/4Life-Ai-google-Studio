@@ -83,22 +83,5 @@ html.perf-medium .glass-backdrop-blur::after {
   }
 }
 
-/* Native Baseline 2026 Touch parallax for Section 2 volumetric sapphire Plane 0A (0 JS, 120Hz compositor) */
-@keyframes s2-touch-bg-drift {
-  from {
-    transform: translate3d(0, -14%, 0);
-  }
-  to {
-    transform: translate3d(0, 14%, 0);
-  }
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
-    html:not(.perf-low) .s2-touch-bg-drift {
-      animation: s2-touch-bg-drift 1ms linear both;
-      animation-timeline: view();
-      animation-range: entry 0% exit 100%;
-    }
-  }
-}
+/* Touch devices render a single-pass sculpted obsidian-sapphire backdrop (0 multi-layer `view()` overdraw
+   and 0 `entry 0%` URL-bar shifts on mobile TBDR GPUs like Adreno 630). Desktop uses GSAP+Lenis parallax. */

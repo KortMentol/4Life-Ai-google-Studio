@@ -23,6 +23,7 @@
 
 import { usePerformanceTier } from "@/hooks";
 import { lenis } from "@/lib/lenis";
+import { isCoarseTouchDevice } from "@/utils/devicePerformance/devicePerformance";
 import {
   buildOrganicNoiseField,
   DEFAULT_DISSOLVE_TRIGGER,
@@ -399,7 +400,13 @@ export const OrganicDissolveText: React.FC<OrganicDissolveTextProps> = ({
     });
     ro.observe(paragraph);
 
+    const isTouchEnv = isCoarseTouchDevice();
+    let lastResizeWidth = window.innerWidth;
     const handleResize = () => {
+      const currentW = window.innerWidth;
+      // Ignore mobile browser URL-bar height-only resize events so Section 2 text dissolve never twitches
+      if (isTouchEnv && currentW === lastResizeWidth) return;
+      lastResizeWidth = currentW;
       measureGeometry();
       evaluateScrollPosition(false);
     };

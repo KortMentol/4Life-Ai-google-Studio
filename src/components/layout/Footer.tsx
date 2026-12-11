@@ -22,12 +22,13 @@ import { useTransition } from "@/context";
 import { useDeviceProfile, useIsMobile } from "@/hooks";
 import { useProductList } from "@/hooks/useProductList";
 import { mainNav, siteConfig } from "@/site-config/site";
+import { isCoarseTouchDevice } from "@/utils/devicePerformance/devicePerformance";
 import { Icons } from "@/utils/icons";
 import { scrollToTop } from "@/utils/navigationUtils";
 import { getRc67OfficeStatus } from "@/utils/officeHours";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import "./Footer.css";
 
@@ -189,7 +190,7 @@ const EngravedWordmark: React.FC<WordmarkSvgProps> = ({ enableSpotlight }) => {
 };
 
 interface KineticWordmarkRevealProps {
-  footerRef: React.RefObject<HTMLElement | null>;
+  footerRef: React.RefObject<HTMLDivElement | null>;
   enableSpotlight: boolean;
 }
 
@@ -243,12 +244,54 @@ const Footer: React.FC = () => {
   const useScrollMotion = !isLow && !isTouchLike;
   const enableWordmarkSpotlight = tier === "high" && !isTouchLike;
 
+  const windowRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
+  const [laroseHeight, setLaroseHeight] = useState<number | null>(null);
   const currentYear = new Date().getFullYear();
 
   const { transitionTo } = useTransition();
   const { getTotalItems, openModal } = useProductList();
   const location = useLocation();
+
+  // Measure ONLY the compact footer (never the 15,000px <main>) to drive Olivier Larose's
+  // `clip-path + fixed` curtain window whenever the footer fits cleanly within the viewport.
+  // Automatically disables fixed curtain on narrow mobile screens where stacked footer > viewportH.
+  useLayoutEffect(() => {
+    const inner = footerRef.current;
+    if (!inner || typeof window === "undefined") return;
+
+    const isTouch = isCoarseTouchDevice();
+    let lastWidth = window.innerWidth;
+    let lockedTouchVh = window.innerHeight;
+
+    const measure = (allowHeightOnly = true) => {
+      const currentW = window.innerWidth;
+      if (isTouch && !allowHeightOnly && currentW === lastWidth) return;
+      lastWidth = currentW;
+      if (isTouch) {
+        lockedTouchVh = Math.min(lockedTouchVh, window.innerHeight);
+      }
+
+      const contentH = Math.ceil(inner.offsetHeight);
+      const availVh = isTouch ? lockedTouchVh : window.innerHeight;
+      const fitsInViewport = contentH > 0 && contentH <= availVh * 0.96;
+      const nextHeight = fitsInViewport ? contentH : null;
+
+      setLaroseHeight((prev) => (prev === nextHeight ? prev : nextHeight));
+    };
+
+    measure(true);
+
+    const onResize = () => measure(false);
+    const ro = new ResizeObserver(() => measure(true));
+    ro.observe(inner);
+    window.addEventListener("resize", onResize, { passive: true });
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [location.pathname, isMobile, isLow]);
 
   const totalOrderItems = getTotalItems();
   const [officeStatus, setOfficeStatus] = useState(() => getRc67OfficeStatus());
@@ -277,12 +320,19 @@ const Footer: React.FC = () => {
     [location.pathname, transitionTo],
   );
 
+  const useLaroseCurtain = laroseHeight !== null;
+
   return (
-    <footer
-      ref={footerRef}
-      data-sticky-curtain-footer="true"
-      className="footer-curtain-surface text-slate-300 overflow-x-clip"
+    <div
+      ref={windowRef}
+      data-sticky-curtain-footer={useLaroseCurtain ? "larose" : "flow"}
+      className={`footer-curtain-window${useLaroseCurtain ? " footer-curtain-window--larose" : ""}`}
+      style={useLaroseCurtain ? { height: `${laroseHeight}px` } : undefined}
     >
+      <footer
+        ref={footerRef}
+        className="footer-curtain-surface text-slate-300 overflow-x-clip"
+      >
       {/* Calibrated 1px specular top horizon seam */}
       <div className="footer-curtain-seam" aria-hidden="true" />
 
@@ -538,7 +588,7 @@ const Footer: React.FC = () => {
 
         {/* ── ZONE 3: Monumental Full-Bleed Laser-Etched Architectural Wordmark ── */}
         {useScrollMotion ? (
-          <KineticWordmarkReveal footerRef={footerRef} enableSpotlight={enableWordmarkSpotlight} />
+          <KineticWordmarkReveal footerRef={windowRef} enableSpotlight={enableWordmarkSpotlight} />
         ) : (
           <div aria-hidden="true" className="overflow-hidden pt-2.5 pb-1">
             <EngravedWordmark enableSpotlight={false} />
@@ -557,7 +607,8 @@ const Footer: React.FC = () => {
           </p>
         </div>
       </div>
-    </footer>
+      </footer>
+    </div>
   );
 };
 
