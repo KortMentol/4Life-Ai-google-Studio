@@ -1,0 +1,50 @@
+/**
+ * @module src/styles/components/s3-mobile-snap.css
+ * @description Scoped 120Hz GPU compositor polish for Section 3 MobileSnapGallery.
+ * Uses Baseline 2026 `animation-timeline: view(inline)` strictly on touch-high/medium
+ * so the active centered card breathes at 1.0x while peeking neighbor cards settle softly at 0.93x.
+ * Base state stays 100% visible (scale 1, opacity 1) for touch-low, legacy engines & reduced motion.
+ */
+
+.s3-mobile-snap-track {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 8vw;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.s3-mobile-snap-track::-webkit-scrollbar {
+  display: none;
+}
+
+.s3-mobile-snap-card {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+@keyframes s3-inline-card-focus {
+  0% {
+    transform: scale3d(0.93, 0.93, 1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale3d(1, 1, 1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale3d(0.93, 0.93, 1);
+    opacity: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view(inline)) {
+    .s3-mobile-snap-track[data-inline-depth="true"] .s3-mobile-snap-card {
+      animation: s3-inline-card-focus 1ms linear both;
+      animation-timeline: view(inline);
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}

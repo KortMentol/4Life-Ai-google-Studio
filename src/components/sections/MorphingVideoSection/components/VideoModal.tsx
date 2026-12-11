@@ -137,7 +137,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({ isOpen, onClose, tier, v
     <div
       ref={modalRef}
       data-testid="video-modal-portal"
-      className={`fixed inset-0 z-[9998] touch-action-none ${
+      className={`fixed inset-0 z-[10010] touch-action-none ${
         isOpen ? "pointer-events-auto" : "pointer-events-none [&_*]:!pointer-events-none"
       }`}
     >

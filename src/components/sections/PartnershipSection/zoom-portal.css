@@ -16,8 +16,8 @@
 }
 
 .s4-zoom-track[data-track-density="mobile"] {
-  height: 225vh;
-  height: 225svh;
+  height: 310vh;
+  height: 310svh;
 }
 
 .s4-zoom-sticky {
@@ -25,12 +25,24 @@
   height: 100svh;
 }
 
+/* Mobile uses locked 100lvh sticky frame so hiding/showing browser URL bar never exposes gaps or reflows stage */
+.s4-zoom-track[data-track-density="mobile"] .s4-zoom-sticky {
+  height: 100vh;
+  height: 100lvh;
+}
+
 .s4-zoom-layer {
   transform-origin: center center;
 }
 
-/* Promote composited layers strictly on desktop High/Med GSAP mode; keep desktop-low & touch-low at minimal idle VRAM */
-.s4-zoom-track[data-zoom-mode="gsap"]:not([data-tier="low"]) .s4-zoom-layer {
+/* Match zoom origin exactly to mobile 50svh tile anchor so scaling never drifts inside 100lvh sticky frame */
+.s4-zoom-track[data-track-density="mobile"] .s4-zoom-layer {
+  transform-origin: 50% 50svh;
+}
+
+/* Pre-promote zoom layers on High/Med Desktop (GSAP) & High/Med Touch (CSS view()) to eliminate entry-frame GPU stall */
+.s4-zoom-track[data-zoom-mode="gsap"]:not([data-tier="low"]) .s4-zoom-layer,
+.s4-zoom-track[data-zoom-mode="css-native"]:not([data-tier="low"]) .s4-zoom-layer {
   will-change: transform;
 }
 
@@ -106,50 +118,60 @@
 }
 
 /* ── 6. Top-Level Keyframes for GPU Compositor Scroll-Driven Animations ── */
+/* Mapped over `contain 0% exit 100%` (strictly [trackTop, trackTop + trackHeight]):
+   mathematically 100% invariant to mobile Chrome/Safari URL-bar height changes! */
 @keyframes s4-zp-tile-dive {
-  from {
+  0% {
     transform: scale3d(var(--zp-start-scale, 0.5), var(--zp-start-scale, 0.5), 1);
+    animation-timing-function: cubic-bezier(0.38, 0, 0.24, 1);
   }
-  to {
+  64% {
+    transform: scale3d(var(--zp-end-scale, 1.01), var(--zp-end-scale, 1.01), 1);
+  }
+  100% {
     transform: scale3d(var(--zp-end-scale, 1.01), var(--zp-end-scale, 1.01), 1);
   }
 }
 
 @keyframes s4-zp-bezel-fade {
-  from {
+  0%,
+  38% {
     opacity: 1;
   }
-  to {
+  56%,
+  100% {
     opacity: 0;
   }
 }
 
 @keyframes s4-zp-veil-reveal {
-  from {
+  0%,
+  42% {
     opacity: 0;
   }
-  to {
+  62%,
+  100% {
     opacity: 1;
   }
 }
 
 @keyframes s4-zp-progress-grow {
-  from {
+  0% {
     transform: scaleX(0.06);
   }
-  to {
+  64%,
+  100% {
     transform: scaleX(1);
   }
 }
 
+/* Pure compositor translate3d + opacity (zero software clip-path mask rasterization on mobile TBDR entry) */
 @keyframes s4-zp-clip-unveil {
   from {
-    clip-path: inset(0% 0% 100% 0%);
-    transform: translate3d(0, 22px, 0);
+    transform: translate3d(0, 18px, 0);
     opacity: 0.01;
   }
   to {
-    clip-path: inset(0% 0% 0% 0%);
     transform: translate3d(0, 0, 0);
     opacity: 1;
   }
@@ -192,7 +214,7 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (
     (animation-timeline: view()) and
-    (animation-range: contain 0% contain 100%) and
+    (animation-range: contain 0% exit 100%) and
     (view-timeline-name: --s4-zoom-track)
   ) {
     .s4-zoom-track[data-zoom-mode="css-native"] {
@@ -201,27 +223,27 @@
     }
 
     .s4-zoom-track[data-zoom-mode="css-native"] .s4-zoom-layer {
-      animation: s4-zp-tile-dive 1ms cubic-bezier(0.42, 0, 0.58, 1) both;
+      animation: s4-zp-tile-dive 1ms linear both;
       animation-timeline: --s4-zoom-track;
-      animation-range: contain 0% contain 100%;
+      animation-range: contain 0% exit 100%;
     }
 
     .s4-zoom-track[data-zoom-mode="css-native"] .s4-portal-bezel {
       animation: s4-zp-bezel-fade 1ms linear both;
       animation-timeline: --s4-zoom-track;
-      animation-range: contain 62% contain 87%;
+      animation-range: contain 0% exit 100%;
     }
 
     .s4-zoom-track[data-zoom-mode="css-native"] .s4-portal-veil {
       animation: s4-zp-veil-reveal 1ms linear both;
       animation-timeline: --s4-zoom-track;
-      animation-range: contain 70% contain 96%;
+      animation-range: contain 0% exit 100%;
     }
 
     .s4-zoom-track[data-zoom-mode="css-native"] .s4-portal-progress-bar {
       animation: s4-zp-progress-grow 1ms linear both;
       animation-timeline: --s4-zoom-track;
-      animation-range: contain 0% contain 100%;
+      animation-range: contain 0% exit 100%;
     }
   }
 

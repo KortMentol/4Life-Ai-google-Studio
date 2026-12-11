@@ -5,8 +5,11 @@ export const useTheodoreMenu = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const isMenuOpenRef = useRef(false);
   const isMenuActionRef = useRef(false);
   const wasMenuOpenRef = useRef(false);
+
+  isMenuOpenRef.current = isMenuOpen;
 
   useEffect(() => {
     isMenuActionRef.current = false;
@@ -18,7 +21,8 @@ export const useTheodoreMenu = () => {
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
-      setIsMenuOpen(event.state?.menuOpen === true);
+      const nextOpen = event.state?.menuOpen === true;
+      setIsMenuOpen(nextOpen);
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -29,31 +33,40 @@ export const useTheodoreMenu = () => {
     const currentPath = location.pathname + location.search;
     isMenuActionRef.current = true;
 
-    if (isMenuOpen) {
-      navigate(-1);
+    if (isMenuOpenRef.current) {
+      if (window.history.state?.menuOpen === true) {
+        navigate(-1);
+      } else {
+        setIsMenuOpen(false);
+      }
     } else {
       const currentState = window.history.state || {};
-      window.history.pushState(
-        { ...currentState, menuOpen: true },
-        "",
-        currentPath,
-      );
+      // Prevent stacking duplicate `{ menuOpen: true }` entries in history
+      if (currentState.menuOpen !== true) {
+        window.history.pushState(
+          { ...currentState, menuOpen: true },
+          "",
+          currentPath,
+        );
+      }
       setIsMenuOpen(true);
     }
-  }, [isMenuOpen, navigate, location.pathname, location.search]);
+  }, [navigate, location.pathname, location.search]);
 
   const closeMenu = useCallback(
-    (isNavigatingAway = false) => {
-      if (isMenuOpen) {
-        isMenuActionRef.current = true;
-        if (isNavigatingAway) {
-          setIsMenuOpen(false);
-        } else {
-          navigate(-1);
-        }
+    (isNavigatingAway?: boolean) => {
+      if (!isMenuOpenRef.current) return;
+      isMenuActionRef.current = true;
+      // Strict boolean check prevents accidental React MouseEvent objects from being treated as `true`
+      if (isNavigatingAway === true) {
+        setIsMenuOpen(false);
+      } else if (window.history.state?.menuOpen === true) {
+        navigate(-1);
+      } else {
+        setIsMenuOpen(false);
       }
     },
-    [isMenuOpen, navigate],
+    [navigate],
   );
 
   useEffect(() => {

@@ -8,6 +8,7 @@
 
 import { ScrollToTopButton } from "@/components/ui";
 import { updateScroll } from "@/lib/lenis";
+import { isCoarseTouchDevice } from "@/utils/devicePerformance/devicePerformance";
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import CustomScrollbar from "../ui/CustomScrollbar";
@@ -31,16 +32,27 @@ const Layout: React.FC = () => {
   }, [location.pathname]);
 
   // Pure compositor Sticky Curtain math: top = min(0, viewportHeight - mainHeight)
-  // Runs in useLayoutEffect so --curtain-sticky-top updates synchronously BEFORE paint
-  // and BEFORE child useEffect hooks (Grid3DCanvas, SectionFluidEffect, ScrollTrigger).
+  // On coarse touch devices, ignores vertical-only mobile URL-bar resize chatter so <main>
+  // never triggers mid-swipe layout/sticky thrashing when Chrome/Safari toggles its address bar.
   useLayoutEffect(() => {
     const mainEl = mainRef.current;
     if (!mainEl) return;
 
+    const isTouch = isCoarseTouchDevice();
     let lastStickyTop: number | null = null;
+    let lastWidth = window.innerWidth;
+    let maxTouchVh = window.innerHeight;
 
-    const syncStickyOffset = () => {
-      const vh = window.innerHeight;
+    const syncStickyOffset = (allowHeightOnlyOnTouch = false) => {
+      const currentW = window.innerWidth;
+      if (isTouch && !allowHeightOnlyOnTouch && currentW === lastWidth) {
+        return;
+      }
+      lastWidth = currentW;
+      if (isTouch) {
+        maxTouchVh = Math.max(maxTouchVh, window.innerHeight);
+      }
+      const vh = isTouch ? maxTouchVh : window.innerHeight;
       const mainH = mainEl.offsetHeight;
       const stickyTop = Math.min(0, vh - mainH);
       if (stickyTop === lastStickyTop) return;
@@ -48,17 +60,20 @@ const Layout: React.FC = () => {
       mainEl.style.setProperty("--curtain-sticky-top", `${stickyTop}px`);
     };
 
-    syncStickyOffset();
+    syncStickyOffset(true);
 
-    const ro = new ResizeObserver(syncStickyOffset);
+    const onResize = () => syncStickyOffset(false);
+    const onForceSync = () => syncStickyOffset(true);
+
+    const ro = new ResizeObserver(() => syncStickyOffset(true));
     ro.observe(mainEl);
-    window.addEventListener("resize", syncStickyOffset, { passive: true });
-    window.addEventListener("sync-curtain-sticky", syncStickyOffset);
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("sync-curtain-sticky", onForceSync);
 
     return () => {
       ro.disconnect();
-      window.removeEventListener("resize", syncStickyOffset);
-      window.removeEventListener("sync-curtain-sticky", syncStickyOffset);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("sync-curtain-sticky", onForceSync);
     };
   }, [location.pathname]);
 

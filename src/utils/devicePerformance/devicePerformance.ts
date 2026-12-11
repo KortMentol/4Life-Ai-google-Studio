@@ -679,10 +679,10 @@ export function startRuntimeGovernor(
     }
 
     // > 28ms (~35 FPS) in a visible foreground tab indicates sustained drop or iOS Low Power Mode.
-    // Ignore gaps >= 250ms (tab switch or wake-from-idle boundary).
+    // Require 36 sustained slow frames (~1.3s) so brief OS/extension hiccups never downgrade permanently.
     if (dt > 28 && dt < 250) {
       slowFrames += 1;
-      if (slowFrames >= 14 && cachedProfile && cachedProfile.tier !== "low") {
+      if (slowFrames >= 36 && cachedProfile && cachedProfile.tier !== "low") {
         const nextTier: PerformanceTier = cachedProfile.tier === "high" ? "medium" : "low";
         const nextProfile: DeviceProfile = {
           ...cachedProfile,

@@ -485,7 +485,7 @@ const PerformanceDebug: React.FC = () => {
                   margin: "4px 0",
                 }}
               >
-                <strong>Icons.Gauge:</strong> Frames Per Second. Higher is smoother.
+                <strong>FPS:</strong> Frames Per Second. Higher is smoother.
               </p>
               <p
                 style={{
@@ -494,7 +494,7 @@ const PerformanceDebug: React.FC = () => {
                   margin: "4px 0",
                 }}
               >
-                <strong>Icons.Clock:</strong> Frame Time (ms). Lower is faster.
+                <strong>FT:</strong> Frame Time (ms). Lower is faster.
               </p>
               <p
                 style={{
@@ -503,7 +503,7 @@ const PerformanceDebug: React.FC = () => {
                   margin: "4px 0",
                 }}
               >
-                <strong>Icons.Star:</strong> Static hardware performance rating.
+                <strong>Score:</strong> Static hardware performance rating.
               </p>
             </div>
           )}

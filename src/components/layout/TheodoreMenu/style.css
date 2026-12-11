@@ -74,7 +74,8 @@
 
 .menu-footer {
   justify-content: center;
-  align-items: flex-end;
+  align-items: center;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }
 
 .menu {
@@ -96,8 +97,6 @@
   text-align: center;
   position: relative;
   will-change: opacity, transform;
-  /* Убираем color transition — цвет не меняется */
-  transition: transform 0.3s ease;
   padding: 0.5rem 0;
   /* Нужен для позиционирования линии */
   display: flex;
@@ -106,10 +105,11 @@
   gap: 6px;
 }
 
-/* Убираем hover-цвет — только scale */
+/* Убираем hover-цвет — только scale на внутреннем тексте, чтобы не драться с GSAP y-анимацией */
 .menu__item-text {
   display: block;
   font-variant-numeric: tabular-nums; /* стабильная ширина при scramble */
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Линия-индикатор */
@@ -160,7 +160,7 @@
   animation-play-state: paused;
 }
 
-.theodore-menu-container[data-open="true"] .tiles__line {
+.theodore-menu-container[data-tiles-active="true"] .tiles__line {
   animation-play-state: running;
 }
 
@@ -217,7 +217,7 @@
     transform: translateX(-50%) scale(1.1);
   }
 
-  .menu__item:hover {
+  .menu__item:hover .menu__item-text {
     transform: scale(1.05);
   }
 

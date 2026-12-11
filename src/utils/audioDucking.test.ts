@@ -4,6 +4,7 @@ import {
   AMBIENT_FULL_VOLUME,
   AMBIENT_MUTE_VOLUME,
   AMBIENT_SOFT_VOLUME,
+  AMBIENT_TOUCH_VOLUME_MULTIPLIER,
   resolveAudioDucking,
 } from "./audioDucking";
 
@@ -48,4 +49,24 @@ test("switching tab while cart modal is open mutes to 0% and returns to soft -50
   const returned = resolveAudioDucking("soft", false);
   assert.equal(returned.mode, "soft");
   assert.equal(returned.volume, AMBIENT_SOFT_VOLUME);
+});
+
+test("touch devices receive +30% ambient loudness boost without changing desktop volume or mute", () => {
+  const desktopFull = resolveAudioDucking("none", false, false);
+  const touchFull = resolveAudioDucking("none", false, true);
+  assert.equal(desktopFull.volume, AMBIENT_FULL_VOLUME);
+  assert.equal(
+    touchFull.volume,
+    Number((AMBIENT_FULL_VOLUME * AMBIENT_TOUCH_VOLUME_MULTIPLIER).toFixed(3)),
+  );
+
+  const touchSoft = resolveAudioDucking("soft", false, true);
+  assert.equal(
+    touchSoft.volume,
+    Number((AMBIENT_SOFT_VOLUME * AMBIENT_TOUCH_VOLUME_MULTIPLIER).toFixed(3)),
+  );
+
+  // Mute must stay strictly 0 on touch
+  assert.equal(resolveAudioDucking("mute", false, true).volume, 0);
+  assert.equal(resolveAudioDucking("none", true, true).volume, 0);
 });

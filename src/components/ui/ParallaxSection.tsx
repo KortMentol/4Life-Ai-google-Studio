@@ -68,7 +68,9 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const parallaxBgRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : false,
+  );
   const [isVideoReady, setIsVideoReady] = useState(false);
   const needsLazyGate = lazyLoad && !skipPreload;
   const [inView, setInView] = useState(!needsLazyGate);
@@ -163,11 +165,11 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
     : backgroundImagePC || backgroundImage;
 
   useEffect(() => {
-    if (finalBackgroundImage && !skipPreload) {
+    if (finalBackgroundImage && !skipPreload && inView) {
       const img = new Image();
       img.src = finalBackgroundImage;
     }
-  }, [finalBackgroundImage, skipPreload]);
+  }, [finalBackgroundImage, skipPreload, inView]);
 
   const prefersReducedMotion =
     typeof window !== "undefined" &&

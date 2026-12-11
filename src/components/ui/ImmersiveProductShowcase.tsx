@@ -20,6 +20,7 @@ import { productsData, type DetailedProduct } from "@/data/productsData";
 import { useDeviceProfile, useIsMobile } from "@/hooks";
 import { estimateRetailRub, formatPackSize, formatRub } from "@/utils/catalogHelpers";
 import { Icons } from "@/utils/icons";
+import "@/styles/components/s3-mobile-snap.css";
 import { motion } from "framer-motion";
 import { gsap } from "gsap";
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -500,20 +501,32 @@ const SotaCard: React.FC<SotaCardProps> = ({ product, tier, isTouchEnv }) => {
 
 interface MobileSnapGalleryProps {
   products: readonly DetailedProduct[];
+  tier: "low" | "medium" | "high";
 }
 
-const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products }) => {
+const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products, tier }) => {
   const { transitionTo } = useTransition();
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
+  const enableInlineDepth = tier !== "low";
 
   const handleScroll = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
-    const cardWidth = el.clientWidth * 0.84;
-    if (cardWidth <= 0) return;
-    const nextIdx = Math.min(products.length - 1, Math.max(0, Math.round(el.scrollLeft / cardWidth)));
-    setActiveIdx(nextIdx);
+    const viewportCenter = el.scrollLeft + el.clientWidth * 0.5;
+    let closestIdx = 0;
+    let minDist = Infinity;
+    for (let i = 0; i < el.children.length; i++) {
+      const child = el.children[i] as HTMLElement | undefined;
+      if (!child) continue;
+      const cardCenter = child.offsetLeft + child.offsetWidth * 0.5;
+      const dist = Math.abs(cardCenter - viewportCenter);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = i;
+      }
+    }
+    setActiveIdx(Math.min(products.length - 1, Math.max(0, closestIdx)));
   }, [products.length]);
 
   const scrollToIndex = useCallback((idx: number) => {
@@ -521,7 +534,50 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products }) => {
     if (!el) return;
     const child = el.children[idx] as HTMLElement | undefined;
     if (!child) return;
-    el.scrollTo({ left: child.offsetLeft - 20, behavior: "smooth" });
+    const targetLeft = child.offsetLeft - (el.clientWidth - child.offsetWidth) * 0.5;
+    el.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, []);
+
+  // Lightweight iOS Safari edge-swipe guard strictly inside horizontal carousel bounds:
+  // prevents accidental left/right browser-back triggers when swiping cards near screen edges
+  // while leaving vertical page scrolling and top pull-to-refresh 100% untouched.
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+
+    let startX = 0;
+    let startY = 0;
+    let isNearEdge = false;
+
+    const onTouchStart = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      isNearEdge = startX < 28 || startX > window.innerWidth - 28;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isNearEdge) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
+        const atLeftBoundary = el.scrollLeft <= 1 && dx > 0;
+        const atRightBoundary = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && dx < 0;
+        if (atLeftBoundary || atRightBoundary) {
+          e.preventDefault();
+        }
+      }
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+    };
   }, []);
 
   return (
@@ -529,11 +585,10 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products }) => {
       <div
         ref={trackRef}
         onScroll={handleScroll}
-        className="flex gap-4 overflow-x-auto px-5 pb-4 snap-x snap-mandatory scrollbar-none"
+        data-inline-depth={enableInlineDepth ? "true" : "false"}
+        className="s3-mobile-snap-track flex gap-3.5 overflow-x-auto px-[8vw] pb-4"
         style={{
           touchAction: "pan-x pan-y",
-          WebkitOverflowScrolling: "touch",
-          scrollbarWidth: "none",
         }}
       >
         {products.map((product) => {
@@ -556,7 +611,7 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products }) => {
                 e.preventDefault();
                 transitionTo(`/products?productId=${product.id}`);
               }}
-              className="snap-center shrink-0 w-[84vw] max-w-[340px] relative overflow-hidden rounded-[1.75rem] bg-[#060b15] border border-white/[0.11] p-6 flex flex-col justify-between gap-4 shadow-[0_20px_48px_rgba(0,0,0,0.6)] active:scale-[0.98] transition-transform duration-150"
+              className="s3-mobile-snap-card shrink-0 w-[84vw] max-w-[340px] relative overflow-hidden rounded-[1.75rem] bg-[#060b15] border border-white/[0.11] p-6 flex flex-col justify-between gap-4 shadow-[0_14px_34px_rgba(0,0,0,0.48)] active:scale-[0.98] transition-transform duration-150"
               style={{ WebkitTapHighlightColor: "transparent" }}
             >
               <div
@@ -666,8 +721,8 @@ const ImmersiveProductShowcase: React.FC<ImmersiveProductShowcaseProps> = () => 
   return (
     <div className="w-full">
       {isMobile ? (
-        <div className="-mx-4">
-          <MobileSnapGallery products={showcaseProducts} />
+        <div className="-mx-5 sm:-mx-8">
+          <MobileSnapGallery products={showcaseProducts} tier={tier} />
         </div>
       ) : (
         <div

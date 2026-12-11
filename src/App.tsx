@@ -12,11 +12,14 @@ import { useTheodoreMenu } from "@/hooks/useTheodoreMenu";
 import { lenis, updateScroll } from "@/lib/lenis";
 import { SEO } from "@/seo/SEO";
 import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
-import { acquireScrollLock } from "@/utils/scrollLock";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import React, { createContext, Suspense, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, Suspense, useContext, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
+
+gsap.registerPlugin(ScrollTrigger);
+// Prevent GSAP ScrollTrigger from firing expensive full-page refreshes whenever mobile browser URL bars hide/show
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 // Lazy-loaded mobile/tablet full-screen menu (0 bytes downloaded on desktop viewports >= 1024px)
 const TheodoreMenu = React.lazy(() => import("@/components/layout/TheodoreMenu"));
@@ -71,24 +74,38 @@ function App() {
 
   const { isMenuOpen, toggleMenu, closeMenu, isMenuActionRef, wasMenuOpenRef } = useTheodoreMenu();
 
-  const scrollYBeforeMenuRef = useRef(0);
-  const pathBeforeMenuRef = useRef(window.location.pathname);
-
-  // Ref-counted global scroll-lock when TheodoreMenu is open (safe with ProductListModal & Lenis)
+  // Sticky-safe scroll lock while TheodoreMenu is open:
+  // NEVER mutates `html/body` overflow:hidden (which breaks Section 4's `position: sticky` + `view()`
+  // and causes visible jump/snap-back on mobile), and NEVER dispatches `modal-state-change`
+  // (so Header performs its smooth upward GSAP exit instead of instant opacity:0 flash).
   useEffect(() => {
     if (!isMenuOpen) return;
 
-    scrollYBeforeMenuRef.current = window.scrollY;
-    pathBeforeMenuRef.current = window.location.pathname;
+    const root = document.getElementById("root");
+    const prevOverscrollY = document.documentElement.style.overscrollBehaviorY;
+    document.documentElement.style.overscrollBehaviorY = "contain";
     document.body.style.touchAction = "none";
-    const releaseLock = acquireScrollLock({ audioMode: "none" });
+    lenis?.stop();
+    if (root) {
+      root.inert = true;
+    }
+
+    const blockScroll = (e: Event) => {
+      e.preventDefault();
+    };
+
+    window.addEventListener("touchmove", blockScroll, { passive: false });
+    window.addEventListener("wheel", blockScroll, { passive: false });
 
     return () => {
+      window.removeEventListener("touchmove", blockScroll);
+      window.removeEventListener("wheel", blockScroll);
       document.body.style.touchAction = "";
-      releaseLock();
-      if (window.location.pathname === pathBeforeMenuRef.current) {
-        window.scrollTo(0, scrollYBeforeMenuRef.current);
+      document.documentElement.style.overscrollBehaviorY = prevOverscrollY;
+      if (root) {
+        root.inert = false;
       }
+      lenis?.start();
     };
   }, [isMenuOpen]);
 

@@ -302,9 +302,12 @@ class Simulation {
     }
   };
 
+  private getEffectivePixelRatio(): number {
+    return Math.min(window.devicePixelRatio || 1, 1.5);
+  }
+
   private scaleByPixelRatio(input: number): number {
-    const pixelRatio = window.devicePixelRatio || 1;
-    return Math.floor(input * pixelRatio);
+    return Math.floor(input * this.getEffectivePixelRatio());
   }
 
   private resizeCanvas(): boolean {
@@ -1068,7 +1071,7 @@ class Simulation {
   }
 
   public setScissor(x: number, y: number, width: number, height: number): void {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = this.getEffectivePixelRatio();
     this.scissorRect = [Math.round(x * dpr), Math.round(y * dpr), Math.round(width * dpr), Math.round(height * dpr)];
   }
 

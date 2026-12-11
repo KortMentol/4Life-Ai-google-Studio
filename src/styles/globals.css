@@ -37,6 +37,7 @@ html {
   position: relative;
   scroll-behavior: auto;
   cursor: default;
+  overscroll-behavior-x: none;
 }
 
 body {
@@ -56,11 +57,10 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+  overscroll-behavior-x: none;
   cursor: default;
 }
 
-body.menu-open,
-html.menu-open,
 body.modal-open,
 html.modal-open,
 html.lenis-stopped,
@@ -110,7 +110,7 @@ input:disabled,
   cursor: not-allowed;
 }
 
-/* Smart user-select: copyable product/contact/FAQ text without noisy I-beam flicker on hover */
+/* Smart user-select: copyable product/contact/FAQ text without breaking pointer cursor on phone/mail links */
 .selectable-text,
 [data-selectable="true"],
 address,
@@ -118,7 +118,11 @@ code,
 pre {
   -webkit-user-select: text;
   user-select: text;
-  cursor: default;
+}
+
+a.selectable-text,
+button.selectable-text {
+  cursor: pointer;
 }
 
 /* Branded Clinical Obsidian text selection highlight */

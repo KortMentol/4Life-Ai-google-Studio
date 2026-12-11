@@ -153,6 +153,10 @@ export const OpticalSurface: React.FC<OpticalSurfaceProps> = ({
       const localY = e.clientY - rect.top;
       const orbTransform = `translate3d(${localX.toFixed(1)}px, ${localY.toFixed(1)}px, 0)`;
 
+      if (tilt && tier === "high" && !prefersReducedRef.current) {
+        el.style.transition = "none";
+      }
+
       if (borderOrbRef.current) {
         borderOrbRef.current.style.transform = orbTransform;
         borderOrbRef.current.style.opacity = "1";
@@ -162,7 +166,7 @@ export const OpticalSurface: React.FC<OpticalSurfaceProps> = ({
         sheenOrbRef.current.style.opacity = "1";
       }
     },
-    [onPointerEnter],
+    [onPointerEnter, tilt, tier],
   );
 
   const handlePointerMove = useCallback(
@@ -223,6 +227,7 @@ export const OpticalSurface: React.FC<OpticalSurfaceProps> = ({
 
       const el = surfaceRef.current;
       if (el && tilt) {
+        el.style.transition = "";
         el.style.transform = "perspective(1100px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)";
       }
     },

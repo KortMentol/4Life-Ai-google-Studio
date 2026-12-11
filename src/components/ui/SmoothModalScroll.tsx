@@ -283,6 +283,7 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
       );
 
       if (localLenisRef.current) {
+        rafLoop.wake();
         localLenisRef.current.scrollTo(targetScroll, { immediate: true });
       } else {
         viewport.scrollTop = targetScroll;
@@ -321,6 +322,7 @@ export const SmoothModalScroll: React.FC<SmoothModalScrollProps> = ({
       const targetScroll = clickRatio * maxScroll;
 
       if (localLenisRef.current) {
+        rafLoop.wake();
         localLenisRef.current.scrollTo(targetScroll, { duration: 0.45 });
       } else {
         viewport.scrollTo({ top: targetScroll, behavior: "smooth" });

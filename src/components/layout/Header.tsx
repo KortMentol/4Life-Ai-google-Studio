@@ -119,9 +119,7 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
   }, []);
 
   const handleLogoClick = () => {
-    if (isTouchInput) {
-      scrollToTop({ immediate: false });
-    } else if (location.pathname === "/") {
+    if (location.pathname === "/") {
       scrollToTop({ immediate: false });
     } else {
       transitionTo("/");
@@ -210,7 +208,7 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                 type="button"
                 onClick={handleLogoClick}
                 className="flex flex-col items-center group"
-                aria-label={isTouchInput || location.pathname === "/" ? "Прокрутить вверх" : "Главная страница"}
+                aria-label={location.pathname === "/" ? "Прокрутить вверх" : "Главная страница"}
               >
                 <motion.div
                   className="text-center flex flex-col items-center"
@@ -260,8 +258,12 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
               style={{ color: "white" }}
             >
               <ProductListIcon />
-              <div className="hidden lg:block w-px h-5 bg-white/[0.14]" />
-              <SoundWaveToggle />
+              {isDesktopNav && (
+                <>
+                  <div className="w-px h-5 bg-white/[0.14]" />
+                  <SoundWaveToggle />
+                </>
+              )}
             </motion.div>
           </div>
         </div>

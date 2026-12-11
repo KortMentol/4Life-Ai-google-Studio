@@ -55,7 +55,7 @@ function detectCssScrollDrivenSupport(): boolean {
   }
   return (
     CSS.supports("animation-timeline", "view()") &&
-    CSS.supports("animation-range", "contain 0% contain 100%") &&
+    CSS.supports("animation-range", "contain 0% exit 100%") &&
     CSS.supports("view-timeline-name", "--s4-zoom-track")
   );
 }
@@ -470,27 +470,24 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
 
           const frameStyle: React.CSSProperties = {
             left: `calc(50% + ${box.rawLeftVw}vw)`,
-            top: `calc(50% + ${box.rawTopSvh}svh)`,
+            top: isPortraitMobile
+              ? `calc(50svh + ${box.rawTopSvh}svh)`
+              : `calc(50% + ${box.rawTopSvh}svh)`,
             width: `${box.rawWidthVw}vw`,
             height: `${box.rawHeightSvh}svh`,
             transform: "translate3d(-50%, -50%, 0)",
+            ...(isTouchBucket ? { contain: "layout style paint" as const } : {}),
           };
 
-          // Touch buckets restore full original crisp gold frames (2x-3x Retina has 0 Firefox 1x snapping);
-          // touch-low & desktop-low strip heavy blur drop shadows for locked 60 FPS.
+          // Touch buckets keep crisp gold borders with ZERO 48–120px Gaussian blur box-shadows
+          // (black shadow over #03050a obsidian is near-invisible yet stalls mobile TBDR GPUs to 10–20 FPS on entry).
           // Desktop High/Med render ALL 7 tiles inside OGL WebGL2 (DOM remains ready as instant fallback).
           const frameBoxClasses = isCenter
-            ? isLow
+            ? isTouchBucket || isLow
               ? "rounded-[32px] bg-[#050811]"
-              : isTouchBucket && profile.tier === "medium"
-                ? "rounded-[32px] bg-[#050811] shadow-[0_24px_64px_rgba(0,0,0,0.78)]"
-                : "rounded-[32px] bg-[#050811] shadow-[0_40px_120px_rgba(0,0,0,0.88)]"
+              : "rounded-[32px] bg-[#050811] shadow-[0_40px_120px_rgba(0,0,0,0.88)]"
             : isTouchBucket
-              ? isLow
-                ? "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/30"
-                : profile.tier === "medium"
-                  ? "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/28 shadow-[0_18px_48px_rgba(0,0,0,0.72)]"
-                  : "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/28 shadow-[0_28px_80px_rgba(0,0,0,0.82)]"
+              ? "rounded-[24px] bg-[#050811] border-2 border-[#C9A659]/30"
               : isLow
                 ? "rounded-[24px] bg-[#050811]"
                 : "rounded-[24px] bg-[#050811] shadow-[0_28px_80px_rgba(0,0,0,0.84)]";
@@ -599,7 +596,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
         <div
           ref={veilRef}
           data-testid="s4-portal-veil"
-          className="s4-portal-veil pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-6 sm:px-10 text-center"
+          className="s4-portal-veil pointer-events-none absolute inset-0 z-30"
           style={{ opacity: 0 }}
         >
           <div
@@ -611,23 +608,31 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
             }}
           />
 
-          <div className="relative z-10 max-w-3xl space-y-4 sm:space-y-5">
-            <span className="block typography-mono text-[10.5px] sm:text-xs uppercase tracking-[0.22em] text-[#C9A659]">
-              {ZOOM_PORTAL_VEIL_COPY.eyebrow}
-            </span>
-            <h3 className="font-sans text-2xl sm:text-4xl lg:text-[3.1rem] font-semibold text-[#F0EDE8] leading-[1.1] tracking-[-0.028em] text-balance">
-              {ZOOM_PORTAL_VEIL_COPY.headline}
-            </h3>
-            <p className="typography-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-slate-300/85 pt-2">
-              {ZOOM_PORTAL_VEIL_COPY.caption}
-            </p>
+          <div
+            className={`relative z-10 flex w-full items-center justify-center px-6 sm:px-10 text-center ${
+              isPortraitMobile ? "h-[100svh]" : "h-full"
+            }`}
+          >
+            <div className="max-w-3xl space-y-4 sm:space-y-5">
+              <span className="block typography-mono text-[10.5px] sm:text-xs uppercase tracking-[0.22em] text-[#C9A659]">
+                {ZOOM_PORTAL_VEIL_COPY.eyebrow}
+              </span>
+              <h3 className="font-sans text-2xl sm:text-4xl lg:text-[3.1rem] font-semibold text-[#F0EDE8] leading-[1.1] tracking-[-0.028em] text-balance">
+                {ZOOM_PORTAL_VEIL_COPY.headline}
+              </h3>
+              <p className="typography-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-slate-300/85 pt-2">
+                {ZOOM_PORTAL_VEIL_COPY.caption}
+              </p>
+            </div>
           </div>
         </div>
 
         {/* Quiet 1px Gold Dive Progress Hairline Along Bottom Edge */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[2px] bg-white/[0.06]"
+          className={`pointer-events-none absolute inset-x-0 z-40 h-[2px] bg-white/[0.06] ${
+            isPortraitMobile ? "top-[calc(100svh-2px)]" : "bottom-0"
+          }`}
         >
           <div
             ref={progressBarRef}

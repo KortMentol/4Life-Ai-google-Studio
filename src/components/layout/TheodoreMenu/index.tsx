@@ -1,4 +1,5 @@
 import DynamicLogo from "@/components/ui/DynamicLogo";
+import SoundWaveToggle from "@/components/ui/SoundWaveToggle";
 import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { mainNav } from "@/site-config/site";
 import { preloadRouteChunk } from "@/utils/routeChunkPreloader";
@@ -203,6 +204,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       onStart: () => {
         container.style.visibility = "visible";
         container.style.willChange = "transform";
+        container.dataset.tilesActive = "true";
         document.body.classList.add("menu-open");
         document.documentElement.classList.add("menu-open");
         window.dispatchEvent(new CustomEvent("custom-scrollbar-update", { detail: { action: "hide" } }));
@@ -211,6 +213,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
         gsap.set(menuWrap, { autoAlpha: 0, pointerEvents: "none" });
         container.style.visibility = "hidden";
         container.style.willChange = "auto";
+        container.dataset.tilesActive = "false";
         document.body.classList.remove("menu-open");
         document.documentElement.classList.remove("menu-open");
 
@@ -282,6 +285,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       tl.timeScale(prefersReducedMotion ? 2.5 : 1);
       container.style.visibility = "visible";
       container.style.willChange = "transform";
+      container.dataset.tilesActive = "true";
       tl.play();
       return;
     }
@@ -292,6 +296,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
       } else {
         container.style.visibility = "hidden";
         container.style.willChange = "auto";
+        container.dataset.tilesActive = "false";
       }
       return;
     }
@@ -390,6 +395,9 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
 
     return () => {
       cancelled = true;
+      if (handledBlack) {
+        window.__menuTransitionInProgress = false;
+      }
       if (tl.eventCallback("onUpdate") === onUpdate) {
         tl.eventCallback("onUpdate", prevUpdate || null);
       }
@@ -409,7 +417,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
     >
       <div ref={menuWrapRef} className="menu-wrap">
         <div className="menu-header">
-          <NeonArrowButton onClick={onClose} disableGlow={tier === "low"} />
+          <NeonArrowButton onClick={() => onClose(false)} disableGlow={tier === "low"} />
         </div>
         <div className="menu-logo-container">
           <DynamicLogo />
@@ -455,7 +463,7 @@ const TheodoreMenu: React.FC<TheodoreMenuProps> = ({ isOpen, onClose }) => {
           ))}
         </nav>
         <div className="menu-footer">
-          <div className="h-8" />
+          <SoundWaveToggle variant="menu" />
         </div>
       </div>
       <svg className="overlay" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">

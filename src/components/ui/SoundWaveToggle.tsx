@@ -1,13 +1,13 @@
 /**
  * @module src/components/ui/SoundWaveToggle.tsx
- * @description Precision 5-bar vertical acoustic equalizer controller for the Header capsule.
- * Plays bundled ambient audio with smooth volume ramping on writable-volume platforms,
- * automatic pause/resume ducking on iOS Safari (where `HTMLMediaElement.volume` is read-only),
- * automatic ducking when video modals open or tab is hidden, and refresh-rate-independent
- * (60Hz-240Hz+) zero-idle-CPU SVG bar physics.
+ * @description Precision 5-bar vertical acoustic equalizer controller.
+ * Renders as a compact 38px circle inside the Desktop Header capsule (`variant="header"`)
+ * or as an editorial ambient dock pill at the bottom of TheodoreMenu on mobile (`variant="menu"`).
+ * Applies +30% touch speaker loudness automatically on touch devices while leaving desktop untouched.
  */
 
 import { backgroundAmbientAudio } from "@/assets/mediaAssets";
+import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import {
   resolveAudioDucking,
   type ModalAudioMode,
@@ -45,13 +45,27 @@ function isAudioVolumeWritable(audio: HTMLAudioElement): boolean {
   }
 }
 
-const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) => {
+interface SoundWaveToggleProps {
+  className?: string;
+  variant?: "header" | "menu";
+}
+
+const SoundWaveToggle: React.FC<SoundWaveToggleProps> = ({
+  className = "",
+  variant = "header",
+}) => {
+  const { inputClass } = useDeviceProfile();
+  const isTouchEnv = inputClass === "touch";
+  const isTouchRef = useRef(isTouchEnv);
+  isTouchRef.current = isTouchEnv;
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [resolvedMode, setResolvedMode] = useState<ResolvedAudioMode>(() =>
     resolveAudioDucking(
       getActiveModalAudioMode(),
       typeof document !== "undefined" ? document.hidden : false,
+      isTouchEnv,
     ).mode,
   );
 
@@ -109,7 +123,11 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
       lastFrameTimeRef.current = now;
       const dt = (now - prev) / 1000;
 
-      const duck = resolveAudioDucking(modalAudioModeRef.current, isTabHiddenRef.current);
+      const duck = resolveAudioDucking(
+        modalAudioModeRef.current,
+        isTabHiddenRef.current,
+        isTouchRef.current,
+      );
       const step = stepEqualizerPhysics(eqStateRef.current, {
         dt,
         nowMs: now,
@@ -186,7 +204,11 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
 
   const syncAudioPolicy = useCallback(
     (durationMs = 450) => {
-      const resolved = resolveAudioDucking(modalAudioModeRef.current, isTabHiddenRef.current);
+      const resolved = resolveAudioDucking(
+        modalAudioModeRef.current,
+        isTabHiddenRef.current,
+        isTouchRef.current,
+      );
       setResolvedMode(resolved.mode);
 
       if (isTabHiddenRef.current) {
@@ -204,6 +226,11 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
     },
     [rampVolume, runEqualizerLoop, stopRaf],
   );
+
+  // Sync live volume if inputClass changes (e.g. QA desktop <-> touch toggle)
+  useEffect(() => {
+    syncAudioPolicy(260);
+  }, [isTouchEnv, syncAudioPolicy]);
 
   const startAudio = useCallback(async () => {
     if (!audioElRef.current) {
@@ -223,7 +250,11 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
         audioElRef.current.pause();
         return;
       }
-      const resolved = resolveAudioDucking(modalAudioModeRef.current, isTabHiddenRef.current);
+      const resolved = resolveAudioDucking(
+        modalAudioModeRef.current,
+        isTabHiddenRef.current,
+        isTouchRef.current,
+      );
       rampVolume(audioElRef.current, resolved.volume, 1200, resolved.volume <= 0.001);
     } catch {
       isPlayingRef.current = false;
@@ -314,6 +345,78 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
     };
   }, [stopRaf, clearFadeTimer]);
 
+  const equalizerSvg = (
+    <svg
+      width="20"
+      height="18"
+      viewBox="0 0 20 18"
+      fill="none"
+      aria-hidden="true"
+      className="overflow-visible shrink-0"
+    >
+      {BAR_CENTERS_X.map((cx, idx) => {
+        const idleH = IDLE_BAR_HEIGHTS[idx]!;
+        const fill = isPlaying
+          ? idx === 1 || idx === 2 || idx === 3
+            ? "#67e8f9"
+            : "#22d3ee"
+          : isHovered
+            ? "#67e8f9"
+            : "#cbd5e1";
+
+        return (
+          <rect
+            key={cx}
+            ref={(el) => {
+              barRefs.current[idx] = el;
+            }}
+            x={(cx - BAR_WIDTH / 2).toFixed(3)}
+            y={(BAR_CENTER_Y - idleH / 2).toFixed(2)}
+            width={BAR_WIDTH}
+            height={idleH}
+            rx={BAR_RADIUS}
+            fill={fill}
+            className="transition-[fill] duration-300"
+          />
+        );
+      })}
+    </svg>
+  );
+
+  if (variant === "menu") {
+    return (
+      <button
+        type="button"
+        onClick={handleToggle}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        aria-label={isPlaying ? "Выключить фоновый звук" : "Включить фоновый звук"}
+        aria-pressed={isPlaying}
+        data-sound-toggle="true"
+        data-sound-variant="menu"
+        data-sound-playing={isPlaying ? "true" : "false"}
+        data-audio-mode={resolvedMode}
+        className={`inline-flex items-center gap-3 h-11 px-5 rounded-full border shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-colors duration-300 active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
+          isPlaying
+            ? "bg-[#04101d]/88 border-cyan-400/55 text-white"
+            : "bg-[#03050a]/78 border-white/20 text-white/90"
+        } ${className}`}
+      >
+        {equalizerSvg}
+        <span className="text-[11px] font-medium uppercase tracking-[0.16em] whitespace-nowrap">
+          Атмосфера
+        </span>
+        <span
+          className={`text-[10px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded-full ${
+            isPlaying ? "bg-cyan-400/20 text-cyan-200" : "bg-white/[0.10] text-slate-200"
+          }`}
+        >
+          {isPlaying ? "Вкл" : "Выкл"}
+        </span>
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -324,47 +427,14 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
       aria-pressed={isPlaying}
       title={isPlaying ? "Выключить звук" : "Включить фоновый звук"}
       data-sound-toggle="true"
+      data-sound-variant="header"
       data-sound-playing={isPlaying ? "true" : "false"}
       data-audio-mode={resolvedMode}
       className={`w-[38px] h-[38px] rounded-full flex items-center justify-center relative group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 bg-white/[0.035] hover:bg-white/[0.08] border ${
         isPlaying ? "border-cyan-400/50" : "border-white/[0.13] hover:border-cyan-400/40"
       } transition-colors duration-300 active:scale-95 cursor-pointer ${className}`}
     >
-      <svg
-        width="20"
-        height="18"
-        viewBox="0 0 20 18"
-        fill="none"
-        aria-hidden="true"
-        className="overflow-visible"
-      >
-        {BAR_CENTERS_X.map((cx, idx) => {
-          const idleH = IDLE_BAR_HEIGHTS[idx]!;
-          const fill = isPlaying
-            ? idx === 1 || idx === 2 || idx === 3
-              ? "#67e8f9"
-              : "#22d3ee"
-            : isHovered
-              ? "#67e8f9"
-              : "#cbd5e1";
-
-          return (
-            <rect
-              key={cx}
-              ref={(el) => {
-                barRefs.current[idx] = el;
-              }}
-              x={(cx - BAR_WIDTH / 2).toFixed(3)}
-              y={(BAR_CENTER_Y - idleH / 2).toFixed(2)}
-              width={BAR_WIDTH}
-              height={idleH}
-              rx={BAR_RADIUS}
-              fill={fill}
-              className="transition-[fill] duration-300"
-            />
-          );
-        })}
-      </svg>
+      {equalizerSvg}
     </button>
   );
 };
