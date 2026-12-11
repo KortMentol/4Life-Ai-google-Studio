@@ -9,6 +9,7 @@ import {
   type NormalizedRouteTarget,
 } from "@/components/transitions/waveTransitionConfig";
 import { useEffectsDebug } from "@/hooks/useEffectsDebug";
+import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
 import { useDeviceProfile } from "@/hooks/usePerformanceTier";
 import { lenis } from "@/lib/lenis";
 import {
@@ -229,8 +230,8 @@ export const TransitionProvider: React.FC<{ children: ReactNode }> = ({ children
               isTouch,
               prefersReducedMotion,
               saveData: isSaveDataEnabled(),
-              webglFluidEnabled: import.meta.env.DEV ? flags.webglFluid : tier !== "low",
-              grid3dEnabled: import.meta.env.DEV ? flags.grid3d : tier !== "low",
+              webglFluidEnabled: IS_DEBUG_TOOLS_ENABLED ? flags.webglFluid : tier !== "low",
+              grid3dEnabled: IS_DEBUG_TOOLS_ENABLED ? flags.grid3d : tier !== "low",
               isDesktopGridViewport: typeof window !== "undefined" && window.innerWidth >= 1024,
             });
             beginHomeWarmupCycle(requiredWarmupKeys);

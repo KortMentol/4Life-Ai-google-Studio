@@ -1,7 +1,0 @@
-/* Clean default media rendering (legacy [style*="transform"] / [class*="bg-"] invalidation selectors removed) */
-img,
-canvas,
-svg,
-video {
-  image-rendering: auto;
-}

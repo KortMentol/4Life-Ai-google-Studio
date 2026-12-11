@@ -11,6 +11,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTheodoreMenu } from "@/hooks/useTheodoreMenu";
 import { lenis, updateScroll } from "@/lib/lenis";
 import { SEO } from "@/seo/SEO";
+import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
 import { acquireScrollLock } from "@/utils/scrollLock";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -20,11 +21,11 @@ import { Route, Routes } from "react-router-dom";
 // Lazy-loaded mobile/tablet full-screen menu (0 bytes downloaded on desktop viewports >= 1024px)
 const TheodoreMenu = React.lazy(() => import("@/components/layout/TheodoreMenu"));
 
-// DEV-only lazy bundles: completely eliminated (0 bytes JS + CSS) in production builds
-const DevDebugPanels = import.meta.env.DEV
+// DEV/QA-only lazy bundles: completely eliminated (0 bytes JS + CSS) in production builds (`npm run build`)
+const DevDebugPanels = IS_DEBUG_TOOLS_ENABLED
   ? React.lazy(() => import("@/components/debug/DevDebugPanels"))
   : null;
-const TestSandboxPage = import.meta.env.DEV
+const TestSandboxPage = IS_DEBUG_TOOLS_ENABLED
   ? React.lazy(() => import("@/pages/TestSandboxPage"))
   : null;
 
@@ -142,7 +143,7 @@ function App() {
               <Route path="contact" element={<ContactPage />} />
               <Route path="partnership" element={<PartnershipPage />} />
               <Route path="how-to-buy" element={<HowToBuyPage />} />
-              {import.meta.env.DEV && TestSandboxPage && (
+              {IS_DEBUG_TOOLS_ENABLED && TestSandboxPage && (
                 <Route path="test" element={<TestSandboxPage />} />
               )}
               <Route

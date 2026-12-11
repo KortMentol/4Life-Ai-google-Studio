@@ -8,6 +8,7 @@
 
 import { usePerformanceTier } from "@/hooks";
 import { useEffectsDebug } from "@/hooks/useEffectsDebug";
+import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
 import { Icons } from "@/utils/icons";
 import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -341,7 +342,7 @@ export const VideoBlock: React.FC<VideoBlockProps> = ({
     [0, 1, 1, 1, 1, 0],
   );
 
-  const tzHigh = import.meta.env.DEV ? efxFlags.blockVideoTranslateZHigh : true;
+  const tzHigh = IS_DEBUG_TOOLS_ENABLED ? efxFlags.blockVideoTranslateZHigh : true;
   const tzVal = isLow ? 0 : tier === "high" && tzHigh ? -360 : -180;
   const desktopTranslateZ = useTransform(
     scrollYProgress,

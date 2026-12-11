@@ -752,6 +752,8 @@ const ZoomPortalWebGLStage = forwardRef<ZoomPortalWebGLHandle, ZoomPortalWebGLSt
         };
         img.src = src;
         if (img.complete && img.naturalWidth > 0) {
+          img.onload = null;
+          img.onerror = null;
           cachedPhotoQueue.push({ rec, img });
         }
       }

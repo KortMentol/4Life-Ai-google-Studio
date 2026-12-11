@@ -12,10 +12,11 @@ import { mainNav } from "@/site-config/site";
 import { scrollToTop } from "@/utils/navigationUtils";
 import { motion, useInView } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 export const TubelightNavbar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { transitionTo } = useTransition();
   const { tier } = useDeviceProfile();
   const isDesktopNav = useMediaQuery("(min-width: 1024px)");
@@ -105,6 +106,9 @@ export const TubelightNavbar: React.FC = () => {
               onClick={(e) => {
                 e.preventDefault();
                 if (location.pathname === item.href) {
+                  if (location.search) {
+                    navigate(item.href);
+                  }
                   scrollToTop({ immediate: false });
                   return;
                 }

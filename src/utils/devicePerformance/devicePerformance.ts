@@ -608,10 +608,10 @@ export async function refineProfileWithWebGPU(): Promise<DeviceProfile> {
 }
 
 /**
- * Bounded Runtime Frame-Time Governor:
- * Catches mobile TBDR thermal throttling (~45s sustained load) and iOS Low Power Mode (30 FPS).
- * Automatically halts when `tier === "low"`, when tab is hidden, or when `shouldSkip()` returns true
- * (e.g. manual DEV tier override active).
+ * Bounded Runtime Frame-Time Governor (Activity-Gated Idle Sleep):
+ * Catches mobile TBDR thermal throttling (~45s sustained load) and iOS Low Power Mode (30 FPS)
+ * while maintaining 0.0% idle CPU at rest. Wakes immediately on user scroll/pointer/touch/resize
+ * activity, sleeps cleanly after 1800ms of stillness, and halts permanently at `tier === "low"`.
  */
 export function startRuntimeGovernor(
   onDowngrade: (newProfile: DeviceProfile) => void,
@@ -621,13 +621,17 @@ export function startRuntimeGovernor(
     return () => undefined;
   }
 
-  // Already at lowest hardware tier -> zero need to spin a runtime downgrade governor RAF loop
+  // Already at lowest hardware tier -> zero need to run a runtime downgrade governor
   if (cachedProfile && cachedProfile.tier === "low") {
     return () => undefined;
   }
 
+  const IDLE_SLEEP_MS = 1800;
+  const BOOT_SAMPLE_WINDOW_MS = 2500;
+
   let slowFrames = 0;
   let last = performance.now();
+  let lastActivityTs = last + (BOOT_SAMPLE_WINDOW_MS - IDLE_SLEEP_MS);
   let rafId = 0;
   let active = true;
 
@@ -636,6 +640,16 @@ export function startRuntimeGovernor(
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
+  };
+
+  const cleanupListeners = () => {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("scroll", wake);
+    window.removeEventListener("wheel", wake);
+    window.removeEventListener("touchmove", wake);
+    window.removeEventListener("pointermove", wake);
+    window.removeEventListener("resize", wake);
+    window.removeEventListener("keydown", wake);
   };
 
   const tick = (now: number) => {
@@ -647,7 +661,7 @@ export function startRuntimeGovernor(
     if (cachedProfile && cachedProfile.tier === "low") {
       active = false;
       rafId = 0;
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      cleanupListeners();
       return;
     }
 
@@ -656,12 +670,17 @@ export function startRuntimeGovernor(
 
     if (shouldSkip?.()) {
       slowFrames = 0;
+      if (now - lastActivityTs >= IDLE_SLEEP_MS) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(tick);
       return;
     }
 
-    // > 28ms (~35 FPS) in a visible foreground tab indicates sustained drop or iOS Low Power Mode
-    if (dt > 28 && dt < 500) {
+    // > 28ms (~35 FPS) in a visible foreground tab indicates sustained drop or iOS Low Power Mode.
+    // Ignore gaps >= 250ms (tab switch or wake-from-idle boundary).
+    if (dt > 28 && dt < 250) {
       slowFrames += 1;
       if (slowFrames >= 14 && cachedProfile && cachedProfile.tier !== "low") {
         const nextTier: PerformanceTier = cachedProfile.tier === "high" ? "medium" : "low";
@@ -678,6 +697,7 @@ export function startRuntimeGovernor(
         if (nextTier === "low") {
           active = false;
           rafId = 0;
+          cleanupListeners();
           return;
         }
       }
@@ -685,21 +705,50 @@ export function startRuntimeGovernor(
       slowFrames = Math.max(0, slowFrames - 1);
     }
 
+    // Enter true 0% idle sleep once activity settles
+    if (now - lastActivityTs >= IDLE_SLEEP_MS) {
+      slowFrames = 0;
+      rafId = 0;
+      return;
+    }
+
     rafId = requestAnimationFrame(tick);
+  };
+
+  const wake = () => {
+    if (!active || document.hidden) return;
+    if (cachedProfile && cachedProfile.tier === "low") {
+      active = false;
+      stop();
+      cleanupListeners();
+      return;
+    }
+    const now = performance.now();
+    lastActivityTs = now;
+    if (rafId === 0) {
+      last = now;
+      slowFrames = 0;
+      rafId = requestAnimationFrame(tick);
+    }
   };
 
   const onVisibilityChange = () => {
     if (!active) return;
     if (document.hidden) {
       stop();
-    } else if (rafId === 0) {
-      last = performance.now();
-      slowFrames = 0;
-      rafId = requestAnimationFrame(tick);
+    } else {
+      wake();
     }
   };
 
   document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("scroll", wake, { passive: true });
+  window.addEventListener("wheel", wake, { passive: true });
+  window.addEventListener("touchmove", wake, { passive: true });
+  window.addEventListener("pointermove", wake, { passive: true });
+  window.addEventListener("resize", wake, { passive: true });
+  window.addEventListener("keydown", wake, { passive: true });
+
   if (!document.hidden) {
     rafId = requestAnimationFrame(tick);
   }
@@ -707,7 +756,7 @@ export function startRuntimeGovernor(
   return () => {
     active = false;
     stop();
-    document.removeEventListener("visibilitychange", onVisibilityChange);
+    cleanupListeners();
   };
 }
 

@@ -3,71 +3,30 @@ import {
   DEFAULT_LENIS_WHEEL_MULTIPLIER,
   updateLenisTuning,
 } from "@/lib/lenis";
+import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
 import {
   PerformanceTier,
   calculatePerformanceScore,
   detectDeviceSpecs,
 } from "@/utils/devicePerformance/devicePerformance";
+import {
+  type EffectsDebugFlags,
+  type FlagMeta,
+  type InputClassOverride,
+  type PerformanceTierOverride,
+  PROD_DEFAULT_EFFECTS_FLAGS,
+  type RoutePath,
+  type TargetDevice,
+} from "./effectsDebugDefaults";
 
-export type PerformanceTierOverride = "current" | "low" | "medium" | "high";
-export type InputClassOverride = "auto" | "desktop" | "touch";
-export type TargetDevice = "all" | "desktop" | "mobile";
-export type RoutePath =
-  | "/"
-  | "/products"
-  | "/partnership"
-  | "/about"
-  | "/about-me"
-  | "/contact"
-  | "/how-to-buy"
-  | "all";
-
-export interface EffectsDebugFlags {
-  tierOverride: PerformanceTierOverride;
-  inputOverride: InputClassOverride;
-  lenisLerp: number;
-  lenisWheelMultiplier: number;
-  globalPower: boolean;
-  renderHeader: boolean;
-  textShineAnimation: boolean;
-  premiumTransitions: boolean;
-
-  parallaxBackground: boolean;
-  auroraText: boolean;
-  heroScrollAnimation: boolean;
-
-  renderVideoBlocks: boolean;
-  renderCardsBackground: boolean;
-  cardsBackdropBlur: boolean;
-  blockVideoTranslateZHigh: boolean;
-  videoProgressOrb: boolean;
-  playButtonBlur: boolean;
-
-  scrollTextBlur: boolean;
-  scrollTextOpacity: boolean;
-  scrollTextBlockOpacity: boolean;
-  scrollNumberAnimation: boolean;
-
-  morphingBackground: boolean;
-  bgGlowLights: boolean;
-  grid3d: boolean;
-
-  webglFluid: boolean;
-  webglFluidPressureHigh: boolean;
-  webglFluidSunrays: boolean;
-  webglFluidShading: boolean;
-
-  cardScrollGather: boolean;
-}
-
-export interface FlagMeta {
-  label: string;
-  category: string;
-  routes: RoutePath[];
-  device: TargetDevice;
-  desc: string;
-  dependsOn?: keyof EffectsDebugFlags;
-}
+export type {
+  EffectsDebugFlags,
+  FlagMeta,
+  InputClassOverride,
+  PerformanceTierOverride,
+  RoutePath,
+  TargetDevice,
+};
 
 export const FLAGS_METADATA: Record<
   Exclude<
@@ -254,37 +213,7 @@ export const FLAGS_METADATA: Record<
 const STORAGE_KEY = "4life_effects_debug";
 const LAST_PRESET_KEY = "4life_last_preset";
 
-const DEFAULTS: EffectsDebugFlags = {
-  tierOverride: "current",
-  inputOverride: "auto",
-  lenisLerp: DEFAULT_LENIS_LERP,
-  lenisWheelMultiplier: DEFAULT_LENIS_WHEEL_MULTIPLIER,
-  globalPower: true,
-  renderHeader: true,
-  textShineAnimation: true,
-  premiumTransitions: true,
-  parallaxBackground: true,
-  auroraText: true,
-  heroScrollAnimation: true,
-  renderVideoBlocks: true,
-  renderCardsBackground: true,
-  cardsBackdropBlur: true,
-  blockVideoTranslateZHigh: true,
-  videoProgressOrb: true,
-  playButtonBlur: true,
-  scrollTextBlur: true,
-  scrollTextOpacity: false,
-  scrollTextBlockOpacity: true,
-  scrollNumberAnimation: true,
-  morphingBackground: true,
-  bgGlowLights: true,
-  grid3d: true,
-  webglFluid: true,
-  webglFluidPressureHigh: true,
-  webglFluidSunrays: true,
-  webglFluidShading: true,
-  cardScrollGather: true,
-};
+const DEFAULTS: EffectsDebugFlags = { ...PROD_DEFAULT_EFFECTS_FLAGS };
 
 export const getPresetForTier = (tier: "low" | "medium" | "high"): Partial<EffectsDebugFlags> => {
   if (tier === "low") {
@@ -362,7 +291,7 @@ class EffectsDebugStore {
 
   constructor() {
     this.flags = this.load();
-    if (import.meta.env.DEV && typeof window !== "undefined") {
+    if (IS_DEBUG_TOOLS_ENABLED && typeof window !== "undefined") {
       updateLenisTuning({
         lerp: this.flags.lenisLerp,
         wheelMultiplier: this.flags.lenisWheelMultiplier,
@@ -371,7 +300,7 @@ class EffectsDebugStore {
   }
 
   private load(): EffectsDebugFlags {
-    if (typeof window === "undefined") return { ...DEFAULTS };
+    if (!IS_DEBUG_TOOLS_ENABLED || typeof window === "undefined") return { ...DEFAULTS };
     try {
       const specs = detectDeviceSpecs();
       const { tier: hardwareTier } = calculatePerformanceScore(specs);
@@ -600,7 +529,7 @@ class EffectsDebugStore {
   }
 }
 
-export const effectsDebugStore = new EffectsDebugStore();
+export const effectsDebugStore = /*#__PURE__*/ new EffectsDebugStore();
 
 export const getTierOverride = (): PerformanceTierOverride => {
   if (typeof window === "undefined") return "current";

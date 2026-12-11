@@ -1,9 +1,11 @@
 /**
  * @module src/utils/qrCodeSvg.ts
- * @description Self-contained QR Code generator (Byte Mode, Error Correction Level L, Versions 1–14)
+ * @description Self-contained QR Code generator (Byte Mode, Error Correction Level L, Versions 1–18)
  * with full GF(256) Reed-Solomon error correction and ISO/IEC 18004 mask scoring.
  * Zero external dependencies. Produces crisp boolean[][] matrices scannable by any smartphone camera.
  */
+
+export const MAX_QR_BYTE_CAPACITY = 718;
 
 export interface QrCodeMatrix {
   version: number;
@@ -74,6 +76,46 @@ const VERSION_SPECS: readonly VersionSpec[] = [
     ],
     alignmentCenters: [6, 26, 46, 66],
   },
+  {
+    version: 15,
+    totalCodewords: 655,
+    ecCodewordsPerBlock: 22,
+    groups: [
+      { blocks: 5, dataCodewords: 87 },
+      { blocks: 1, dataCodewords: 88 },
+    ],
+    alignmentCenters: [6, 26, 48, 70],
+  },
+  {
+    version: 16,
+    totalCodewords: 733,
+    ecCodewordsPerBlock: 24,
+    groups: [
+      { blocks: 5, dataCodewords: 98 },
+      { blocks: 1, dataCodewords: 99 },
+    ],
+    alignmentCenters: [6, 26, 50, 74],
+  },
+  {
+    version: 17,
+    totalCodewords: 815,
+    ecCodewordsPerBlock: 28,
+    groups: [
+      { blocks: 1, dataCodewords: 107 },
+      { blocks: 5, dataCodewords: 108 },
+    ],
+    alignmentCenters: [6, 30, 54, 78],
+  },
+  {
+    version: 18,
+    totalCodewords: 901,
+    ecCodewordsPerBlock: 30,
+    groups: [
+      { blocks: 5, dataCodewords: 120 },
+      { blocks: 1, dataCodewords: 121 },
+    ],
+    alignmentCenters: [6, 30, 56, 82],
+  },
 ];
 
 // Format information strings for EC Level L (01) and masks 0..7 (15-bit BCH(15,5) XOR 0x5412)
@@ -81,7 +123,7 @@ const FORMAT_BITS_L: readonly number[] = [
   0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976,
 ];
 
-// Version information strings for Versions 7..14 (18-bit BCH(18,6))
+// Version information strings for Versions 7..18 (18-bit BCH(18,6))
 const VERSION_BITS: Record<number, number> = {
   7: 0x07c94,
   8: 0x085bc,
@@ -91,6 +133,10 @@ const VERSION_BITS: Record<number, number> = {
   12: 0x0c762,
   13: 0x0d847,
   14: 0x0e60d,
+  15: 0x0f928,
+  16: 0x10b78,
+  17: 0x1145d,
+  18: 0x12a17,
 };
 
 // GF(256) lookup tables with primitive polynomial x^8 + x^4 + x^3 + x^2 + 1 (0x11d)

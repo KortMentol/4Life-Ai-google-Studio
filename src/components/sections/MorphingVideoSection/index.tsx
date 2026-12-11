@@ -38,6 +38,7 @@ import BiotechBackground, { OBSIDIAN_GRAIN_TILE_URL } from "@/components/effects
 import CustomCursor from "@/components/ui/CustomCursor";
 import { useDeviceProfile, useMediaQuery } from "@/hooks";
 import { useEffectsDebug } from "@/hooks/useEffectsDebug";
+import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
 
 import chapterQualityImg from "@/assets/images/video_chapter_quality_1795221773477.jpg";
 import chapterScienceImg from "@/assets/images/video_chapter_science_1795221772449.jpg";
@@ -532,7 +533,7 @@ const MorphingVideoSection: React.FC = () => {
       </div>
 
       {/* Plane 0B: Static 1.0× Matte Cinema Grain Coat (zero parallax crawl under Fade-to-Void; shared 15KB HTTP cache with preloader) */}
-      {(import.meta.env.DEV ? efxFlags.morphingBackground : true) && (
+      {(IS_DEBUG_TOOLS_ENABLED ? efxFlags.morphingBackground : true) && (
         <div
           data-biotech-grain="matte"
           aria-hidden="true"

@@ -47,7 +47,7 @@ const PerformanceDebugMobile: React.FC = () => {
   const compactFtTextRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    let animationId: number;
+    let animationId = 0;
     let lastTime = performance.now();
     let lastFrameTime = performance.now();
     const frameTimeHistory: number[] = [];
@@ -74,14 +74,21 @@ const PerformanceDebugMobile: React.FC = () => {
     });
 
     const performanceLoop = () => {
+      if (document.hidden) {
+        animationId = 0;
+        return;
+      }
+
       const currentTime = performance.now();
       const deltaTime = currentTime - lastFrameTime;
-      frameTimeHistory.push(deltaTime);
-      if (frameTimeHistory.length > 10) frameTimeHistory.shift();
+      if (deltaTime > 0 && deltaTime < 500) {
+        frameTimeHistory.push(deltaTime);
+        if (frameTimeHistory.length > 10) frameTimeHistory.shift();
+      }
 
-      if (currentTime - lastTime >= 500) {
+      if (currentTime - lastTime >= 500 && frameTimeHistory.length > 0) {
         const avgFrameTime = frameTimeHistory.reduce((a, b) => a + b, 0) / frameTimeHistory.length;
-        const calculatedFps = Math.round(1000 / avgFrameTime);
+        const calculatedFps = Math.round(1000 / Math.max(1, avgFrameTime));
         const calculatedFt = Math.round(avgFrameTime * 100) / 100;
 
         if (fpsTextRef.current) {
@@ -100,10 +107,30 @@ const PerformanceDebugMobile: React.FC = () => {
       lastFrameTime = currentTime;
       animationId = requestAnimationFrame(performanceLoop);
     };
-    performanceLoop();
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+          animationId = 0;
+        }
+      } else if (animationId === 0) {
+        const now = performance.now();
+        lastTime = now;
+        lastFrameTime = now;
+        frameTimeHistory.length = 0;
+        animationId = requestAnimationFrame(performanceLoop);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    if (!document.hidden) {
+      animationId = requestAnimationFrame(performanceLoop);
+    }
 
     return () => {
       unsubscribe();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (animationId) cancelAnimationFrame(animationId);
     };
   }, []);

@@ -1,9 +1,10 @@
 /**
  * @module src/components/ui/SoundWaveToggle.tsx
  * @description Precision 5-bar vertical acoustic equalizer controller for the Header capsule.
- * Syncs with fullscreen preloader sound unlock, plays /audio/backgroundSound.mp3
- * with smooth volume ramping, automatic ducking when video modals open or tab is hidden,
- * and refresh-rate-independent (60Hz-240Hz+) zero-idle-CPU SVG bar physics.
+ * Plays bundled ambient audio with smooth volume ramping on writable-volume platforms,
+ * automatic pause/resume ducking on iOS Safari (where `HTMLMediaElement.volume` is read-only),
+ * automatic ducking when video modals open or tab is hidden, and refresh-rate-independent
+ * (60Hz-240Hz+) zero-idle-CPU SVG bar physics.
  */
 
 import { backgroundAmbientAudio } from "@/assets/mediaAssets";
@@ -28,10 +29,20 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 const AUDIO_SRC = backgroundAmbientAudio;
 
-interface PreloaderAudioWindow extends Window {
-  __preloadSoundEnabled?: boolean;
-  __preloadAudio?: HTMLAudioElement;
-  __preloaderFinished?: boolean;
+/**
+ * Probes whether `HTMLMediaElement.volume` is writable (iOS Safari forces `volume === 1` read-only).
+ */
+function isAudioVolumeWritable(audio: HTMLAudioElement): boolean {
+  const prev = audio.volume;
+  const probe = prev > 0.5 ? 0.42 : 0.62;
+  try {
+    audio.volume = probe;
+    const changed = Math.abs(audio.volume - probe) < 0.05;
+    audio.volume = prev;
+    return changed;
+  } catch {
+    return false;
+  }
 }
 
 const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) => {
@@ -55,8 +66,8 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
   const eqStateRef = useRef<EqualizerPhysicsState>(createInitialEqualizerState());
 
   const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const canRampVolumeRef = useRef<boolean | null>(null);
   const fadeIntervalRef = useRef<number | null>(null);
-  const preloaderFadeTriggeredRef = useRef(false);
 
   const stopRaf = useCallback(() => {
     if (rafIdRef.current !== null) {
@@ -64,6 +75,13 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
       rafIdRef.current = null;
     }
     lastFrameTimeRef.current = null;
+  }, []);
+
+  const clearFadeTimer = useCallback(() => {
+    if (fadeIntervalRef.current !== null) {
+      window.clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
   }, []);
 
   const applyBarHeights = useCallback((heights: readonly number[]) => {
@@ -126,10 +144,26 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
 
   const rampVolume = useCallback(
     (audio: HTMLAudioElement, targetVol: number, durationMs: number, pauseAtEnd = false) => {
-      if (fadeIntervalRef.current !== null) {
-        window.clearInterval(fadeIntervalRef.current);
-        fadeIntervalRef.current = null;
+      clearFadeTimer();
+
+      if (canRampVolumeRef.current === null) {
+        canRampVolumeRef.current = isAudioVolumeWritable(audio);
       }
+
+      // iOS Safari enforces read-only audio.volume === 1: duck cleanly via pause/resume
+      if (!canRampVolumeRef.current) {
+        if (pauseAtEnd || targetVol <= 0.01) {
+          audio.pause();
+        } else if (audio.paused && isPlayingRef.current) {
+          audio.play().catch(() => {});
+        }
+        return;
+      }
+
+      if (targetVol > 0.01 && audio.paused && isPlayingRef.current) {
+        audio.play().catch(() => {});
+      }
+
       const steps = 24;
       const stepMs = Math.max(16, Math.round(durationMs / steps));
       const startVol = audio.volume;
@@ -140,15 +174,14 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
         const progress = Math.min(1, currentStep / steps);
         audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * progress));
         if (progress >= 1) {
-          if (fadeIntervalRef.current !== null) {
-            window.clearInterval(fadeIntervalRef.current);
-            fadeIntervalRef.current = null;
+          clearFadeTimer();
+          if (pauseAtEnd || targetVol <= 0.001) {
+            audio.pause();
           }
-          if (pauseAtEnd) audio.pause();
         }
       }, stepMs);
     },
-    [],
+    [clearFadeTimer],
   );
 
   const syncAudioPolicy = useCallback(
@@ -167,60 +200,21 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
       }
 
       if (!isPlayingRef.current || !audioElRef.current) return;
-      rampVolume(audioElRef.current, resolved.volume, durationMs, false);
+      rampVolume(audioElRef.current, resolved.volume, durationMs, resolved.volume <= 0.001);
     },
     [rampVolume, runEqualizerLoop, stopRaf],
   );
 
-  const adoptPreloaderAudio = useCallback(
-    (shouldFadeInImmediately: boolean) => {
-      const win = window as PreloaderAudioWindow;
-      if (!win.__preloadSoundEnabled) return;
-
-      if (!audioElRef.current) {
-        if (win.__preloadAudio) {
-          audioElRef.current = win.__preloadAudio;
-        } else {
-          const el = new Audio(AUDIO_SRC);
-          el.loop = true;
-          el.preload = "auto";
-          el.volume = 0;
-          audioElRef.current = el;
-          win.__preloadAudio = el;
-        }
-      }
-
-      if (!isPlayingRef.current) {
-        isPlayingRef.current = true;
-        setIsPlaying(true);
-        runEqualizerLoop();
-      }
-
-      if (shouldFadeInImmediately && !preloaderFadeTriggeredRef.current && audioElRef.current) {
-        preloaderFadeTriggeredRef.current = true;
-        const audio = audioElRef.current;
-        const resolved = resolveAudioDucking(modalAudioModeRef.current, isTabHiddenRef.current);
-        if (audio.paused) {
-          audio.play().catch(() => {});
-        }
-        rampVolume(audio, resolved.volume, 1400, false);
-      }
-    },
-    [rampVolume, runEqualizerLoop],
-  );
-
   const startAudio = useCallback(async () => {
-    const win = window as PreloaderAudioWindow;
     if (!audioElRef.current) {
-      if (win.__preloadAudio) {
-        audioElRef.current = win.__preloadAudio;
-      } else {
-        const el = new Audio(AUDIO_SRC);
-        el.loop = true;
-        el.preload = "auto";
+      const el = new Audio(AUDIO_SRC);
+      el.loop = true;
+      el.preload = "auto";
+      canRampVolumeRef.current = isAudioVolumeWritable(el);
+      if (canRampVolumeRef.current) {
         el.volume = 0;
-        audioElRef.current = el;
       }
+      audioElRef.current = el;
     }
 
     try {
@@ -230,7 +224,7 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
         return;
       }
       const resolved = resolveAudioDucking(modalAudioModeRef.current, isTabHiddenRef.current);
-      rampVolume(audioElRef.current, resolved.volume, 1200, false);
+      rampVolume(audioElRef.current, resolved.volume, 1200, resolved.volume <= 0.001);
     } catch {
       isPlayingRef.current = false;
       setIsPlaying(false);
@@ -249,7 +243,6 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
     setIsPlaying(next);
 
     if (next) {
-      preloaderFadeTriggeredRef.current = true;
       try {
         const navWithAudio = navigator as Navigator & { audioSession?: { type: string } };
         if (navWithAudio.audioSession) {
@@ -282,32 +275,6 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
     }
   }, [runEqualizerLoop]);
 
-  // Preloader sound handoff: adopt unlocked audio and smoothly ramp volume on outro start
-  useEffect(() => {
-    const win = window as PreloaderAudioWindow;
-
-    if (win.__preloadSoundEnabled) {
-      adoptPreloaderAudio(Boolean(win.__preloaderFinished));
-    }
-
-    const handlePreloaderSoundUnlock = () => {
-      adoptPreloaderAudio(Boolean(win.__preloaderFinished));
-    };
-
-    const handlePreloaderOutroStart = () => {
-      if (!win.__preloadSoundEnabled || !isPlayingRef.current) return;
-      adoptPreloaderAudio(true);
-    };
-
-    window.addEventListener("preloader-sound-unlock", handlePreloaderSoundUnlock);
-    window.addEventListener("preloader-outro-start", handlePreloaderOutroStart);
-
-    return () => {
-      window.removeEventListener("preloader-sound-unlock", handlePreloaderSoundUnlock);
-      window.removeEventListener("preloader-outro-start", handlePreloaderOutroStart);
-    };
-  }, [adoptPreloaderAudio]);
-
   // Independent tracking of modal audio policy vs browser tab visibility
   useEffect(() => {
     const handleModalState = (e: Event) => {
@@ -338,20 +305,14 @@ const SoundWaveToggle: React.FC<{ className?: string }> = ({ className = "" }) =
   useEffect(() => {
     return () => {
       stopRaf();
-      if (fadeIntervalRef.current !== null) {
-        window.clearInterval(fadeIntervalRef.current);
-      }
+      clearFadeTimer();
       if (audioElRef.current) {
-        const win = window as PreloaderAudioWindow;
-        if (win.__preloadAudio === audioElRef.current) {
-          win.__preloadAudio = undefined;
-        }
         audioElRef.current.pause();
         audioElRef.current.src = "";
         audioElRef.current = null;
       }
     };
-  }, [stopRaf]);
+  }, [stopRaf, clearFadeTimer]);
 
   return (
     <button

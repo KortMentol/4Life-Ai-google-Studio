@@ -1,4 +1,4 @@
-import { DetailedProduct } from "@/data/productsData";
+import { DetailedProduct, productsData } from "@/data/productsData";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ProductListContext,
@@ -6,18 +6,24 @@ import {
   ProductListItem,
 } from "./ProductListContext.helpers";
 import {
+  DEFAULT_MAX_QTY_PER_PRODUCT,
+  DEFAULT_MAX_TOTAL_CART_ITEMS,
+  hydrateCartItems,
   loadFromStorage,
   saveToStorage,
+  serializeCartItems,
   STORAGE_KEY,
 } from "./ProductListUtils";
 
-export const MAX_QTY_PER_PRODUCT = 10;
-export const MAX_TOTAL_CART_ITEMS = 30;
+export const MAX_QTY_PER_PRODUCT = DEFAULT_MAX_QTY_PER_PRODUCT;
+export const MAX_TOTAL_CART_ITEMS = DEFAULT_MAX_TOTAL_CART_ITEMS;
 
 const ProductListProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [items, setItems] = useState<ProductListItem[]>(loadFromStorage);
+  const [items, setItems] = useState<ProductListItem[]>(() =>
+    loadFromStorage(productsData),
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const openModal = useCallback(() => setIsModalOpen(true), []);
@@ -35,11 +41,17 @@ const ProductListProvider: React.FC<{ children: React.ReactNode }> = ({
         try {
           const parsed: unknown = event.newValue ? JSON.parse(event.newValue) : [];
           if (!Array.isArray(parsed)) return;
-          const newItems = parsed as ProductListItem[];
+          const hydrated = hydrateCartItems(
+            parsed,
+            productsData,
+            MAX_QTY_PER_PRODUCT,
+            MAX_TOTAL_CART_ITEMS,
+          );
           setItems((currentItems) => {
             const hasChanged =
-              JSON.stringify(currentItems) !== JSON.stringify(newItems);
-            return hasChanged ? newItems : currentItems;
+              JSON.stringify(serializeCartItems(currentItems)) !==
+              JSON.stringify(serializeCartItems(hydrated));
+            return hasChanged ? hydrated : currentItems;
           });
         } catch (error) {
           console.error(

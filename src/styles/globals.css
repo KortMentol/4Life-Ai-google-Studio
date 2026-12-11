@@ -37,8 +37,6 @@ html {
   position: relative;
   scroll-behavior: auto;
   cursor: default;
-  -webkit-user-select: none;
-  user-select: none;
 }
 
 body {
@@ -59,8 +57,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
   cursor: default;
-  -webkit-user-select: none;
-  user-select: none;
 }
 
 body.menu-open,
@@ -131,13 +127,19 @@ pre {
   color: #ffffff;
 }
 
-/* Eliminate accidental ghost image / link dragging on rapid clicks */
+/* Eliminate accidental ghost image / link dragging & chrome highlight on rapid clicks */
+header,
+nav,
+button,
+[role="button"],
+[role="tab"],
 img,
 svg,
 video,
 canvas,
 a {
   -webkit-user-drag: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 

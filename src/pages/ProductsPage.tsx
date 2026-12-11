@@ -43,19 +43,23 @@ const ProductsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialGroup = searchParams.get("group");
+  const urlGroup: CatalogFilterGroupId =
+    initialGroup && VALID_GROUP_IDS.has(initialGroup)
+      ? (initialGroup as CatalogFilterGroupId)
+      : "all";
   const urlQuery = searchParams.get("q") ?? "";
-  const [activeGroup, setActiveGroup] = useState<CatalogFilterGroupId>(
-    initialGroup && VALID_GROUP_IDS.has(initialGroup) ? (initialGroup as CatalogFilterGroupId) : "all",
-  );
+  const [activeGroup, setActiveGroup] = useState<CatalogFilterGroupId>(urlGroup);
   const [searchQuery, setSearchQuery] = useState(urlQuery);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [addedProgramId, setAddedProgramId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (urlQuery) {
-      setSearchQuery(urlQuery);
-    }
+    setSearchQuery(urlQuery);
   }, [urlQuery]);
+
+  useEffect(() => {
+    setActiveGroup(urlGroup);
+  }, [urlGroup]);
 
   const catalogAnchorRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -143,6 +147,7 @@ const ProductsPage: React.FC = () => {
       (prev) => {
         const next = new URLSearchParams(prev);
         next.delete("group");
+        next.delete("q");
         return next;
       },
       { replace: true },

@@ -51,7 +51,7 @@ class Simulation {
   private bloomFramebuffers: FBO[] = [];
   private ditheringTexture: TextureInfo;
   private displayMaterial: Material;
-  private lastUpdateTime: number = Date.now();
+  private lastUpdateTime: number = typeof performance !== "undefined" ? performance.now() : 0;
   private colorUpdateTimer = 0.0;
   private _dye!: DoubleFBO;
   private _velocity!: DoubleFBO;
@@ -115,6 +115,7 @@ class Simulation {
     }
 
     if (!this.hasStarted) {
+      this.lastUpdateTime = performance.now();
       this.update();
 
       this.canvas.addEventListener("mousedown", this.handleMouseDown);
@@ -157,7 +158,7 @@ class Simulation {
     for (const p of this.pointers) {
       p.reset();
     }
-    this.lastUpdateTime = Date.now();
+    this.lastUpdateTime = performance.now();
 
     if (!this.gl || this.gl.isContextLost()) return;
 
@@ -200,34 +201,32 @@ class Simulation {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
+  private deleteFBO(fbo: FBO | null | undefined) {
+    if (!fbo || !this.gl || this.gl.isContextLost()) return;
+    if (fbo.texture) this.gl.deleteTexture(fbo.texture);
+    if (fbo.fbo) this.gl.deleteFramebuffer(fbo.fbo);
+  }
+
+  private deleteDoubleFBO(doubleFbo: DoubleFBO | null | undefined) {
+    if (!doubleFbo) return;
+    this.deleteFBO(doubleFbo.read);
+    this.deleteFBO(doubleFbo.write);
+  }
+
   public destroy() {
     this.stop();
     this.pointers = [];
 
-    const deleteFBO = (fbo: FBO | null | undefined) => {
-      if (fbo && fbo.texture && this.gl) this.gl.deleteTexture(fbo.texture);
-      if (fbo && fbo.fbo && this.gl) this.gl.deleteFramebuffer(fbo.fbo);
-    };
-
-    if (this._dye) {
-      deleteFBO(this._dye.read);
-      deleteFBO(this._dye.write);
-    }
-    if (this._velocity) {
-      deleteFBO(this._velocity.read);
-      deleteFBO(this._velocity.write);
-    }
-    if (this._pressure) {
-      deleteFBO(this._pressure.read);
-      deleteFBO(this._pressure.write);
-    }
-
-    deleteFBO(this._divergence);
-    deleteFBO(this._curl);
-    deleteFBO(this._bloom);
-    deleteFBO(this._sunrays);
-    deleteFBO(this._sunraysTemp);
-    this.bloomFramebuffers.forEach(deleteFBO);
+    this.deleteDoubleFBO(this._dye);
+    this.deleteDoubleFBO(this._velocity);
+    this.deleteDoubleFBO(this._pressure);
+    this.deleteFBO(this._divergence);
+    this.deleteFBO(this._curl);
+    this.deleteFBO(this._bloom);
+    this.deleteFBO(this._sunrays);
+    this.deleteFBO(this._sunraysTemp);
+    this.bloomFramebuffers.forEach((fbo) => this.deleteFBO(fbo));
+    this.bloomFramebuffers.length = 0;
 
     if (this.gl) {
       const extension = this.gl.getExtension("WEBGL_lose_context");
@@ -338,6 +337,10 @@ class Simulation {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
 
     const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    if (fbo) gl.deleteFramebuffer(fbo);
+    if (texture) gl.deleteTexture(texture);
     return status === gl.FRAMEBUFFER_COMPLETE;
   }
 
@@ -483,6 +486,7 @@ class Simulation {
         filtering,
       );
 
+    this.deleteFBO(this._divergence);
     this._divergence = this.createFBO(
       simRes.width,
       simRes.height,
@@ -491,7 +495,9 @@ class Simulation {
       texType,
       this.gl.NEAREST,
     );
+    this.deleteFBO(this._curl);
     this._curl = this.createFBO(simRes.width, simRes.height, r.internalFormat, r.format, texType, this.gl.NEAREST);
+    this.deleteDoubleFBO(this._pressure);
     this._pressure = this.createDoubleFBO(
       simRes.width,
       simRes.height,
@@ -570,6 +576,7 @@ class Simulation {
     this.programs.copyProgram.bind();
     this.gl.uniform1i(this.programs.copyProgram.uniforms["uTexture"]!, target.attach(0));
     this.blit(newFBO);
+    this.deleteFBO(target);
     return newFBO;
   }
 
@@ -584,6 +591,7 @@ class Simulation {
   ): DoubleFBO {
     if (target.width === w && target.height === h) return target;
     target.read = this.resizeFBO(target.read, w, h, internalFormat, format, type, param);
+    this.deleteFBO(target.write);
     target.write = this.createFBO(w, h, internalFormat, format, type, param);
     target.width = w;
     target.height = h;
@@ -634,8 +642,12 @@ class Simulation {
     const rgba = this.ext.formatRGBA;
     const filtering = this.ext.supportLinearFiltering ? this.gl.LINEAR : this.gl.NEAREST;
 
+    this.deleteFBO(this._bloom);
     this._bloom = this.createFBO(res.width, res.height, rgba.internalFormat, rgba.format, texType, filtering);
 
+    for (const oldFbo of this.bloomFramebuffers) {
+      this.deleteFBO(oldFbo);
+    }
     this.bloomFramebuffers.length = 0;
     for (let i = 0; i < this.bloomIterations; i++) {
       const width = res.width >> (i + 1);
@@ -655,6 +667,8 @@ class Simulation {
     const r = this.ext.formatR;
     const filtering = this.ext.supportLinearFiltering ? this.gl.LINEAR : this.gl.NEAREST;
 
+    this.deleteFBO(this._sunrays);
+    this.deleteFBO(this._sunraysTemp);
     this._sunrays = this.createFBO(res.width, res.height, r.internalFormat, r.format, texType, filtering);
     this._sunraysTemp = this.createFBO(res.width, res.height, r.internalFormat, r.format, texType, filtering);
   }
@@ -750,9 +764,9 @@ class Simulation {
   }
 
   private calcDeltaTime(): number {
-    const now = Date.now();
+    const now = performance.now();
     let dt = (now - this.lastUpdateTime) / 1000;
-    dt = Math.min(dt, 0.016666);
+    dt = Math.min(Math.max(dt, 0.001), 0.016666);
     this.lastUpdateTime = now;
     return dt;
   }
@@ -1031,6 +1045,7 @@ class Simulation {
     this.render(target);
 
     const texture = Screenshot.framebufferToTexture(target, this.gl);
+    this.deleteFBO(target);
     const normalizedTexture = Screenshot.normalizeTexture(texture, target.width, target.height);
 
     const captureCanvas = Screenshot.textureToCanvas(normalizedTexture, target.width, target.height);

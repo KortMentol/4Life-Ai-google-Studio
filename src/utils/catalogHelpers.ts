@@ -359,6 +359,8 @@ export function filterProducts(
     if (!normalizedQuery) return true;
 
     const haystack = [
+      product.id,
+      OFFICIAL_4LIFE_ASCII_BY_ID[product.id] ?? "",
       product.name,
       product.shortDescription,
       product.mainDescription,
@@ -443,6 +445,7 @@ export function buildNormalizedGallery(
 }
 
 export interface OrderLineItem {
+  id?: string;
   name: string;
   quantity: number;
   lp: number;
@@ -550,46 +553,194 @@ function compactProductLabel(name: string): string {
   return formatCompactFormulaName(name);
 }
 
+const OFFICIAL_4LIFE_ASCII_BY_ID: Readonly<Record<string, string>> = {
+  "tf-classic": "TF Classic",
+  "tf-trifactor": "TF Tri-Factor",
+  "tf-plus": "TF Plus",
+  renuvo: "Renuvo",
+  "riovida-burst": "RioVida Burst",
+  "protf-chocolate": "PRO-TF Choc",
+  "protf-vanilla": "PRO-TF Van",
+  burn: "Burn",
+  "transform-men": "TransForm Men",
+  cardio: "TF Cardio",
+  glucoach: "TF Glucoach",
+  recall: "TF Recall",
+  bellevie: "TF BelleVie",
+  "super-detox": "Super Detox",
+  "pre-o-biotics": "Pre/O Biotics",
+  collagen: "TF Collagen",
+  "energy-go-stix": "Energy Go Stix",
+};
+
+const OFFICIAL_4LIFE_ASCII_BY_NAME: Readonly<Record<string, string>> = {
+  "трансфер фактор классик": "TF Classic",
+  "трай-фактор формула": "TF Tri-Factor",
+  "трансфер фактор плюс": "TF Plus",
+  ренуво: "Renuvo",
+  "риовида бёрст": "RioVida Burst",
+  "риовида берст": "RioVida Burst",
+  "про-тф шоколад": "PRO-TF Choc",
+  "про-тф ванильный крем": "PRO-TF Van",
+  "4lifetransform бёрн": "Burn",
+  "4lifetransform берн": "Burn",
+  "4lifetransform для мужчин": "TransForm Men",
+  "трансфер фактор кардио": "TF Cardio",
+  "трансфер фактор глюкоуч": "TF Glucoach",
+  "трансфер фактор реколл": "TF Recall",
+  "трансфер фактор белл ви": "TF BelleVie",
+  "супер детокс": "Super Detox",
+  "пре/о биотики": "Pre/O Biotics",
+  "трансфер фактор коллаген": "TF Collagen",
+  "энерджи гоу стикс": "Energy Go Stix",
+};
+
+const CYRILLIC_TO_LATIN: Readonly<Record<string, string>> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z",
+  и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+  с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "sch",
+  ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+};
+
+function transliterateToAscii(input: string): string {
+  let out = "";
+  for (const ch of input) {
+    const lower = ch.toLowerCase();
+    const mapped = CYRILLIC_TO_LATIN[lower];
+    if (mapped !== undefined) {
+      out += ch !== lower && mapped.length > 0
+        ? mapped.charAt(0).toUpperCase() + mapped.slice(1)
+        : mapped;
+    } else if (/^[\x20-\x7e]$/.test(ch)) {
+      out += ch;
+    }
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function compactAsciiProductLabel(item: Pick<OrderLineItem, "id" | "name">): string {
+  if (item.id && OFFICIAL_4LIFE_ASCII_BY_ID[item.id]) {
+    return OFFICIAL_4LIFE_ASCII_BY_ID[item.id]!;
+  }
+  const normalized = item.name.trim().toLowerCase();
+  if (OFFICIAL_4LIFE_ASCII_BY_NAME[normalized]) {
+    return OFFICIAL_4LIFE_ASCII_BY_NAME[normalized]!;
+  }
+  return transliterateToAscii(formatCompactFormulaName(item.name)).slice(0, 18);
+}
+
+export interface CompactQrOrderPayload {
+  readonly text: string;
+  readonly url: string;
+  readonly encoding: "ru" | "ascii";
+  readonly isTruncated: boolean;
+  readonly omittedCount: number;
+}
+
+const RUSSIAN_QR_MAX_URL_BYTES = 360;
+const MAX_QR_URL_BYTES = 700;
+
+/**
+ * Formats a smartphone-scannable RC 67 WhatsApp QR payload with zero silent truncation
+ * across the entire 17-product 4Life EAEU catalog (and 25+ custom line items):
+ *  - Small orders (1–3 items, <= 360 URL bytes): native Russian text in QR Versions 6–12.
+ *  - Larger orders (4–30+ items, <= 700 URL bytes): official 4Life ASCII bottle names
+ *    (6x smaller than percent-encoded Cyrillic), fitting all 17 catalog items into ~370 bytes
+ *    (QR Version 12–13) and 30+ items into QR Versions 15–18 (max 718 bytes at EC Level L).
+ */
+export function buildCompactQrOrderPayload(
+  items: readonly OrderLineItem[],
+  phoneDigits: string = "79296811022",
+  partnerId: string = "12299550",
+): CompactQrOrderPayload {
+  const prefix = `https://wa.me/${phoneDigits}?text=`;
+  const totalLp = calculateTotalLp(items);
+
+  // 1. Prefer readable Russian when the entire order fits comfortably in a low-density QR
+  const ruHeader = `РЦ67 ID ${partnerId}:`;
+  const ruFooter = `Итого ${totalLp} LP`;
+  const ruLines = items.map((item) => `- ${compactProductLabel(item.name)} x${item.quantity}`);
+  const ruText = [ruHeader, ...ruLines, ruFooter].join("\n");
+  const ruUrl = `${prefix}${encodeURIComponent(ruText)}`;
+  if (ruUrl.length <= RUSSIAN_QR_MAX_URL_BYTES) {
+    return {
+      text: ruText,
+      url: ruUrl,
+      encoding: "ru",
+      isTruncated: false,
+      omittedCount: 0,
+    };
+  }
+
+  // 2. Multi-line official 4Life ASCII bottle labels (all 17 catalog products fit in ~395 bytes, QR v13)
+  const asciiHeader = `RC67 ID ${partnerId}:`;
+  const asciiFooter = `Total ${totalLp} LP`;
+  const asciiLines = items.map((item) => `${compactAsciiProductLabel(item)} x${item.quantity}`);
+  const asciiMultiText = [asciiHeader, ...asciiLines, asciiFooter].join("\n");
+  const asciiMultiUrl = `${prefix}${encodeURIComponent(asciiMultiText)}`;
+  if (asciiMultiUrl.length <= MAX_QR_URL_BYTES) {
+    return {
+      text: asciiMultiText,
+      url: asciiMultiUrl,
+      encoding: "ascii",
+      isTruncated: false,
+      omittedCount: 0,
+    };
+  }
+
+  // 3. Single-line comma-separated ASCII for 25–40+ item orders
+  const asciiInlineList = items
+    .map((item) => `${compactAsciiProductLabel(item)} x${item.quantity}`)
+    .join(", ");
+  const asciiInlineText = `RC67 ID ${partnerId}: ${asciiInlineList} (${totalLp} LP)`;
+  const asciiInlineUrl = `${prefix}${encodeURIComponent(asciiInlineText)}`;
+  if (asciiInlineUrl.length <= MAX_QR_URL_BYTES) {
+    return {
+      text: asciiInlineText,
+      url: asciiInlineUrl,
+      encoding: "ascii",
+      isTruncated: false,
+      omittedCount: 0,
+    };
+  }
+
+  // 4. Hard safety cap (only reached on huge synthetic 40+ item lists): never exceed QR v18-L
+  const chosen: string[] = [];
+  let omittedCount = 0;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (!item) continue;
+    const token = `${compactAsciiProductLabel(item)} x${item.quantity}`;
+    const remaining = items.length - (i + 1);
+    const suffix = remaining > 0 ? `, +${remaining} (${totalLp} LP)` : ` (${totalLp} LP)`;
+    const draft = `RC67 ID ${partnerId}: ${[...chosen, token].join(", ")}${suffix}`;
+    if (prefix.length + encodeURIComponent(draft).length <= MAX_QR_URL_BYTES) {
+      chosen.push(token);
+    } else {
+      omittedCount = items.length - i;
+      break;
+    }
+  }
+  const finalSuffix = omittedCount > 0 ? `, +${omittedCount} (${totalLp} LP)` : ` (${totalLp} LP)`;
+  const finalText = `RC67 ID ${partnerId}: ${chosen.join(", ")}${finalSuffix}`;
+  return {
+    text: finalText,
+    url: `${prefix}${encodeURIComponent(finalText)}`,
+    encoding: "ascii",
+    isTruncated: omittedCount > 0,
+    omittedCount,
+  };
+}
+
 /**
  * Formats a compact RC 67 order message tailored for instant smartphone QR scanning.
- * Keeps total UTF-8 percent-encoded WhatsApp URL strictly <= 225 bytes (QR Version 5–9).
  */
 export function buildCompactQrOrderMessage(
   items: readonly OrderLineItem[],
   partnerId: string = "12299550",
   _distributorCompactName: string = "Тощев А.",
 ): string {
-  const totalLp = calculateTotalLp(items);
-  const header = `РЦ67 ID ${partnerId}:`;
-  const footer = `Итого ${totalLp} LP`;
-
-  const MAX_URL_BYTES = 225;
-  const basePrefixLen = "https://wa.me/79296811022?text=".length;
-
-  const chosenLines: string[] = [];
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    if (!item) continue;
-    const candidateLine = `- ${compactProductLabel(item.name)} x${item.quantity}`;
-    const remaining = items.length - (i + 1);
-    const tail = remaining > 0 ? [`+${remaining}`, footer] : [footer];
-    const draft = [header, ...chosenLines, candidateLine, ...tail].join("\n");
-    const encodedLen = basePrefixLen + encodeURIComponent(draft).length;
-
-    if (encodedLen <= MAX_URL_BYTES) {
-      chosenLines.push(candidateLine);
-    } else if (chosenLines.length === 0) {
-      const shortName = compactProductLabel(item.name).slice(0, 12);
-      chosenLines.push(`- ${shortName} x${item.quantity}`);
-      if (remaining > 0) chosenLines.push(`+${remaining}`);
-      break;
-    } else {
-      chosenLines.push(`+${items.length - i}`);
-      break;
-    }
-  }
-
-  return [header, ...chosenLines, footer].join("\n");
+  return buildCompactQrOrderPayload(items, "79296811022", partnerId).text;
 }
 
 export function buildCompactQrWhatsAppUrl(
@@ -597,8 +748,7 @@ export function buildCompactQrWhatsAppUrl(
   phoneDigits: string = "79296811022",
   partnerId: string = "12299550",
 ): string {
-  const compactText = buildCompactQrOrderMessage(items, partnerId);
-  return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(compactText)}`;
+  return buildCompactQrOrderPayload(items, phoneDigits, partnerId).url;
 }
 
 /**

@@ -14,7 +14,7 @@ import { useProductList } from "@/hooks/useProductList";
 import { lenis } from "@/lib/lenis";
 import { siteConfig } from "@/site-config/site";
 import {
-  buildCompactQrWhatsAppUrl,
+  buildCompactQrOrderPayload,
   buildConsultationMessage,
   buildRc67OrderMessage,
   buildTelegramOrderUrl,
@@ -160,9 +160,9 @@ const ProductListModal: React.FC = () => {
     [rc67OrderText],
   );
 
-  const compactQrUrl = useMemo(() => {
+  const qrPayload = useMemo(() => {
     const digits = siteConfig.office.phoneRaw.replace(/\D/g, "");
-    return buildCompactQrWhatsAppUrl(enrichedItems, digits, siteConfig.distributor.fourLifeId);
+    return buildCompactQrOrderPayload(enrichedItems, digits, siteConfig.distributor.fourLifeId);
   }, [enrichedItems]);
 
   const alexTelegramUrl = useMemo(
@@ -172,13 +172,15 @@ const ProductListModal: React.FC = () => {
 
   const qrData = useMemo(() => {
     if (!isOpen || enrichedItems.length === 0) return null;
-    const matrix = generateQrMatrix(compactQrUrl);
+    const matrix = generateQrMatrix(qrPayload.url);
     return {
       version: matrix.version,
       size: matrix.size,
       pathD: qrMatrixToSvgPath(matrix.modules),
+      isTruncated: qrPayload.isTruncated,
+      omittedCount: qrPayload.omittedCount,
     };
-  }, [isOpen, enrichedItems.length, compactQrUrl]);
+  }, [isOpen, enrichedItems.length, qrPayload]);
 
   const stopDustLoop = useCallback(() => {
     if (dustRafRef.current !== null) {
@@ -972,20 +974,21 @@ const ProductListModal: React.FC = () => {
                                       aria-label="QR-код для отправки заказа в WhatsApp"
                                     >
                                       <svg
-                                        width="104"
-                                        height="104"
-                                        viewBox={`-3 -3 ${qrData.size + 6} ${qrData.size + 6}`}
+                                        width="136"
+                                        height="136"
+                                        viewBox={`-4 -4 ${qrData.size + 8} ${qrData.size + 8}`}
                                         shapeRendering="crispEdges"
                                         role="img"
                                         aria-label="QR-код заказа WhatsApp"
                                         data-cart-qr-svg
                                         data-qr-version={qrData.version}
+                                        data-qr-truncated={qrData.isTruncated ? "true" : "false"}
                                       >
                                         <rect
-                                          x="-3"
-                                          y="-3"
-                                          width={qrData.size + 6}
-                                          height={qrData.size + 6}
+                                          x="-4"
+                                          y="-4"
+                                          width={qrData.size + 8}
+                                          height={qrData.size + 8}
                                           fill="#ffffff"
                                         />
                                         <path d={qrData.pathD} fill="#03050a" />
@@ -1000,7 +1003,9 @@ const ProductListModal: React.FC = () => {
                                       </span>
                                     </div>
                                     <p className="text-xs text-slate-300 leading-relaxed text-pretty">
-                                      Наведите камеру смартфона — готовый чек сразу откроется в WhatsApp.
+                                      {qrData?.isTruncated
+                                        ? "Заказ очень большой для QR — удобнее отправить полный список кнопкой WhatsApp/Telegram или скопировать текст."
+                                        : "Наведите камеру смартфона — готовый чек сразу откроется в WhatsApp."}
                                     </p>
                                   </div>
                                 </div>

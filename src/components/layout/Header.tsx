@@ -37,13 +37,13 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
   const isDesktopNav = useMediaQuery("(min-width: 1024px)");
 
   const headerRef = useRef<HTMLElement>(null);
-  const isMenuAnimatingRef = useRef(false);
+  const [isMenuAnimating, setIsMenuAnimating] = useState(false);
   const [modalVisible, setModalVisible] = useState(true);
-  const [, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const isModalOpenRef = useRef(false);
 
   const { showHeader } = useNativeScroll({
-    disabled: isMenuOpen || isMenuAnimatingRef.current || isModalOpenRef.current,
+    disabled: isMenuOpen || isMenuAnimating || isModalOpen,
   });
 
   useEffect(() => {
@@ -73,13 +73,13 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
         .timeline({
           paused: true,
           onStart: () => {
-            isMenuAnimatingRef.current = true;
+            setIsMenuAnimating(true);
           },
           onComplete: () => {
-            isMenuAnimatingRef.current = false;
+            setIsMenuAnimating(false);
           },
           onReverseComplete: () => {
-            isMenuAnimatingRef.current = false;
+            setIsMenuAnimating(false);
           },
         })
         .to(header, {

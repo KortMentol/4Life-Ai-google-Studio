@@ -471,6 +471,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
           slot.readyAlpha = 1;
         }
         dirty = true;
+        rafLoop.wake();
       };
 
       const uncachedIndices: number[] = [];
@@ -609,6 +610,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
       }
 
       dirty = true;
+      rafLoop.wake();
     };
 
     const clearCanvasIfNeeded = () => {
@@ -723,6 +725,10 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
         return;
       }
 
+      if (anyAnimating) {
+        rafLoop.wake();
+      }
+
       dirty = false;
       isCanvasCleared = false;
 
@@ -820,6 +826,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
           if (!runtimeBlocks[0]?.initialized) {
             syncGeometryCache(true);
           }
+          rafLoop.wake();
         } else {
           clearCanvasIfNeeded();
         }
@@ -845,6 +852,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
       const secRect = section.getBoundingClientRect();
       isNearSection = secRect.bottom >= -350 && secRect.top <= window.innerHeight + 350;
       dirty = true;
+      rafLoop.wake();
       if (!pausedRef.current && !document.hidden && isNearSection) {
         onTick(window.scrollY);
       }
@@ -905,7 +913,7 @@ export const Grid3DCanvas: React.FC<Grid3DCanvasProps> = ({ sectionRef, blocks, 
     canvas.addEventListener("webglcontextlost", onContextLost);
     canvas.addEventListener("webglcontextrestored", onContextRestored);
 
-    const unsubRaf = rafLoop.subscribe(onTick);
+    const unsubRaf = rafLoop.subscribe(onTick, { idleSleep: true });
 
     return () => {
       disposed = true;

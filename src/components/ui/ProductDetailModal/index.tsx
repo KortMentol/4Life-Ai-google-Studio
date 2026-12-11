@@ -118,16 +118,6 @@ const ProductDetailModal = forwardRef<ProductDetailModalHandle, ProductDetailMod
       return () => window.clearTimeout(timer);
     }, [isOpen, dragY]);
 
-    useEffect(() => {
-      if (useMobileSheet) return;
-      document.body.style.setProperty("--header-y", isOpen ? "-130%" : "0%");
-      document.body.style.setProperty("--header-opacity", isOpen ? "0" : "1");
-      return () => {
-        document.body.style.setProperty("--header-y", "0%");
-        document.body.style.setProperty("--header-opacity", "1");
-      };
-    }, [isOpen, useMobileSheet]);
-
     const navigateTo = useCallback(
       (id: string) => {
         setSearchParams(

@@ -1,9 +1,11 @@
 /**
  * @module src/hooks/usePerformanceTier.ts
  * @description Reactive 6-Bucket Performance Hooks (`usePerformanceTier`, `useDeviceProfile`, `useDeviceBucket`).
- * Automatically integrates async WebGPU refinement, Runtime Frame-Time Governor, and DEV tier overrides.
+ * Automatically integrates async WebGPU refinement, Runtime Frame-Time Governor, and DEV/QA tier overrides.
+ * Production builds (`npm run build`) dead-code-eliminate all `effectsDebugStore` references cleanly.
  */
 
+import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
 import {
   type DeviceBucket,
   type DeviceProfile,
@@ -14,11 +16,11 @@ import {
   startRuntimeGovernor,
   subscribeDeviceProfile,
 } from "@/utils/devicePerformance/devicePerformance";
+import type { InputClassOverride } from "@/utils/effectsDebug/effectsDebugDefaults";
 import {
   effectsDebugStore,
   getInputOverride,
   getTierOverride,
-  type InputClassOverride,
 } from "@/utils/effectsDebug/effectsDebugStore";
 import { useEffect, useState } from "react";
 
@@ -39,8 +41,8 @@ function ensureRuntimeBoot(): DeviceProfile {
   const initial = detectDeviceProfile();
   if (typeof window !== "undefined" && !bootInitStarted) {
     bootInitStarted = true;
-    const activeTier = import.meta.env.DEV ? effectsDebugStore.activeTier : initial.tier;
-    const devInput = import.meta.env.DEV ? getInputOverride() : "auto";
+    const activeTier = IS_DEBUG_TOOLS_ENABLED ? effectsDebugStore.activeTier : initial.tier;
+    const devInput: InputClassOverride = IS_DEBUG_TOOLS_ENABLED ? getInputOverride() : "auto";
     const activeInput: InputClass = devInput === "auto" ? initial.inputClass : devInput;
     syncHtmlPerfAttributes(activeTier, activeInput);
 
@@ -48,12 +50,12 @@ function ensureRuntimeBoot(): DeviceProfile {
 
     startRuntimeGovernor(
       (downgraded) => {
-        const isDevOverride = import.meta.env.DEV && getTierOverride() !== "current";
+        const isDevOverride = IS_DEBUG_TOOLS_ENABLED && getTierOverride() !== "current";
         if (!isDevOverride) {
           syncHtmlPerfAttributes(downgraded.tier, downgraded.inputClass);
         }
       },
-      () => import.meta.env.DEV && getTierOverride() !== "current",
+      () => IS_DEBUG_TOOLS_ENABLED && getTierOverride() !== "current",
     );
   }
   return initial;
@@ -67,37 +69,32 @@ if (typeof window !== "undefined") {
   }
 }
 
-export const useDeviceProfile = (): DeviceProfile => {
+const useDeviceProfileLiveDebug = (): DeviceProfile => {
   const [profile, setProfile] = useState<DeviceProfile>(() => ensureRuntimeBoot());
   const [devTier, setDevTier] = useState<PerformanceTier>(() =>
-    import.meta.env.DEV && typeof window !== "undefined"
-      ? effectsDebugStore.activeTier
-      : profile.tier,
+    typeof window !== "undefined" ? effectsDebugStore.activeTier : profile.tier,
   );
   const [devInputOverride, setDevInputOverride] = useState<InputClassOverride>(() =>
-    import.meta.env.DEV && typeof window !== "undefined" ? getInputOverride() : "auto",
+    typeof window !== "undefined" ? getInputOverride() : "auto",
   );
 
   useEffect(() => {
-    const unsubProfile = subscribeDeviceProfile((next) => {
+    return subscribeDeviceProfile((next) => {
       setProfile(next);
     });
-    return unsubProfile;
   }, []);
 
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    const unsub = effectsDebugStore.subscribe((nextFlags) => {
+    return effectsDebugStore.subscribe((nextFlags) => {
       setDevTier(effectsDebugStore.activeTier);
       const nextInput = nextFlags.inputOverride;
       setDevInputOverride(nextInput === "desktop" || nextInput === "touch" ? nextInput : "auto");
     });
-    return unsub;
   }, []);
 
-  const effectiveTier = import.meta.env.DEV ? devTier : profile.tier;
+  const effectiveTier = devTier;
   const effectiveInputClass: InputClass =
-    import.meta.env.DEV && devInputOverride !== "auto" ? devInputOverride : profile.inputClass;
+    devInputOverride !== "auto" ? devInputOverride : profile.inputClass;
   const effectiveBucket: DeviceBucket = `${effectiveInputClass}-${effectiveTier}`;
 
   useEffect(() => {
@@ -126,6 +123,26 @@ export const useDeviceProfile = (): DeviceProfile => {
             : Math.min(profile.pixelRatio, 1.5),
   };
 };
+
+const useDeviceProfileProd = (): DeviceProfile => {
+  const [profile, setProfile] = useState<DeviceProfile>(() => ensureRuntimeBoot());
+
+  useEffect(() => {
+    return subscribeDeviceProfile((next) => {
+      setProfile(next);
+    });
+  }, []);
+
+  useEffect(() => {
+    syncHtmlPerfAttributes(profile.tier, profile.inputClass);
+  }, [profile.tier, profile.inputClass]);
+
+  return profile;
+};
+
+export const useDeviceProfile: () => DeviceProfile = IS_DEBUG_TOOLS_ENABLED
+  ? useDeviceProfileLiveDebug
+  : useDeviceProfileProd;
 
 export const usePerformanceTier = (): PerformanceTier => {
   return useDeviceProfile().tier;

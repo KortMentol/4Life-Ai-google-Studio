@@ -3,11 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {
+  buildCompactQrOrderPayload,
   buildNormalizedGallery,
   calculateProductCourseMetrics,
+  filterProducts,
   formatCompactFormulaName,
   formatDaysRu,
+  type OrderLineItem,
 } from "./catalogHelpers";
+import { generateQrMatrix, MAX_QR_BYTE_CAPACITY } from "./qrCodeSvg";
 
 const ALL_17_PRODUCT_IDS = [
   "tf-classic",
@@ -288,5 +292,108 @@ test("Catalog source files contain zero stock URLs, zero banned MLM/medical clai
       );
     }
   }
+});
+
+test("buildCompactQrOrderPayload uses Russian for small orders and fits ALL 17 products (and 25 items) without truncation", () => {
+  // 1. Small 2-item order -> crisp Russian text
+  const smallItems: OrderLineItem[] = [
+    { id: "tf-classic", name: "Трансфер Фактор Классик", quantity: 1, lp: 38 },
+    { id: "tf-plus", name: "Трансфер Фактор Плюс", quantity: 2, lp: 50 },
+  ];
+  const smallPayload = buildCompactQrOrderPayload(smallItems, "79296811022", "12299550");
+  assert.equal(smallPayload.encoding, "ru");
+  assert.equal(smallPayload.isTruncated, false);
+  assert.equal(smallPayload.omittedCount, 0);
+  assert.ok(smallPayload.text.includes("ТФ Классик x1"));
+  assert.ok(smallPayload.text.includes("ТФ Плюс x2"));
+
+  // 2. Full 17-product 4Life RF catalog simultaneously -> zero truncation, fits QR <= Version 14
+  const all17Items: OrderLineItem[] = ALL_17_PRODUCT_IDS.map((id, index) => ({
+    id,
+    name: `Продукт ${index + 1}`,
+    quantity: (index % 3) + 1,
+    lp: 40,
+  }));
+  const full17 = buildCompactQrOrderPayload(all17Items, "79296811022", "12299550");
+  assert.equal(full17.encoding, "ascii");
+  assert.equal(full17.isTruncated, false);
+  assert.equal(full17.omittedCount, 0);
+  assert.ok(full17.url.length <= MAX_QR_BYTE_CAPACITY, `17-item QR URL too long: ${full17.url.length}`);
+  assert.ok(full17.text.includes("TF Classic x1"));
+  assert.ok(full17.text.includes("Energy Go Stix x2"));
+  assert.ok(!full17.text.includes("+"), "17-item QR payload must never truncate with +N");
+
+  const matrix17 = generateQrMatrix(full17.url);
+  assert.ok(matrix17.version <= 14, `Expected 17-item QR version <= 14, got v${matrix17.version}`);
+  assert.equal(matrix17.size, matrix17.version * 4 + 17);
+
+  // 3. Large 25-item order -> still fits cleanly inside QR Versions 15–18 with zero truncation
+  const large25Items: OrderLineItem[] = Array.from({ length: 25 }, (_, i) => ({
+    name: `Комплекс ${i + 1}`,
+    quantity: 1,
+    lp: 30,
+  }));
+  const full25 = buildCompactQrOrderPayload(large25Items, "79296811022", "12299550");
+  assert.equal(full25.isTruncated, false);
+  assert.equal(full25.omittedCount, 0);
+  assert.ok(full25.url.length <= MAX_QR_BYTE_CAPACITY);
+  const matrix25 = generateQrMatrix(full25.url);
+  assert.ok(matrix25.version <= 18, `Expected 25-item QR version <= 18, got v${matrix25.version}`);
+  assert.equal(matrix25.modules.length, matrix25.size);
+
+  // 4. Verify QR Versions 15..18 dimensions & corner finder patterns explicitly
+  for (const [len, expectedVersion] of [
+    [480, 15],
+    [550, 16],
+    [610, 17],
+    [680, 18],
+  ] as const) {
+    const m = generateQrMatrix("A".repeat(len));
+    assert.equal(m.version, expectedVersion);
+    assert.equal(m.size, expectedVersion * 4 + 17);
+    assert.equal(m.modules[0]?.[0], true);
+    assert.equal(m.modules[0]?.[m.size - 1], true);
+    assert.equal(m.modules[m.size - 1]?.[0], true);
+  }
+});
+
+test("filterProducts matches both Russian names and Latin 4Life bottle names / IDs", () => {
+  const sample = [
+    {
+      id: "renuvo",
+      name: "Ренуво",
+      image: "",
+      shortDescription: "Адаптогенный комплекс",
+      mainDescription: "",
+      lp: 44,
+      priceRub: 5500,
+      mainSupport: ["Энергия"],
+      howToUse: "",
+      composition: "",
+      keyIngredients: [],
+      keyBenefits: [],
+      scientificEvidence: "",
+      categories: ["Энергия и фокус"],
+    },
+    {
+      id: "tf-plus",
+      name: "Трансфер Фактор Плюс",
+      image: "",
+      shortDescription: "Иммунная поддержка",
+      mainDescription: "",
+      lp: 50,
+      priceRub: 6950,
+      mainSupport: ["Иммунитет"],
+      howToUse: "",
+      composition: "",
+      keyIngredients: [],
+      keyBenefits: [],
+      scientificEvidence: "",
+      categories: ["Иммунитет"],
+    },
+  ];
+  assert.equal(filterProducts(sample, "all", "renuvo").length, 1);
+  assert.equal(filterProducts(sample, "all", "TF Plus").length, 1);
+  assert.equal(filterProducts(sample, "all", "ренуво").length, 1);
 });
 

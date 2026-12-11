@@ -8,6 +8,7 @@
 
 import { useEffectsDebug } from "@/hooks/useEffectsDebug";
 import { useDeviceProfile } from "@/hooks/usePerformanceTier";
+import { IS_DEBUG_TOOLS_ENABLED } from "@/utils/debugMode";
 import React, { useMemo } from "react";
 
 export const OBSIDIAN_GRAIN_TILE_URL = "/images/backgrounds/obsidian-grain-256.png";
@@ -29,8 +30,8 @@ const BiotechBackground: React.FC<BiotechBackgroundProps> = ({
   const { tier, inputClass } = useDeviceProfile();
   const efxFlags = useEffectsDebug();
 
-  const showBackground = import.meta.env.DEV ? efxFlags.morphingBackground : true;
-  const showGlow = import.meta.env.DEV ? efxFlags.bgGlowLights : true;
+  const showBackground = IS_DEBUG_TOOLS_ENABLED ? efxFlags.morphingBackground : true;
+  const showGlow = IS_DEBUG_TOOLS_ENABLED ? efxFlags.bgGlowLights : true;
 
   const isTouchDevice = inputClass === "touch";
   const isHigh = tier === "high";
