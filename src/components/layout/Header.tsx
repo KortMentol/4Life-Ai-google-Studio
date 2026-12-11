@@ -68,8 +68,8 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
   const hasMenuHiddenHeaderRef = useRef(false);
 
   // Wave-coupled Header choreography (mobile menu only; 0 effect on Desktop):
-  // - Open: starts immediately at 0ms on hamburger tap (zero perceived delay!) and glides up over 1.05s
-  //   with `power4.out`.
+  // - Open: starts softly from zero velocity (`power2.in`, 0.58s, delay 0) and accelerates smoothly
+  //   upward out of frame well ahead of Wave 1's 1.10s rise (zero initial snap, zero sluggish crawl).
   // - Close: waits 0.24s after `theodore-menu-reveal` and glides down over 1.05s with `power4.out` —
   //   exact mirror symmetry to `PageEntrance`'s rising text on route changes & silky return on plain close.
   useEffect(() => {
@@ -83,8 +83,8 @@ const Header: React.FC<HeaderProps> = ({ isMenuOpen, setIsMenuOpen }) => {
       menuTweenRef.current = gsap.to(header, {
         y: "-120%",
         delay: 0,
-        duration: 1.05,
-        ease: "power4.out",
+        duration: 0.58,
+        ease: "power2.in",
         overwrite: "auto",
       });
       return;

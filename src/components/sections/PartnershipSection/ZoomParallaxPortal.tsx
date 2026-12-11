@@ -396,6 +396,23 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
     };
   }, [zoomMode, activeTiles]);
 
+  // Touch-only 900px pre-warm IO toggling `data-warm` (0 setState) so all touch tiers incl. touch-low
+  // upload GPU zoom layers well ahead of entering the sticky track (eliminates entry-frame stall).
+  useEffect(() => {
+    if (zoomMode !== "css-native") return undefined;
+    const track = trackRef.current;
+    if (!track || typeof IntersectionObserver === "undefined") return undefined;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        track.dataset.warm = entries[0]?.isIntersecting ? "true" : "false";
+      },
+      { threshold: 0, rootMargin: "900px 0px 900px 0px" },
+    );
+    io.observe(track);
+    return () => io.disconnect();
+  }, [zoomMode]);
+
   if (zoomMode === "static-editorial") {
     return <StaticEditorialSpread reducedMotion={profile.prefersReducedMotion} />;
   }
@@ -413,6 +430,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
       data-testid="s4-zoom-track"
       data-zoom-mode={zoomMode}
       data-tier={profile.tier}
+      data-warm="false"
       data-webgl-photos={isWebGLActive ? "active" : "off"}
       data-track-density={trackDensity}
       className="s4-zoom-track relative w-full bg-[#03050a]"
@@ -630,9 +648,7 @@ const ZoomParallaxPortal: React.FC<ZoomParallaxPortalProps> = ({ profile }) => {
         {/* Quiet 1px Gold Dive Progress Hairline Along Bottom Edge */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 z-40 h-[2px] bg-white/[0.06] ${
-            isPortraitMobile ? "top-[calc(100svh-2px)]" : "bottom-0"
-          }`}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[2px] bg-white/[0.06]"
         >
           <div
             ref={progressBarRef}

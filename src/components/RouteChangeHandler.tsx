@@ -1,6 +1,7 @@
 import { useNavigation } from "@/App";
 import { snapPopVeilOpaque } from "@/components/transitions/PopTransitionOverlay";
 import { lenis } from "@/lib/lenis";
+import { isCoarseTouchDevice } from "@/utils/devicePerformance/devicePerformance";
 import { RefObject, useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
@@ -50,18 +51,25 @@ const saveScrollPosition = (key: string, path: string, position: number) => {
   initScrollCache();
   const rounded = Math.round(position);
 
-  // Instant in-RAM update (0.001ms) — serves SPA navigation & Back/Forward mid-scroll with 0 lag
   if (memoryScrollCache) {
     memoryScrollCache[key] = rounded;
     memoryScrollCache[`fallback_${path}`] = rounded;
   }
 
-  // Trailing debounce (350ms after scroll stops) + synchronous beforeunload/pagehide/visibilitychange:
-  // guarantees 0 synchronous sessionStorage.setItem stalls during momentum inertia on both mobile & PC.
-  if (diskFlushTimeout !== null) {
-    clearTimeout(diskFlushTimeout);
+  // On touch devices, trailing-debounce sessionStorage.setItem until momentum settles (0 disk stalls mid-swipe);
+  // Desktop PC retains the original 250ms throttle unchanged.
+  if (isCoarseTouchDevice()) {
+    if (diskFlushTimeout !== null) {
+      clearTimeout(diskFlushTimeout);
+    }
+    diskFlushTimeout = setTimeout(flushToDisk, 350);
+    return;
   }
-  diskFlushTimeout = setTimeout(flushToDisk, 350);
+
+  // True 250ms throttle: schedule at most 1 pending flush instead of clearTimeout+setTimeout 144x/sec
+  if (diskFlushTimeout === null) {
+    diskFlushTimeout = setTimeout(flushToDisk, 250);
+  }
 };
 
 const getScrollPosition = (key: string, path: string): number | null => {

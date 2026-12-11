@@ -152,8 +152,6 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
   const isInPlayZoneRef = useRef(false);
   const isModalOpenRef = useRef(isModalOpen);
   const loadedSourceKeyRef = useRef("");
-  const [isPrebufferZone, setIsPrebufferZone] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
 
   const videoSources = useMemo(() => {
     const list: { src: string; type?: string }[] = [];
@@ -172,6 +170,7 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
     return list;
   }, [videoSrc, videoMp4Src]);
   const sourceKey = videoSources.map((s) => s.src).join("|");
+  const primaryVideoSrc = videoSources[0]?.src ?? "";
 
   const canAutoPlayPreview = useMemo(() => {
     if (typeof window === "undefined" || tier === "low") return false;
@@ -188,70 +187,87 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
 
     if (isModalOpen) {
       video.pause();
-    } else if (isInPlayZoneRef.current) {
+    } else if (isInPlayZoneRef.current && loadedSourceKeyRef.current === sourceKey) {
       video.play().catch(() => {});
     }
-  }, [isModalOpen, canAutoPlayPreview]);
+  }, [isModalOpen, canAutoPlayPreview, sourceKey]);
 
+  // Scroll-stop debounced (280ms) mobile video decode/playback:
+  // rapid finger swipes across Section 2 never wake Chromium's hardware video decoder or cause setState churn.
   useEffect(() => {
     const videoBox = videoBoxRef.current;
     const video = videoRef.current;
-    if (!videoBox || !video || !canAutoPlayPreview) return;
+    if (!videoBox || !video || !canAutoPlayPreview || !primaryVideoSrc) return;
 
-    const handleReady = () => setVideoReady(true);
+    let settleTimer: number | null = null;
+
+    const handleReady = () => {
+      video.style.opacity = "0.9";
+    };
     video.addEventListener("loadeddata", handleReady);
     video.addEventListener("playing", handleReady);
     if (video.readyState >= 2) {
-      setVideoReady(true);
+      video.style.opacity = "0.9";
     }
 
-    // Zone 1: One-shot pre-buffer 850px ahead of viewport for future trailers (0% upfront boot impact)
-    const loadObserver = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry || !entry.isIntersecting) return;
-        setIsPrebufferZone(true);
-        loadObserver.disconnect();
-      },
-      { threshold: 0, rootMargin: "850px 0px 850px 0px" },
-    );
+    const activatePlayback = () => {
+      if (!isInPlayZoneRef.current || isModalOpenRef.current || document.hidden) return;
+      if (loadedSourceKeyRef.current !== sourceKey) {
+        loadedSourceKeyRef.current = sourceKey;
+        video.src = primaryVideoSrc;
+        video.preload = "auto";
+        video.load();
+      }
+      video.play().catch(() => {});
+    };
 
-    // Zone 2: Start playback 40px before entering screen & pause 40px after leaving (0% off-screen GPU)
+    const scheduleAfterScrollStop = () => {
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      if (!isInPlayZoneRef.current || isModalOpenRef.current) return;
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null;
+        activatePlayback();
+      }, 280);
+    };
+
+    const onWindowScroll = () => {
+      if (!isInPlayZoneRef.current) return;
+      if (loadedSourceKeyRef.current !== sourceKey) {
+        scheduleAfterScrollStop();
+      }
+    };
+
     const playObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
         isInPlayZoneRef.current = entry.isIntersecting;
         if (entry.isIntersecting && !isModalOpenRef.current) {
-          video.play().catch(() => {});
+          scheduleAfterScrollStop();
         } else {
+          if (settleTimer !== null) {
+            window.clearTimeout(settleTimer);
+            settleTimer = null;
+          }
           video.pause();
         }
       },
-      { threshold: 0, rootMargin: "40px 0px 40px 0px" },
+      { threshold: 0.55 },
     );
 
-    loadObserver.observe(videoBox);
     playObserver.observe(videoBox);
+    window.addEventListener("scroll", onWindowScroll, { passive: true });
 
     return () => {
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
       video.removeEventListener("loadeddata", handleReady);
       video.removeEventListener("playing", handleReady);
-      loadObserver.disconnect();
       playObserver.disconnect();
+      window.removeEventListener("scroll", onWindowScroll);
       isInPlayZoneRef.current = false;
       video.pause();
     };
-  }, [canAutoPlayPreview]);
-
-  useEffect(() => {
-    if (!canAutoPlayPreview || !isPrebufferZone || videoSources.length === 0) return;
-    const video = videoRef.current;
-    if (!video || loadedSourceKeyRef.current === sourceKey) return;
-    loadedSourceKeyRef.current = sourceKey;
-    video.preload = "auto";
-    video.load();
-  }, [canAutoPlayPreview, isPrebufferZone, videoSources.length, sourceKey]);
+  }, [canAutoPlayPreview, primaryVideoSrc, sourceKey]);
 
   const cardClassName =
     "relative w-full overflow-hidden p-6 rounded-[1.75rem] bg-[#060b15] border border-white/[0.11] flex flex-col gap-5";
@@ -308,38 +324,31 @@ const MobileChapterStage: React.FC<MobileChapterStageProps> = ({
           type="button"
           onClick={onOpenVideo}
           aria-label={`Смотреть видео: ${videoTitle}`}
+          style={{ contain: "layout style paint" }}
           className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#03050a] border border-white/[0.12] cursor-pointer active:scale-[0.98] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           <div className="absolute inset-0 overflow-hidden">
             <img
               src={posterImage}
               alt={videoTitle}
-              loading="lazy"
+              width={1280}
+              height={720}
+              loading="eager"
               decoding="async"
-              className={
-                tier !== "low"
-                  ? "relative w-full h-[114%] -top-[7%] object-cover sda-parallax-img"
-                  : "absolute inset-0 w-full h-full object-cover"
-              }
+              className="absolute inset-0 w-full h-full object-cover"
             />
           </div>
 
-          {canAutoPlayPreview && videoSources.length > 0 && (
+          {canAutoPlayPreview && primaryVideoSrc && (
             <video
               ref={videoRef}
               muted
               loop
               playsInline
               preload="none"
-              className={`relative z-10 w-full h-full object-cover transition-opacity duration-500 ${
-                videoReady ? "opacity-90" : "opacity-0"
-              }`}
-            >
-              {isPrebufferZone &&
-                videoSources.map((source) => (
-                  <source key={source.src} src={source.src} type={source.type} />
-                ))}
-            </video>
+              style={{ opacity: 0, transition: "opacity 450ms ease" }}
+              className="relative z-10 w-full h-full object-cover"
+            />
           )}
 
           <div

@@ -62,7 +62,7 @@ export const PartnershipSection: React.FC = () => {
             alt=""
             width={1600}
             height={900}
-            loading="lazy"
+            loading="eager"
             decoding="async"
             className="h-full w-full object-cover object-center opacity-45"
           />

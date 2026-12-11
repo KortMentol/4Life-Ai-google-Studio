@@ -37,10 +37,6 @@ const ScrollToTopButton: React.FC = () => {
       cachedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     };
 
-    const ro = new ResizeObserver(updateCachedMetrics);
-    ro.observe(document.documentElement);
-    window.addEventListener("resize", updateCachedMetrics, { passive: true });
-
     const checkScroll = (scrollY: number) => {
       if (isRoutingLockRef.current) return;
 
@@ -97,13 +93,51 @@ const ScrollToTopButton: React.FC = () => {
       stateRef.current.lastScrollY = scrollY;
     };
 
+    // Touch-only passive throttled scroll listener (0 rafLoop ticks & 0 root ResizeObserver during touch swipes;
+    // Desktop PC stays 100% on original Lenis-synchronized rafLoop below).
+    if (isTouchEnv) {
+      let lastCheckTs = 0;
+      let trailingTimer: number | null = null;
+      const runThrottled = () => {
+        lastCheckTs = performance.now();
+        updateCachedMetrics();
+        checkScroll(window.scrollY);
+      };
+      const onPassiveScroll = () => {
+        const now = performance.now();
+        const elapsed = now - lastCheckTs;
+        if (elapsed >= 140) {
+          if (trailingTimer !== null) {
+            window.clearTimeout(trailingTimer);
+            trailingTimer = null;
+          }
+          runThrottled();
+        } else if (trailingTimer === null) {
+          trailingTimer = window.setTimeout(() => {
+            trailingTimer = null;
+            runThrottled();
+          }, 140 - elapsed);
+        }
+      };
+
+      window.addEventListener("scroll", onPassiveScroll, { passive: true });
+      return () => {
+        window.removeEventListener("scroll", onPassiveScroll);
+        if (trailingTimer !== null) window.clearTimeout(trailingTimer);
+      };
+    }
+
+    const ro = new ResizeObserver(updateCachedMetrics);
+    ro.observe(document.documentElement);
+    window.addEventListener("resize", updateCachedMetrics, { passive: true });
+
     const unsub = rafLoop.subscribe(checkScroll, { idleSleep: true });
     return () => {
       unsub();
       ro.disconnect();
       window.removeEventListener("resize", updateCachedMetrics);
     };
-  }, [isMobile]);
+  }, [isMobile, isTouchEnv]);
 
   useEffect(() => {
     const wrapper = wrapperRef.current;

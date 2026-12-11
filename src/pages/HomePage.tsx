@@ -51,7 +51,7 @@ const HomePage: React.FC = () => {
           imageBrightness="opacity-75"
           imagePosition="object-[50%_36%] md:object-center"
           parallaxPercent={22}
-          touchStrength={560}
+          touchStrength={640}
           contentClasses="flex flex-col items-center justify-center w-full"
           edgeFade={{ top: 220, bottom: 240, colorDark: "#03050a" }}
         >

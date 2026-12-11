@@ -31,6 +31,7 @@ function detectTouchParallaxSdaSupport(): boolean {
   }
   return (
     CSS.supports("animation-timeline", "view()") &&
+    CSS.supports("animation-range", "contain 0% exit 100%") &&
     CSS.supports("view-timeline-name", "--parallax-section-track")
   );
 }
@@ -321,6 +322,7 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
   };
 
   if (isTouchEnv) {
+    const halfPx = touchStrength / 2;
     return (
       <section
         ref={containerRef}
@@ -330,26 +332,45 @@ const ParallaxSection: React.FC<ParallaxSectionProps> = ({
       >
         {renderEdgeFades()}
         <div className={`relative z-10 h-full ${contentClasses}`}>{children}</div>
-        <div
-          className="absolute left-0 w-full z-0 pointer-events-none overflow-clip"
-          style={{
-            top: `-${touchStrength / 2}px`,
-            height: `calc(100% + ${touchStrength}px)`,
-          }}
-        >
+        {useNativeTouchSda ? (
           <div
-            ref={parallaxBgRef}
-            className="parallax-touch-bg relative w-full h-full"
-            style={
-              {
-                backfaceVisibility: "hidden",
-                "--parallax-half-px": `${touchStrength / 2}px`,
-              } as React.CSSProperties
-            }
+            aria-hidden="true"
+            className="parallax-touch-track absolute left-0 right-0 bottom-0 z-0 pointer-events-none"
+            style={{ top: "-100svh" }}
           >
-            {renderBackgroundMedia()}
+            <div
+              ref={parallaxBgRef}
+              className="parallax-touch-bg absolute left-0 right-0"
+              style={
+                {
+                  top: `calc(100svh - ${halfPx}px)`,
+                  bottom: `-${halfPx}px`,
+                  backfaceVisibility: "hidden",
+                  "--parallax-half-px": `${halfPx}px`,
+                } as React.CSSProperties
+              }
+            >
+              {renderBackgroundMedia()}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="absolute left-0 w-full z-0 pointer-events-none overflow-clip"
+            style={{
+              top: `-${halfPx}px`,
+              height: `calc(100% + ${touchStrength}px)`,
+            }}
+          >
+            <div
+              ref={parallaxBgRef}
+              className="relative w-full h-full"
+              style={{ backfaceVisibility: "hidden" }}
+            >
+              {renderBackgroundMedia()}
+            </div>
+          </div>
+        )}
       </section>
     );
   }

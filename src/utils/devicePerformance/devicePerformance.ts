@@ -633,6 +633,12 @@ export function startRuntimeGovernor(
   let last = performance.now();
   let lastActivityTs = last + (BOOT_SAMPLE_WINDOW_MS - IDLE_SLEEP_MS);
   let rafId = 0;
+  // Touch devices run zero WebGL & pure compositor CSS timelines; skipping a separate
+  // 1800ms touchmove/scroll rAF sampler eliminates main-thread scroll-frame competition on mobile SoCs.
+  if (cachedProfile?.inputClass === "touch" || isCoarseTouchDevice()) {
+    return () => undefined;
+  }
+
   let active = true;
 
   const stop = () => {

@@ -47,6 +47,7 @@ const HomeHeroSection: React.FC = () => {
   const stageScrollRef = useRef<HTMLDivElement>(null);
   const apertureShiftRef = useRef<HTMLDivElement>(null);
   const causticOrbRef = useRef<HTMLDivElement>(null);
+  const scrollCueRef = useRef<HTMLSpanElement>(null);
 
   const [isVideoReady, setIsVideoReady] = useState(false);
   const [isHeroInView, setIsHeroInView] = useState(true);
@@ -56,7 +57,7 @@ const HomeHeroSection: React.FC = () => {
   const shouldPlayVideo = !isMobile && !isTouchEnv && !isLow && !prefersReducedMotion && !saveDataEnabled;
   const isHighDesktop = tier === "high" && !isMobile && !isTouchEnv && !prefersReducedMotion;
   const shouldScrollParallax = !isLow && !isTouchEnv && !prefersReducedMotion && efxFlags.heroScrollAnimation;
-  const shouldDriftPoster = !isLow && !prefersReducedMotion && isHeroInView && (!shouldPlayVideo || !isVideoReady);
+  const shouldDriftPoster = !isLow && !isTouchEnv && !prefersReducedMotion && isHeroInView && (!shouldPlayVideo || !isVideoReady);
 
   // Sync hero scroll parallax 1:1 with Lenis via GSAP ScrollTrigger (0 frames phase lag in Firefox & Chrome)
   useEffect(() => {
@@ -139,6 +140,12 @@ const HomeHeroSection: React.FC = () => {
         const entry = entries[0];
         if (!entry) return;
         const inView = entry.isIntersecting;
+        if (isTouchEnv) {
+          if (scrollCueRef.current) {
+            scrollCueRef.current.dataset.paused = inView ? "false" : "true";
+          }
+          return;
+        }
         setIsHeroInView((prev) => (prev === inView ? prev : inView));
 
         const video = videoRef.current;
@@ -163,7 +170,7 @@ const HomeHeroSection: React.FC = () => {
       io.disconnect();
       videoRef.current?.pause();
     };
-  }, [shouldPlayVideo]);
+  }, [shouldPlayVideo, isTouchEnv]);
 
   // High Desktop only: self-stopping Hz-independent spatial optical depth + zero-paint caustic orb
   useEffect(() => {
@@ -538,7 +545,8 @@ const HomeHeroSection: React.FC = () => {
                 className="w-8 h-8 rounded-full border border-white/[0.14] bg-white/[0.025] group-hover:border-sky-200/40 group-hover:bg-white/[0.05] transition-colors duration-300 flex items-center justify-center overflow-hidden"
               >
                 <span
-                  data-paused={!isHeroInView ? "true" : undefined}
+                  ref={scrollCueRef}
+                  data-paused={!isTouchEnv && !isHeroInView ? "true" : undefined}
                   className={`flex items-center justify-center ${
                     !isLow && !prefersReducedMotion
                       ? "hero-scroll-conveyor"

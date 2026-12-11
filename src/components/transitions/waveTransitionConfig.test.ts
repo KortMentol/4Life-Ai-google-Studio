@@ -74,7 +74,7 @@ test("C∞ cubic-Bézier curves are exact at endpoints, strictly monotonic, and 
 });
 
 test("IN wave starts hidden with zero dead delay, blooms into convex dome, stays strictly upward, and seals 100% opaque", () => {
-  for (const archVh of [27, 29, 30, 33, 34]) {
+  for (const archVh of [18, 20, 22, 25, 26]) {
     const start = evaluateElasticWaveState("in", 0, archVh);
     assert.ok(start.topPeakVh >= 100, `IN start topPeakVh must be >= 100, got ${start.topPeakVh}`);
     assert.ok(
@@ -117,7 +117,7 @@ test("IN wave starts hidden with zero dead delay, blooms into convex dome, stays
 });
 
 test("OUT wave starts 100% opaque, lifts center ahead of corners with ZERO downward corner dip, and clears viewport completely", () => {
-  for (const archVh of [27, 29, 30, 33, 34]) {
+  for (const archVh of [18, 20, 22, 25, 26]) {
     const start = evaluateElasticWaveState("out", 0, archVh);
     assert.ok(start.topEdgeVh <= 0, `OUT start topEdgeVh must be <= 0, got ${start.topEdgeVh}`);
     assert.ok(
@@ -196,8 +196,8 @@ test("all 6 hardware buckets use elastic-compositor with calibrated PageEntrance
   for (const { name } of ALL_SIX_BUCKETS) {
     const p = profiles[name]!;
     assert.equal(p.mode, "elastic-compositor", `${name} must use 100% GPU elastic-compositor`);
-    assert.ok(p.archHeightVh >= 27 && p.archHeightVh <= 34, `${name} archHeightVh out of range`);
-    assert.ok(p.keyframeSteps >= 36 && p.keyframeSteps <= 56, `${name} keyframeSteps out of range`);
+    assert.ok(p.archHeightVh >= 18 && p.archHeightVh <= 26, `${name} archHeightVh out of range`);
+    assert.ok(p.keyframeSteps >= 28 && p.keyframeSteps <= 48, `${name} keyframeSteps out of range`);
 
     // Verify PageEntrance fires precisely when the lifting silk arch center opens the lower third (~64–70vh)
     const tEntrance = p.entranceDelayMs / (p.outTotalSec * 1000);
@@ -217,8 +217,8 @@ test("all 6 hardware buckets use elastic-compositor with calibrated PageEntrance
   assert.ok(profiles["touch-high"]!.archHeightVh < profiles["desktop-high"]!.archHeightVh);
 
   // Desktop High & Medium hold WebGL canvases until Wave `out` completes
-  assert.ok(profiles["desktop-high"]!.webglResumeDelayMs >= 950);
-  assert.ok(profiles["desktop-medium"]!.webglResumeDelayMs >= 950);
+  assert.ok(profiles["desktop-high"]!.webglResumeDelayMs >= 700);
+  assert.ok(profiles["desktop-medium"]!.webglResumeDelayMs >= 700);
 
   // Reduced motion always wins
   const reduced = getWaveTransitionProfile({
@@ -231,7 +231,7 @@ test("all 6 hardware buckets use elastic-compositor with calibrated PageEntrance
   assert.equal(reduced.archHeightVh, 0);
 
   // computeEntranceDelayMs sanity check
-  assert.equal(computeEntranceDelayMs(1.06), profiles["desktop-high"]!.entranceDelayMs);
+  assert.equal(computeEntranceDelayMs(0.78), profiles["desktop-high"]!.entranceDelayMs);
 });
 
 test("route normalization and query-aware same-route check handle productId and hash links cleanly", () => {

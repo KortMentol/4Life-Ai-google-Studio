@@ -507,6 +507,7 @@ interface MobileSnapGalleryProps {
 const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products, tier }) => {
   const { transitionTo } = useTransition();
   const trackRef = useRef<HTMLDivElement>(null);
+  const activeIdxRef = useRef(0);
   const [activeIdx, setActiveIdx] = useState(0);
   const enableInlineDepth = tier !== "low";
 
@@ -526,7 +527,11 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products, tier })
         closestIdx = i;
       }
     }
-    setActiveIdx(Math.min(products.length - 1, Math.max(0, closestIdx)));
+    const clamped = Math.min(products.length - 1, Math.max(0, closestIdx));
+    if (clamped !== activeIdxRef.current) {
+      activeIdxRef.current = clamped;
+      setActiveIdx(clamped);
+    }
   }, [products.length]);
 
   const scrollToIndex = useCallback((idx: number) => {
@@ -570,7 +575,7 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products, tier })
                 transitionTo(`/products?productId=${product.id}`);
               }}
               className="s3-mobile-snap-card shrink-0 w-[84vw] max-w-[340px] relative overflow-hidden rounded-[1.75rem] bg-[#060b15] border border-white/[0.11] p-6 flex flex-col justify-between gap-4 active:scale-[0.98] transition-transform duration-150"
-              style={{ WebkitTapHighlightColor: "transparent" }}
+              style={{ WebkitTapHighlightColor: "transparent", contain: "layout style paint" }}
             >
               <div
                 aria-hidden="true"
@@ -602,7 +607,7 @@ const MobileSnapGallery: React.FC<MobileSnapGalleryProps> = ({ products, tier })
                   alt={product.name}
                   width={600}
                   height={600}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   className="relative z-10 h-full w-auto max-w-[78%] object-contain"
                 />

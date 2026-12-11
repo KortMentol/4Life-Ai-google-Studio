@@ -29,6 +29,8 @@
 .s4-zoom-track[data-track-density="mobile"] .s4-zoom-sticky {
   height: 100vh;
   height: 100lvh;
+  contain: layout style paint;
+  transform: translate3d(0, 0, 0);
 }
 
 .s4-zoom-layer {
@@ -40,9 +42,9 @@
   transform-origin: 50% 50svh;
 }
 
-/* Pre-promote zoom layers on High/Med Desktop (GSAP) & High/Med Touch (CSS view()) to eliminate entry-frame GPU stall */
+/* Pre-promote zoom layers on High/Med Desktop (GSAP) & ALL Touch tiers incl. touch-low (when pre-warmed 900px ahead) */
 .s4-zoom-track[data-zoom-mode="gsap"]:not([data-tier="low"]) .s4-zoom-layer,
-.s4-zoom-track[data-zoom-mode="css-native"]:not([data-tier="low"]) .s4-zoom-layer {
+.s4-zoom-track[data-zoom-mode="css-native"][data-warm="true"] .s4-zoom-layer {
   will-change: transform;
 }
 

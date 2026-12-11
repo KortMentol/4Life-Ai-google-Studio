@@ -88,6 +88,7 @@ const EngravedExitMonolith: React.FC<EngravedExitMonolithProps> = ({ profile }) 
   const magnetStrength = profile.bucket === "desktop-high" ? 10 : 6;
   const enableWordmarkScrollReveal = profile.bucket !== "touch-low" && !reduced;
   const isTouchLow = profile.bucket === "touch-low";
+  const isTouchEnv = profile.inputClass === "touch";
 
   // Zero-Paint 1px perimeter specular orb refs (`desktop-high` ONLY)
   const shellRef = useRef<HTMLDivElement>(null);
@@ -226,7 +227,11 @@ const EngravedExitMonolith: React.FC<EngravedExitMonolithProps> = ({ profile }) 
         onPointerEnter={enablePerimeterOrb ? handleShellPointerEnter : undefined}
         onPointerMove={enablePerimeterOrb ? handleShellPointerMove : undefined}
         onPointerLeave={enablePerimeterOrb ? handleShellPointerLeave : undefined}
-        className="relative rounded-[1.5rem] lg:rounded-[1.75rem] p-px overflow-hidden bg-[#C9A659]/25 shadow-[0_36px_96px_rgba(0,0,0,0.88)]"
+        className={`relative rounded-[1.5rem] lg:rounded-[1.75rem] p-px overflow-hidden bg-[#C9A659]/25 ${
+          isTouchEnv
+            ? "shadow-[0_12px_32px_rgba(0,0,0,0.72)]"
+            : "shadow-[0_36px_96px_rgba(0,0,0,0.88)]"
+        }`}
       >
         {enablePerimeterOrb && (
           <div
@@ -262,19 +267,21 @@ const EngravedExitMonolith: React.FC<EngravedExitMonolithProps> = ({ profile }) 
             }}
           />
 
-          {/* Subtle Gold Coordinate Micro-Grid Inside Monolith */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 opacity-[0.15]"
-            style={{
-              backgroundImage: "radial-gradient(rgba(201,166,89,0.38) 1px, transparent 1px)",
-              backgroundSize: "28px 28px",
-              maskImage:
-                "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.16) 60%, transparent 100%)",
-              WebkitMaskImage:
-                "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.16) 60%, transparent 100%)",
-            }}
-          />
+          {/* Subtle Gold Coordinate Micro-Grid Inside Monolith (omits extra alpha mask pass on touch TBDR GPUs) */}
+          {!isTouchEnv && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 opacity-[0.15]"
+              style={{
+                backgroundImage: "radial-gradient(rgba(201,166,89,0.38) 1px, transparent 1px)",
+                backgroundSize: "28px 28px",
+                maskImage:
+                  "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.16) 60%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.16) 60%, transparent 100%)",
+              }}
+            />
+          )}
 
           <div className="relative z-10 px-6 sm:px-8 lg:px-11 pt-7 sm:pt-9 lg:pt-11 pb-5 sm:pb-6">
             {/* Upper 3 Architectural Coordinate Columns */}

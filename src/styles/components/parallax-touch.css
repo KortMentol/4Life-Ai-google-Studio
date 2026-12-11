@@ -1,13 +1,17 @@
 /**
  * @module src/styles/components/parallax-touch.css
- * @description Baseline Dec 2026 GPU-Compositor Touch Parallax (`animation-timeline: view()`).
- * Runs 100% off-main-thread in exact 0-frame lockstep with native Android/iOS touch scroll,
- * permanently eliminating the 1–2 frame main-thread JS `window.scrollY` phase jitter against
- * foreground cards on Section 3.
+ * @description Baseline Dec 2026 Full-Range, URL-Bar-Immune GPU-Compositor Touch Parallax (`animation-timeline: view()`).
  *
+ * Architecture:
+ * - `.parallax-touch-track` extends `top: -100svh; bottom: 0` inside `overflow-clip` `<section>`
+ *   (visually clipped strictly to the section, zero bleed into neighbors, zero scroll container creation).
+ * - Mapping `animation-range: contain 0% exit 100%` onto `.parallax-touch-track` spans strictly
+ *   `[sectionTop - 100svh .. sectionTop + sectionHeight]`:
+ *     1. Glides smoothly from the VERY FIRST pixel the section enters the bottom of the screen to
+ *        the VERY LAST pixel it exits the top (zero frozen entry phase!).
+ *     2. Mathematically 100% invariant to mobile Chrome/Safari URL-bar height (`dvh`) toggles -> 0.0px jump!
+ *     3. Runs 100% off-main-thread on the GPU compositor -> 0ms JS, 0-frame lag vs foreground cards!
  * - Base state stays visible (`transform: none`) for touch-low, legacy engines & reduced motion.
- * - Explicit `1ms` non-zero duration required by Firefox 159+; `animation-timeline` & `animation-range`
- *   strictly follow the `animation` shorthand.
  */
 
 @keyframes parallax-touch-shift {
@@ -22,9 +26,10 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (
     (animation-timeline: view()) and
+    (animation-range: contain 0% exit 100%) and
     (view-timeline-name: --parallax-section-track)
   ) {
-    .parallax-touch-section[data-touch-sda="true"] {
+    .parallax-touch-section[data-touch-sda="true"] .parallax-touch-track {
       view-timeline-name: --parallax-section-track;
       view-timeline-axis: block;
     }
@@ -32,8 +37,6 @@
     .parallax-touch-section[data-touch-sda="true"] .parallax-touch-bg {
       animation: parallax-touch-shift 1ms linear both;
       animation-timeline: --parallax-section-track;
-      /* `contain 0% exit 100%` maps strictly to [sectionTop, sectionTop + sectionHeight]:
-         100% independent of live mobile Chrome/Safari URL-bar height (`dvh`) -> 0px jumps! */
       animation-range: contain 0% exit 100%;
       will-change: transform;
     }

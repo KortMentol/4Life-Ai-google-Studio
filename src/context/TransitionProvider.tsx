@@ -207,7 +207,7 @@ export const TransitionProvider: React.FC<{ children: ReactNode }> = ({ children
         if (isTransitioningRef.current) {
           forceAbortTransition();
         }
-      }, 5400);
+      }, 4200);
 
       const run = async () => {
         try {

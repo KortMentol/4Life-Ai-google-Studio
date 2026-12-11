@@ -1,22 +1,22 @@
 /**
  * @module src/components/layout/Layout.tsx
- * @description Root application shell paired with the canonical Olivier Larose
- * CSS `clip-path + fixed` Curtain Reveal Footer (`Footer.tsx`).
- *
- * `<main id="main-content">` stays 100% normal `position: relative` document flow across
- * all 6 hardware buckets (zero giant 15,000px `position: sticky` subtree on Android Chrome,
- * zero ResizeObserver churn on `<main>`, and zero nested sticky-inside-sticky with Section 4).
+ * @description Root application shell implementing the true Awwwards Sticky Curtain Reveal Footer:
+ * A lightweight ResizeObserver keeps <main>'s CSS sticky top at min(0, vh - mainHeight).
+ * As soon as the bottom of <main> reaches the bottom of the viewport, the entire page locks in place
+ * while <Footer /> (relative z-30) glides smoothly over top of it across all 3 tiers & touch devices.
  */
 
 import { ScrollToTopButton } from "@/components/ui";
 import { updateScroll } from "@/lib/lenis";
-import React, { useEffect } from "react";
+import { isCoarseTouchDevice } from "@/utils/devicePerformance/devicePerformance";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import CustomScrollbar from "../ui/CustomScrollbar";
 import Footer from "./Footer";
 
 const Layout: React.FC = () => {
   const location = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const updateScrollAfterRender = () => {
@@ -31,6 +31,52 @@ const Layout: React.FC = () => {
     };
   }, [location.pathname]);
 
+  // Pure compositor Sticky Curtain math: top = min(0, viewportHeight - mainHeight)
+  // On coarse touch devices, ignores vertical-only mobile URL-bar resize chatter so <main>
+  // never triggers mid-swipe layout/sticky thrashing when Chrome/Safari toggles its address bar.
+  useLayoutEffect(() => {
+    const mainEl = mainRef.current;
+    if (!mainEl) return;
+
+    const isTouch = isCoarseTouchDevice();
+    let lastStickyTop: number | null = null;
+    let lastWidth = window.innerWidth;
+    let maxTouchVh = window.innerHeight;
+
+    const syncStickyOffset = (allowHeightOnlyOnTouch = false) => {
+      const currentW = window.innerWidth;
+      if (isTouch && !allowHeightOnlyOnTouch && currentW === lastWidth) {
+        return;
+      }
+      lastWidth = currentW;
+      if (isTouch) {
+        maxTouchVh = Math.max(maxTouchVh, window.innerHeight);
+      }
+      const vh = isTouch ? maxTouchVh : window.innerHeight;
+      const mainH = mainEl.offsetHeight;
+      const stickyTop = Math.min(0, vh - mainH);
+      if (stickyTop === lastStickyTop) return;
+      lastStickyTop = stickyTop;
+      mainEl.style.setProperty("--curtain-sticky-top", `${stickyTop}px`);
+    };
+
+    syncStickyOffset(true);
+
+    const onResize = () => syncStickyOffset(false);
+    const onForceSync = () => syncStickyOffset(true);
+
+    const ro = new ResizeObserver(() => syncStickyOffset(true));
+    ro.observe(mainEl);
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("sync-curtain-sticky", onForceSync);
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("sync-curtain-sticky", onForceSync);
+    };
+  }, [location.pathname]);
+
   return (
     <div className="site-curtain-shell relative flex flex-col min-h-[100svh] bg-[#03050a]">
       <a
@@ -41,8 +87,13 @@ const Layout: React.FC = () => {
       </a>
       <CustomScrollbar />
       <main
+        ref={mainRef}
         id="main-content"
-        className="site-curtain-main relative z-10 flex-grow min-h-[100svh] bg-[#03050a]"
+        style={{
+          position: "sticky",
+          top: "var(--curtain-sticky-top, 0px)",
+        }}
+        className="site-curtain-main sticky z-10 flex-grow min-h-[100svh] bg-[#03050a]"
       >
         <Outlet />
       </main>
